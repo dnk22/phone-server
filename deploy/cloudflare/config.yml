@@ -1,0 +1,9 @@
+ingress:
+  - hostname: app.example.com
+    service: http://localhost:8000
+  - hostname: app.example.com
+    path: /ws/desktop
+    service: ws://localhost:8000
+  - hostname: app.example.com
+    path: /ws/farm
+    service: ws://localhost:8000

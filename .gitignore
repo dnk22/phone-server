@@ -1,0 +1,15 @@
+.DS_Store
+node_modules/
+dist/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+.env
+.env.*
+.vscode/settings.json
+.vscode/launch.json
+.vscode/tasks.json
+coverage/
+logs/
