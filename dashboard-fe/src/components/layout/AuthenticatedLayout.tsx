@@ -34,7 +34,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
               'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]'
             )}
           >
-            <Header />
+            <Header fixed/>
             {children ?? <Outlet />}
           </SidebarInset>
         </SidebarProvider>
