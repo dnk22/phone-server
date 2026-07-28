@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
+import { ConfigDrawer } from '@/components/layout/AppHeader/ConfigDrawer'
+import { ProfileDropdown } from '@/components/layout/AppHeader/ProfileDropdown'
+import { Search } from '@/components/search'
 
 type HeaderProps = React.HTMLAttributes<HTMLElement> & {
   fixed?: boolean
@@ -44,6 +47,9 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
         <SidebarTrigger variant='outline' className='max-md:scale-125' />
         <Separator orientation='vertical' className='h-6' />
         {children}
+        <Search className='me-auto' />
+        <ConfigDrawer />
+        <ProfileDropdown />
       </div>
     </header>
   )

@@ -5,11 +5,11 @@ import {
   SidebarHeader,
   SidebarRail,
 } from '@/components/ui/sidebar'
-import { AppTitle } from './app-title'
-import { sidebarData } from './data/sidebar-data'
-import { NavGroup } from './nav-group'
+import { sidebarData } from '../data/sidebar-data'
+import { AppTitle } from './AppTitle'
+import { NavGroup } from './NavGroup'
 
-// import { TeamSwitcher } from './team-switcher'
+// import { TeamSwitcher } from './TeamSwitcher'
 
 export function AppSidebar() {
   const { collapsible, variant } = useLayout()
