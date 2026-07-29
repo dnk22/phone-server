@@ -12,13 +12,13 @@ install:
 	$(MAKE) install-device-stream
 
 install-dashboard:
-	cd dashboard-fe && npm install
+	cd frontend && npm install
 
 install-master-backend:
-	cd services-master/backend-py && python3 -m pip install -r requirements.txt
+	cd backend-master/backend-py && python3 -m pip install -r requirements.txt
 
 install-master-stream:
-	cd services-master/stream-node && npm install
+	cd backend-master/stream-node && npm install
 
 install-device-core:
 	cd device-agent/core-py && python3 -m pip install -r requirements.txt
@@ -36,13 +36,13 @@ run:
 	wait
 
 run-dashboard:
-	cd dashboard-fe && npm run dev -- --host 0.0.0.0 --port 5173
+	cd frontend && npm run dev -- --host 0.0.0.0 --port 5173
 
 run-master-backend:
-	cd services-master/backend-py && python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+	cd backend-master/backend-py && python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 run-master-stream:
-	cd services-master/stream-node && npm run dev
+	cd backend-master/stream-node && npm run dev
 
 run-device-core:
 	cd device-agent/core-py && python3 main.py
@@ -51,13 +51,13 @@ run-device-stream:
 	cd device-agent/stream-node && npm run dev
 
 build-dashboard:
-	cd dashboard-fe && npm run build
+	cd frontend && npm run build
 
 build-master-backend:
-	cd services-master/backend-py && python3 -m compileall app
+	cd backend-master/backend-py && python3 -m compileall app
 
 build-master-stream:
-	cd services-master/stream-node && npm run build
+	cd backend-master/stream-node && npm run build
 
 build-device-core:
 	cd device-agent/core-py && python3 -m compileall .
