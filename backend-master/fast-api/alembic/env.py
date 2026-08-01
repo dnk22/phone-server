@@ -6,12 +6,14 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app.core.config import get_settings
-from app.database.metadata import target_metadata
+from app.database.metadata import import_all_models, target_metadata
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
+
+import_all_models()
 
 
 def _sync_database_url() -> str:
