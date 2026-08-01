@@ -91,3 +91,16 @@ def hash_refresh_token(token: str) -> str:
         token.encode("utf-8"),
         "sha256",
     ).hex()
+
+
+def generate_password_reset_token() -> str:
+    return secrets.token_urlsafe(64)
+
+
+def hash_password_reset_token(token: str) -> str:
+    settings = get_settings()
+    return hmac.digest(
+        settings.PASSWORD_RESET_TOKEN_HASH_SECRET.encode("utf-8"),
+        token.encode("utf-8"),
+        "sha256",
+    ).hex()

@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import desc, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.identity.models import User, UserSession
+from app.modules.identity.models import PasswordResetToken, User, UserSession
 from app.shared.enums import SessionStatus
 
 
@@ -42,6 +42,11 @@ async def update_last_login(session: AsyncSession, user: User, logged_in_at: dat
     await session.flush()
 
 
+async def update_user_password(session: AsyncSession, user: User, password_hash: str) -> None:
+    user.password_hash = password_hash
+    await session.flush()
+
+
 async def create_session(
     session: AsyncSession,
     *,
@@ -66,6 +71,78 @@ async def create_session(
     session.add(user_session)
     await session.flush()
     return user_session
+
+
+async def create_password_reset_token(
+    session: AsyncSession,
+    *,
+    user_id: UUID,
+    token_hash: str,
+    expires_at: datetime,
+    requested_ip: str | None,
+    user_agent: str | None,
+) -> PasswordResetToken:
+    reset_token = PasswordResetToken(
+        user_id=user_id,
+        token_hash=token_hash,
+        expires_at=expires_at,
+        requested_ip=requested_ip,
+        user_agent=user_agent,
+    )
+    session.add(reset_token)
+    await session.flush()
+    return reset_token
+
+
+async def get_password_reset_token_by_hash(
+    session: AsyncSession,
+    token_hash: str,
+) -> PasswordResetToken | None:
+    return await session.scalar(select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash))
+
+
+async def get_password_reset_token_by_hash_for_update(
+    session: AsyncSession,
+    token_hash: str,
+) -> PasswordResetToken | None:
+    statement = (
+        select(PasswordResetToken)
+        .where(PasswordResetToken.token_hash == token_hash)
+        .with_for_update()
+    )
+    return await session.scalar(statement)
+
+
+async def invalidate_active_password_reset_tokens(
+    session: AsyncSession,
+    *,
+    user_id: UUID,
+    used_at: datetime,
+    exclude_token_id: UUID | None = None,
+) -> int:
+    statement = (
+        update(PasswordResetToken)
+        .where(
+            PasswordResetToken.user_id == user_id,
+            PasswordResetToken.used_at.is_(None),
+            PasswordResetToken.expires_at > used_at,
+        )
+        .values(used_at=used_at)
+    )
+    if exclude_token_id is not None:
+        statement = statement.where(PasswordResetToken.id != exclude_token_id)
+    result = await session.execute(statement)
+    return int(result.rowcount or 0)
+
+
+async def mark_password_reset_token_used(
+    session: AsyncSession,
+    reset_token: PasswordResetToken,
+    *,
+    used_at: datetime,
+) -> None:
+    reset_token.used_at = used_at
+    await session.flush()
 
 
 async def get_session_by_id(session: AsyncSession, session_id: UUID) -> UserSession | None:

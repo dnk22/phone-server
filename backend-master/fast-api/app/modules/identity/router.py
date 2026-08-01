@@ -13,12 +13,16 @@ from app.database.session import get_db_session
 from app.modules.identity.dependencies import AuthContext, get_auth_context
 from app.modules.identity import service
 from app.modules.identity.schemas import (
+    ForgotPasswordRequest,
     LoginRequest,
     LoginResponse,
     RefreshResponse,
+    ResetPasswordRequest,
     SessionPublic,
     UserPublic,
     UserRegisterRequest,
+    VerifyResetTokenRequest,
+    VerifyResetTokenResponse,
 )
 from app.shared.schemas import ErrorResponse, MessageResponse
 
@@ -103,6 +107,49 @@ async def login_user(
         expires_in=result.expires_in,
         user=UserPublic.model_validate(result.user),
     )
+
+
+@router.post(
+    "/forgot-password",
+    response_model=MessageResponse,
+    operation_id="requestPasswordReset",
+)
+async def request_password_reset(
+    payload: ForgotPasswordRequest,
+    request: Request,
+    db_session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MessageResponse:
+    message = await service.request_password_reset(db_session, payload, _client_info(request))
+    return MessageResponse(message=message)
+
+
+@router.post(
+    "/verify-reset-token",
+    response_model=VerifyResetTokenResponse,
+    operation_id="verifyPasswordResetToken",
+)
+async def verify_password_reset_token(
+    payload: VerifyResetTokenRequest,
+    db_session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> VerifyResetTokenResponse:
+    valid = await service.verify_password_reset_token(db_session, payload.token)
+    return VerifyResetTokenResponse(valid=valid)
+
+
+@router.post(
+    "/reset-password",
+    response_model=MessageResponse,
+    operation_id="resetPassword",
+    responses={400: {"model": ErrorResponse}},
+)
+async def reset_password(
+    payload: ResetPasswordRequest,
+    response: Response,
+    db_session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MessageResponse:
+    message = await service.reset_password(db_session, payload)
+    _delete_refresh_cookie(response)
+    return MessageResponse(message=message)
 
 
 @router.post(

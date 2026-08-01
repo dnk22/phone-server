@@ -116,6 +116,9 @@ Auth endpoints:
 
 - `POST /api/v1/auth/register`
 - `POST /api/v1/auth/login`
+- `POST /api/v1/auth/forgot-password`
+- `POST /api/v1/auth/verify-reset-token`
+- `POST /api/v1/auth/reset-password`
 - `POST /api/v1/auth/refresh`
 - `POST /api/v1/auth/logout`
 - `POST /api/v1/auth/logout-all`
@@ -135,6 +138,34 @@ Operational notes:
 - Logout revokes DB sessions; access tokens are checked against DB session state.
 - Do not store refresh tokens in localStorage.
 - Production cookies should use `COOKIE_SECURE=true`.
+
+## Password Reset
+
+Forgot-password requests always return the same public message so callers cannot
+discover whether an email address exists. Reset tokens are generated from a
+cryptographically secure random source, and only an HMAC-SHA256 token hash is
+stored in `password_reset_tokens`.
+
+Password reset behavior:
+
+- `POST /api/v1/auth/forgot-password` invalidates active reset tokens for the
+  user, creates a new expiring token, and sends a reset link through the
+  configured email sender.
+- `POST /api/v1/auth/verify-reset-token` returns only `{ "valid": true }` or
+  `{ "valid": false }`; it does not return user or email details.
+- `POST /api/v1/auth/reset-password` locks the reset token row, rejects reused
+  or expired tokens, hashes the new password with Argon2id, marks the token
+  used, invalidates other active reset tokens, revokes all user sessions, and
+  clears the refresh cookie.
+
+Configure the frontend reset route with `PASSWORD_RESET_FRONTEND_URL`. The
+development console email sender records that a reset email was prepared, but
+does not log the reset link or raw token.
+
+Production should use `EMAIL_SENDER_BACKEND=smtp` or a future provider-specific
+sender with real credentials. Production deployments must add rate limiting for
+forgot/reset endpoints, at minimum by request IP and by a hash of the normalized
+email, using a gateway, WAF, or shared backing store.
 
 ## Health
 

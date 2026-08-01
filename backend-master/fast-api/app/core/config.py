@@ -29,15 +29,28 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
     REFRESH_TOKEN_HASH_SECRET: str = ""
+    PASSWORD_RESET_TOKEN_HASH_SECRET: str = ""
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     PASSWORD_RESET_EXPIRE_MINUTES: int = 30
+    PASSWORD_RESET_FRONTEND_URL: str = "http://localhost:5173/reset-password"
     REFRESH_TOKEN_COOKIE_NAME: str = "refresh_token"
     COOKIE_SECURE: bool = False
     COOKIE_SAMESITE: str = "lax"
     COOKIE_DOMAIN: str | None = None
     COOKIE_PATH: str = "/api/v1/auth"
     REGISTRATION_ENABLED: bool = True
+    EMAIL_SENDER_BACKEND: str = "console"
+    EMAIL_FROM_ADDRESS: str = "no-reply@example.com"
+    EMAIL_FROM_NAME: str = "Core API"
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_USE_TLS: bool = True
+    SMTP_USE_SSL: bool = False
+    SMTP_TIMEOUT_SECONDS: float = 10.0
+    ALLOW_DEV_RESET_TOKEN_LOG: bool = False
 
     CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://localhost:5173"]
@@ -75,7 +88,12 @@ class Settings(BaseSettings):
             return self
         missing = [
             name
-            for name in ("DATABASE_URL", "JWT_SECRET_KEY", "REFRESH_TOKEN_HASH_SECRET")
+            for name in (
+                "DATABASE_URL",
+                "JWT_SECRET_KEY",
+                "REFRESH_TOKEN_HASH_SECRET",
+                "PASSWORD_RESET_TOKEN_HASH_SECRET",
+            )
             if not getattr(self, name)
         ]
         if missing:
@@ -84,6 +102,14 @@ class Settings(BaseSettings):
             raise ValueError("COOKIE_SAMESITE must be one of: lax, strict, none")
         if self.COOKIE_SAMESITE.lower() == "none" and not self.COOKIE_SECURE:
             raise ValueError("COOKIE_SECURE must be true when COOKIE_SAMESITE=none")
+        if self.EMAIL_SENDER_BACKEND not in {"console", "smtp"}:
+            raise ValueError("EMAIL_SENDER_BACKEND must be one of: console, smtp")
+        if self.EMAIL_SENDER_BACKEND == "smtp" and not self.SMTP_HOST:
+            raise ValueError("SMTP_HOST is required when EMAIL_SENDER_BACKEND=smtp")
+        if self.SMTP_USE_TLS and self.SMTP_USE_SSL:
+            raise ValueError("SMTP_USE_TLS and SMTP_USE_SSL cannot both be true")
+        if self.APP_ENV.lower() == "production" and self.ALLOW_DEV_RESET_TOKEN_LOG:
+            raise ValueError("ALLOW_DEV_RESET_TOKEN_LOG cannot be true in production")
         return self
 
 

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from uuid import UUID
 
 from fastapi import status
@@ -18,17 +20,24 @@ from app.core.exceptions import (
 )
 from app.core.security import (
     create_access_token,
+    generate_password_reset_token,
     generate_refresh_token,
     hash_password,
+    hash_password_reset_token,
     hash_refresh_token,
     verify_password,
 )
+from app.integrations.email.factory import get_email_sender
 from app.modules.identity import repository
 from app.modules.identity.models import User, UserSession
-from app.modules.identity.schemas import LoginRequest, UserRegisterRequest
+from app.modules.identity.schemas import ForgotPasswordRequest, LoginRequest, ResetPasswordRequest, UserRegisterRequest
 from app.modules.rbac.constants import DEFAULT_USER_ROLE_CODE
 from app.modules.rbac.repository import assign_role_to_user, get_role_by_code
 from app.shared.enums import SessionStatus
+
+logger = logging.getLogger(__name__)
+PASSWORD_RESET_REQUEST_MESSAGE = "Nếu email tồn tại, hướng dẫn đặt lại mật khẩu sẽ được gửi."
+PASSWORD_RESET_SUCCESS_MESSAGE = "Mật khẩu đã được đặt lại thành công."
 
 
 @dataclass(frozen=True)
@@ -73,6 +82,34 @@ def _refresh_session_expires_at() -> datetime:
 
 def _auth_error(code: ErrorCode, message: str) -> UnauthorizedException:
     return UnauthorizedException(message=message, code=code)
+
+
+def build_password_reset_url(raw_token: str) -> str:
+    reset_url = get_settings().PASSWORD_RESET_FRONTEND_URL
+    parsed_url = urlsplit(reset_url)
+    query_params = parse_qsl(parsed_url.query, keep_blank_values=True)
+    query_params.append(("token", raw_token))
+    return urlunsplit(
+        (
+            parsed_url.scheme,
+            parsed_url.netloc,
+            parsed_url.path,
+            urlencode(query_params),
+            parsed_url.fragment,
+        )
+    )
+
+
+def _password_reset_token_is_valid(reset_token_expires_at: datetime, used_at: datetime | None, now: datetime) -> bool:
+    return used_at is None and reset_token_expires_at > now
+
+
+def _invalid_password_reset_token_error() -> AppException:
+    return AppException(
+        code=ErrorCode.PASSWORD_RESET_TOKEN_INVALID,
+        message="Password reset token is invalid or expired.",
+        status_code=status.HTTP_400_BAD_REQUEST,
+    )
 
 
 async def register_user(session: AsyncSession, payload: UserRegisterRequest) -> User:
@@ -122,6 +159,111 @@ async def authenticate_user(session: AsyncSession, payload: LoginRequest) -> Use
             code=ErrorCode.ACCOUNT_INACTIVE,
         )
     return user
+
+
+async def request_password_reset(
+    session: AsyncSession,
+    payload: ForgotPasswordRequest,
+    client_info: ClientSessionInfo,
+) -> str:
+    settings = get_settings()
+    email = normalize_email(str(payload.email))
+    raw_reset_token: str | None = None
+    reset_token_id: UUID | None = None
+
+    async with session.begin():
+        user = await repository.get_user_by_email(session, email)
+        if user is None or not user.is_active:
+            return PASSWORD_RESET_REQUEST_MESSAGE
+
+        now = _now()
+        await repository.invalidate_active_password_reset_tokens(
+            session,
+            user_id=user.id,
+            used_at=now,
+        )
+        raw_reset_token = generate_password_reset_token()
+        reset_token = await repository.create_password_reset_token(
+            session,
+            user_id=user.id,
+            token_hash=hash_password_reset_token(raw_reset_token),
+            expires_at=now + timedelta(minutes=settings.PASSWORD_RESET_EXPIRE_MINUTES),
+            requested_ip=client_info.ip_address,
+            user_agent=client_info.user_agent,
+        )
+        reset_token_id = reset_token.id
+
+    if raw_reset_token is None or reset_token_id is None:
+        return PASSWORD_RESET_REQUEST_MESSAGE
+
+    try:
+        await get_email_sender(settings).send_password_reset_email(
+            recipient_email=email,
+            reset_url=build_password_reset_url(raw_reset_token),
+            expires_in_minutes=settings.PASSWORD_RESET_EXPIRE_MINUTES,
+        )
+    except Exception:
+        logger.exception("Password reset email sending failed; reset token was invalidated.")
+        async with session.begin():
+            reset_token = await repository.get_password_reset_token_by_hash_for_update(
+                session,
+                hash_password_reset_token(raw_reset_token),
+            )
+            if reset_token is not None and reset_token.id == reset_token_id and reset_token.used_at is None:
+                await repository.mark_password_reset_token_used(session, reset_token, used_at=_now())
+
+    return PASSWORD_RESET_REQUEST_MESSAGE
+
+
+async def verify_password_reset_token(session: AsyncSession, raw_token: str) -> bool:
+    reset_token = await repository.get_password_reset_token_by_hash(
+        session,
+        hash_password_reset_token(raw_token),
+    )
+    if reset_token is None or not _password_reset_token_is_valid(reset_token.expires_at, reset_token.used_at, _now()):
+        return False
+
+    user = await repository.get_user_by_id(session, reset_token.user_id)
+    return bool(user is not None and user.is_active)
+
+
+async def reset_password(session: AsyncSession, payload: ResetPasswordRequest) -> str:
+    now = _now()
+    async with session.begin():
+        reset_token = await repository.get_password_reset_token_by_hash_for_update(
+            session,
+            hash_password_reset_token(payload.token),
+        )
+        if reset_token is None or not _password_reset_token_is_valid(reset_token.expires_at, reset_token.used_at, now):
+            raise _invalid_password_reset_token_error()
+
+        user = await repository.get_user_by_id(session, reset_token.user_id)
+        if user is None or not user.is_active:
+            raise _invalid_password_reset_token_error()
+        if verify_password(payload.new_password, user.password_hash):
+            raise AppException(
+                code=ErrorCode.NEW_PASSWORD_SAME_AS_OLD,
+                message="New password must be different from the current password.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+                field="new_password",
+            )
+
+        await repository.update_user_password(session, user, hash_password(payload.new_password))
+        await repository.mark_password_reset_token_used(session, reset_token, used_at=now)
+        await repository.invalidate_active_password_reset_tokens(
+            session,
+            user_id=user.id,
+            used_at=now,
+            exclude_token_id=reset_token.id,
+        )
+        await repository.revoke_all_user_sessions(
+            session,
+            user_id=user.id,
+            revoked_at=now,
+            reason="password_reset",
+        )
+
+    return PASSWORD_RESET_SUCCESS_MESSAGE
 
 
 async def login_user(

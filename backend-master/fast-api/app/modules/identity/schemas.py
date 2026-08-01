@@ -23,6 +23,13 @@ class UserBase(APIModel):
 class UserRegisterRequest(UserBase):
     password: str = Field(min_length=8, max_length=128)
 
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("password must not be blank")
+        return value
+
 
 class UserAdminCreateRequest(UserBase):
     password: str = Field(min_length=8, max_length=128)
@@ -33,6 +40,13 @@ class UserAdminCreateRequest(UserBase):
     @classmethod
     def trim_username(cls, value: str | None) -> str | None:
         return trim_string(value)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("password must not be blank")
+        return value
 
 
 class UserUpdateRequest(APIModel):
@@ -145,7 +159,21 @@ class ResetPasswordRequest(APIModel):
     token: str = Field(min_length=1, max_length=512)
     new_password: str = Field(min_length=8, max_length=128)
 
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("new_password must not be blank")
+        return value
+
 
 class ChangePasswordRequest(APIModel):
     current_password: str = Field(min_length=1, max_length=128)
     new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("new_password must not be blank")
+        return value
