@@ -96,6 +96,41 @@ class UserDetail(UserPublic):
     pass
 
 
+class UserRoleDetail(APIModel):
+    user_id: UUID
+    role_id: UUID
+    role_code: str
+    role_name: str
+    starts_at: datetime | None
+    expires_at: datetime | None
+    assigned_by: UUID | None
+    created_at: datetime
+
+    @field_validator("starts_at", "expires_at", "created_at")
+    @classmethod
+    def validate_datetimes(cls, value: datetime | None) -> datetime | None:
+        return require_timezone(value)
+
+
+class UserPermissionOverrideDetail(APIModel):
+    user_id: UUID
+    permission_id: UUID
+    permission_code: str
+    permission_name: str
+    effect: str
+    starts_at: datetime | None
+    expires_at: datetime | None
+    assigned_by: UUID | None
+    reason: str | None
+    created_at: datetime
+    updated_at: datetime
+
+    @field_validator("starts_at", "expires_at", "created_at", "updated_at")
+    @classmethod
+    def validate_datetimes(cls, value: datetime | None) -> datetime | None:
+        return require_timezone(value)
+
+
 class SessionPublic(ORMModel):
     id: UUID
     device_id: str | None

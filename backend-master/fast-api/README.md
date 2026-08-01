@@ -215,6 +215,72 @@ dependencies directly. Permissions are not embedded in JWTs. The current engine
 does not use Redis or in-memory caching yet; `get_effective_permissions()` is
 the cache boundary for a future `rbac:user:{user_id}` cache.
 
+## Admin User, Role, And Permission APIs
+
+Admin endpoints are under `/api/v1/admin` and require Bearer authentication plus
+RBAC permission dependencies.
+
+User management:
+
+- `GET /admin/users` and `GET /admin/users/{user_id}` require `system.user.read`.
+- `POST /admin/users` requires `system.user.create`.
+- `PATCH /admin/users/{user_id}` requires `system.user.update`.
+- `POST /admin/users/{user_id}/activate` requires `system.user.activate`.
+- `POST /admin/users/{user_id}/deactivate` requires `system.user.deactivate`.
+- `GET /admin/users/{user_id}/roles` requires `system.user.read`.
+- `PUT /admin/users/{user_id}/roles` requires `system.user.assign_role`.
+- `GET /admin/users/{user_id}/permission-overrides` requires `system.user.read`.
+- `PUT /admin/users/{user_id}/permission-overrides` requires `system.user.assign_permission`.
+- `GET /admin/users/{user_id}/effective-permissions` requires `system.user.read`.
+- `GET /admin/users/{user_id}/sessions` requires `system.user.view_session`.
+- `DELETE /admin/users/{user_id}/sessions/{session_id}` and
+  `POST /admin/users/{user_id}/sessions/revoke-all` require
+  `system.user.revoke_session`.
+
+Role management:
+
+- `GET /admin/roles` and `GET /admin/roles/{role_id}` require `system.role.read`.
+- `POST /admin/roles` requires `system.role.create`.
+- `PATCH /admin/roles/{role_id}` requires `system.role.update`.
+- `DELETE /admin/roles/{role_id}` requires `system.role.delete`.
+- `GET /admin/roles/{role_id}/permissions` requires `system.role.read`.
+- `PUT /admin/roles/{role_id}/permissions` requires
+  `system.role.assign_permission`.
+
+Permission management:
+
+- `GET /admin/permissions` and `GET /admin/permissions/{permission_id}` require
+  `system.permission.read`.
+- `POST /admin/permissions` requires `system.permission.create`.
+- `PATCH /admin/permissions/{permission_id}` requires `system.permission.update`.
+
+Admin API rules:
+
+- User creation hashes passwords, assigns the default `user` role, and does not
+  create sessions or subscriptions.
+- User deactivation revokes active sessions with `account_deactivated`.
+- User role and permission override endpoints replace the full assignment set
+  and set `assigned_by` to the acting admin.
+- System roles cannot be deleted or deactivated; `is_system` and
+  `grants_all_permissions` are not writable through the API.
+- Grants-all roles do not use `role_permissions` mappings.
+- Operations that would remove the final active grants-all user are rejected.
+- Core permission codes are protected from deactivation and contract changes to
+  resource/action/product/feature; name and description may still change.
+- Permission deactivation takes effect immediately because RBAC only loads
+  active permissions.
+- Pagination uses `PageResponse` and DB-level limit/offset with whitelisted sort
+  fields.
+
+Example call shape:
+
+```bash
+curl -H "Authorization: Bearer <access-token>" http://localhost:8000/api/v1/admin/users
+```
+
+Step 9 does not include Product, Plan, Subscription, Menu CRUD, audit log
+tables, or permission caching.
+
 ## Health
 
 `GET /health` returns HTTP 200 when the app is alive and reports database

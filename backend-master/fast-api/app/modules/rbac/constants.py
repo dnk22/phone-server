@@ -46,6 +46,12 @@ class CorePermissionCodes:
     PROFILE_UPDATE_OWN = "system.profile.update_own"
 
 
+CORE_PERMISSION_CODES = {
+    value
+    for key, value in CorePermissionCodes.__dict__.items()
+    if key.isupper() and isinstance(value, str)
+}
+
 DEFAULT_USER_PERMISSION_CODES = {
     CorePermissionCodes.PROFILE_READ_OWN,
     CorePermissionCodes.PROFILE_UPDATE_OWN,

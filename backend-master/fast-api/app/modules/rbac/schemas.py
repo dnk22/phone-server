@@ -62,6 +62,11 @@ class RoleListItem(ORMModel):
     is_active: bool
 
 
+class RoleDetail(RolePublic):
+    permission_count: int = Field(ge=0)
+    assigned_user_count: int = Field(ge=0)
+
+
 class PermissionBase(APIModel):
     code: str = Field(min_length=2, max_length=150)
     name: str = Field(min_length=1, max_length=150)
@@ -124,6 +129,10 @@ class PermissionListItem(ORMModel):
     is_active: bool
 
 
+class PermissionDetail(PermissionPublic):
+    pass
+
+
 class UserRoleAssignmentItem(APIModel):
     role_id: UUID
     starts_at: datetime | None = None
@@ -162,6 +171,22 @@ class UserRolePublic(ORMModel):
     @field_validator("starts_at", "expires_at", "created_at")
     @classmethod
     def validate_datetimes(cls, value: datetime | None) -> datetime | None:
+        return require_timezone(value)
+
+
+class RolePermissionDetail(APIModel):
+    role_id: UUID
+    permission_id: UUID
+    permission_code: str
+    permission_name: str
+    resource: str
+    action: str
+    is_active: bool
+    created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def validate_created_at(cls, value: datetime) -> datetime:
         return require_timezone(value)
 
 
