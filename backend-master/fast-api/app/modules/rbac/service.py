@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.mixins import utc_now
 from app.modules.rbac import repository
 from app.modules.rbac.schemas import EffectivePermissionsResponse
+from app.modules.subscription.service import get_effective_plan_ids_for_user
 
 
 @dataclass(frozen=True)
@@ -47,7 +48,8 @@ async def get_effective_permissions(
         )
 
     role_codes = await repository.get_role_permission_codes(session, user_id=user_id, now=effective_at)
-    plan_codes = await repository.get_plan_permission_codes(session, user_id=user_id, now=effective_at)
+    effective_plan_ids = await get_effective_plan_ids_for_user(session, user_id=user_id, now=effective_at)
+    plan_codes = await repository.get_plan_permission_codes_by_plan_ids(session, plan_ids=effective_plan_ids)
     allow_codes, deny_codes = await repository.get_user_permission_overrides(
         session,
         user_id=user_id,

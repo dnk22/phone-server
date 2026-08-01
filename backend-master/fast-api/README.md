@@ -281,6 +281,77 @@ curl -H "Authorization: Bearer <access-token>" http://localhost:8000/api/v1/admi
 Step 9 does not include Product, Plan, Subscription, Menu CRUD, audit log
 tables, or permission caching.
 
+## Product, Plan, And Subscription Management
+
+Admin catalog endpoints:
+
+- `GET/POST /api/v1/admin/products`
+- `GET/PATCH /api/v1/admin/products/{product_id}`
+- `GET/POST /api/v1/admin/features`
+- `GET/PATCH /api/v1/admin/features/{feature_id}`
+- `GET/POST /api/v1/admin/plans`
+- `GET/PATCH /api/v1/admin/plans/{plan_id}`
+- `GET/PUT /api/v1/admin/plans/{plan_id}/permissions`
+
+Admin subscription endpoints:
+
+- `GET/POST /api/v1/admin/subscriptions`
+- `GET/PATCH /api/v1/admin/subscriptions/{subscription_id}`
+- `POST /api/v1/admin/subscriptions/{subscription_id}/change-plan`
+- `POST /api/v1/admin/subscriptions/{subscription_id}/cancel`
+- `POST /api/v1/admin/subscriptions/{subscription_id}/suspend`
+- `POST /api/v1/admin/subscriptions/{subscription_id}/resume`
+
+Public and current-user endpoints:
+
+- `GET /api/v1/products`
+- `GET /api/v1/products/{product_code}`
+- `POST /api/v1/products/{product_code}/register`
+- `GET /api/v1/subscriptions/my`
+- `GET /api/v1/subscriptions/my/{product_code}`
+- `POST /api/v1/subscriptions/my/{product_code}/cancel`
+
+Admin endpoints are protected with `system.product.*`, `system.feature.*`,
+`system.plan.*`, and `system.subscription.*` permission codes. Public product
+listing only exposes active registration-enabled products with an active default
+plan. Product registration requires auth and creates a subscription to the
+active default plan.
+
+Default plan rules:
+
+- Each product can have only one default plan.
+- Creating or patching a default plan unsets the previous default in the same
+  transaction.
+- A registration-enabled product must keep an active default plan.
+- Default plans cannot be deactivated while product registration is enabled.
+
+Plan permission rules:
+
+- A plan can only receive active product-scoped permissions for the same product.
+- System permissions with `product_id=null` cannot be assigned to product plans.
+- Feature-scoped permissions require an active feature in the same product.
+
+Subscription effectiveness:
+
+```text
+status == active
+AND starts_at <= now
+AND (expires_at IS NULL OR expires_at > now)
+AND user/product/plan are active
+```
+
+Create, resume, change-plan, and registration operations lock the user/product
+subscription set and reject overlapping effective intervals. Changing a plan
+keeps history by cancelling the old active record and creating a new record.
+Expired active subscriptions are reconciled lazily; when a user has product
+history and no effective subscription, the service can create an active default
+plan fallback without requiring a cron job. RBAC calls the subscription
+entitlement service before loading plan permission codes, so permission changes
+take effect immediately.
+
+`auto_renew` is stored as metadata for future billing. Step 10 does not include
+payment, invoices, real renewal, cron cleanup, or Menu management.
+
 ## Health
 
 `GET /health` returns HTTP 200 when the app is alive and reports database

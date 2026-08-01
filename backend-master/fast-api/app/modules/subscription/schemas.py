@@ -49,7 +49,6 @@ class AdminSubscriptionCreateRequest(APIModel):
 
 
 class SubscriptionUpdateRequest(APIModel):
-    plan_id: UUID | None = None
     status: SubscriptionStatus | None = None
     starts_at: datetime | None = None
     expires_at: datetime | None = None
@@ -59,6 +58,24 @@ class SubscriptionUpdateRequest(APIModel):
     @classmethod
     def validate_datetimes(cls, value: datetime | None) -> datetime | None:
         return require_timezone(value)
+
+
+class ChangeSubscriptionPlanRequest(APIModel):
+    plan_id: UUID
+    starts_at: datetime | None = None
+    expires_at: datetime | None = None
+    auto_renew: bool | None = None
+
+    @field_validator("starts_at", "expires_at")
+    @classmethod
+    def validate_datetimes(cls, value: datetime | None) -> datetime | None:
+        return require_timezone(value)
+
+    @model_validator(mode="after")
+    def validate_period(self) -> ChangeSubscriptionPlanRequest:
+        if self.starts_at and self.expires_at and self.expires_at <= self.starts_at:
+            raise ValueError("expires_at must be greater than starts_at")
+        return self
 
 
 class SubscriptionPublic(ORMModel):
@@ -112,3 +129,36 @@ class SubscriptionListItem(ORMModel):
     @classmethod
     def validate_datetimes(cls, value: datetime | None) -> datetime | None:
         return require_timezone(value)
+
+
+class UserSummary(APIModel):
+    id: UUID
+    email: str
+    full_name: str | None
+
+
+class ProductSummary(APIModel):
+    id: UUID
+    code: str
+    name: str
+
+
+class PlanSummary(APIModel):
+    id: UUID
+    code: str
+    name: str
+    is_default: bool
+    is_paid: bool
+
+
+class SubscriptionDetail(SubscriptionPublic):
+    user: UserSummary
+    product: ProductSummary
+    plan: PlanSummary
+    effective_now: bool
+
+
+class MySubscriptionDetail(MySubscriptionPublic):
+    product: ProductSummary
+    plan: PlanSummary
+    effective_now: bool

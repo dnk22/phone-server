@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import and_, asc, delete, desc, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.catalog.models import Plan, PlanPermission, Product
+from app.modules.catalog.models import Feature, Plan, PlanPermission, Product
 from app.modules.rbac.models import Permission, Role, RolePermission, UserPermission, UserRole
 from app.modules.subscription.models import UserSubscription
 from app.shared.enums import PermissionEffect, SubscriptionStatus
@@ -421,6 +421,7 @@ async def get_plan_permission_codes(
         .join(Plan, Plan.id == UserSubscription.plan_id)
         .join(PlanPermission, PlanPermission.plan_id == Plan.id)
         .join(Permission, Permission.id == PlanPermission.permission_id)
+        .outerjoin(Feature, Feature.id == Permission.feature_id)
         .where(
             UserSubscription.user_id == user_id,
             UserSubscription.status == SubscriptionStatus.ACTIVE.value,
@@ -429,6 +430,32 @@ async def get_plan_permission_codes(
             Product.is_active.is_(True),
             Plan.is_active.is_(True),
             Permission.is_active.is_(True),
+            or_(Permission.feature_id.is_(None), Feature.is_active.is_(True)),
+        )
+    )
+    return set(await session.scalars(statement))
+
+
+async def get_plan_permission_codes_by_plan_ids(
+    session: AsyncSession,
+    *,
+    plan_ids: set[UUID],
+) -> set[str]:
+    if not plan_ids:
+        return set()
+    statement = (
+        select(Permission.code)
+        .select_from(PlanPermission)
+        .join(Plan, Plan.id == PlanPermission.plan_id)
+        .join(Product, Product.id == Plan.product_id)
+        .join(Permission, Permission.id == PlanPermission.permission_id)
+        .outerjoin(Feature, Feature.id == Permission.feature_id)
+        .where(
+            PlanPermission.plan_id.in_(plan_ids),
+            Product.is_active.is_(True),
+            Plan.is_active.is_(True),
+            Permission.is_active.is_(True),
+            or_(Permission.feature_id.is_(None), Feature.is_active.is_(True)),
         )
     )
     return set(await session.scalars(statement))

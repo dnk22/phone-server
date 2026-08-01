@@ -66,6 +66,41 @@ class ProductListItem(ORMModel):
     sort_order: int
 
 
+class ProductDetail(ProductPublic):
+    feature_count: int = Field(ge=0)
+    plan_count: int = Field(ge=0)
+    default_plan_id: UUID | None = None
+
+
+class PublicPlanSummary(APIModel):
+    id: UUID
+    code: str
+    name: str
+    description: str | None
+    is_default: bool
+    is_paid: bool
+    duration_value: int | None
+    duration_unit: DurationUnit | None
+    price_amount: int
+    currency: str
+
+
+class PublicProductListItem(APIModel):
+    id: UUID
+    code: str
+    name: str
+    description: str | None
+    default_plan: PublicPlanSummary
+
+
+class PublicProductDetail(APIModel):
+    id: UUID
+    code: str
+    name: str
+    description: str | None
+    plans: list[PublicPlanSummary]
+
+
 class FeatureBase(APIModel):
     code: str = Field(min_length=2, max_length=100)
     name: str = Field(min_length=1, max_length=150)
@@ -107,6 +142,18 @@ class FeaturePublic(ORMModel):
     @classmethod
     def validate_datetimes(cls, value: datetime) -> datetime:
         return require_timezone(value)
+
+
+class FeatureListItem(ORMModel):
+    id: UUID
+    product_id: UUID
+    code: str
+    name: str
+    is_active: bool
+
+
+class FeatureDetail(FeaturePublic):
+    pass
 
 
 class PlanBase(APIModel):
@@ -207,6 +254,10 @@ class PlanListItem(ORMModel):
     is_active: bool
 
 
+class PlanDetail(PlanPublic):
+    permission_count: int = Field(ge=0)
+
+
 class PlanPermissionAssignmentRequest(APIModel):
     permission_ids: list[UUID]
 
@@ -219,6 +270,21 @@ class PlanPermissionAssignmentRequest(APIModel):
 class PlanPermissionPublic(ORMModel):
     plan_id: UUID
     permission_id: UUID
+    created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def validate_created_at(cls, value: datetime) -> datetime:
+        return require_timezone(value)
+
+
+class PlanPermissionDetail(APIModel):
+    plan_id: UUID
+    permission_id: UUID
+    permission_code: str
+    permission_name: str
+    resource: str
+    action: str
     created_at: datetime
 
     @field_validator("created_at")
