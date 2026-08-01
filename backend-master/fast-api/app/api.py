@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, status
+from fastapi.responses import JSONResponse
+
+from app.core.config import get_settings
+from app.core.error_codes import ErrorCode
+from app.database.session import check_database_connection
+from app.shared.schemas import HealthResponse, ReadyResponse
+
+api_router = APIRouter()
+
+
+@api_router.get("/health", response_model=HealthResponse)
+async def health() -> HealthResponse:
+    settings = get_settings()
+    database_ok = await check_database_connection()
+
+    return HealthResponse(
+        status="ok",
+        app=settings.APP_NAME,
+        environment=settings.APP_ENV,
+        database="ok" if database_ok else "unavailable",
+    )
+
+
+@api_router.get("/ready", response_model=ReadyResponse)
+async def ready() -> ReadyResponse | JSONResponse:
+    database_ok = await check_database_connection()
+    response = ReadyResponse(
+        status="ready" if database_ok else "unavailable",
+        database="ok" if database_ok else "unavailable",
+    )
+    if database_ok:
+        return response
+
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "status": response.status,
+            "database": response.database,
+            "code": ErrorCode.DATABASE_UNAVAILABLE,
+        },
+    )

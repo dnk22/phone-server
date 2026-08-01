@@ -1,0 +1,491 @@
+Bạn đang làm việc trong repository hiện có, tại thư mục backend:
+
+backend-master/fast-api/
+
+Mục tiêu của Step 1:
+Xây dựng lại từ đầu phần core configuration và database foundation cho Backend FastAPI theo kiến trúc modular monolith đã chốt.
+
+PHẠM VI STEP 1
+Chỉ thực hiện:
+1. Cấu hình ứng dụng.
+2. Cấu hình database.
+3. Async SQLAlchemy/SQLModel engine và session.
+4. Health check cơ bản.
+5. Chuẩn hóa entrypoint FastAPI.
+6. Chuẩn bị nền tảng Alembic ở mức metadata/import, nhưng chưa tạo 15 table model và chưa sinh migration.
+7. Cập nhật dependency và file môi trường mẫu.
+
+Không thực hiện ở Step 1:
+- Không định nghĩa 15 bảng nghiệp vụ.
+- Không viết Auth, RBAC, Product, Subscription, Menu.
+- Không tạo API CRUD.
+- Không tạo seed.
+- Không tạo super admin.
+- Không export OpenAPI cho FE.
+- Không sửa frontend.
+- Không giữ lại logic cũ nếu không còn cần thiết.
+- Mặc định làm mới toàn bộ code bên trong backend-master/fast-api/app.
+- Giữ nguyên tên thư mục cha backend-master/fast-api.
+
+==================================================
+I. CẤU TRÚC THƯ MỤC MỤC TIÊU
+==================================================
+
+Sau Step 1, cấu trúc tối thiểu cần đạt:
+
+backend-master/
+└── fast-api/
+    ├── app/
+    │   ├── __init__.py
+    │   ├── main.py
+    │   ├── api.py
+    │   │
+    │   ├── core/
+    │   │   ├── __init__.py
+    │   │   ├── config.py
+    │   │   ├── security.py
+    │   │   ├── exceptions.py
+    │   │   ├── error_codes.py
+    │   │   └── pagination.py
+    │   │
+    │   ├── database/
+    │   │   ├── __init__.py
+    │   │   ├── engine.py
+    │   │   ├── session.py
+    │   │   ├── metadata.py
+    │   │   └── mixins.py
+    │   │
+    │   ├── shared/
+    │   │   ├── __init__.py
+    │   │   ├── enums.py
+    │   │   ├── schemas.py
+    │   │   ├── dependencies.py
+    │   │   └── types.py
+    │   │
+    │   ├── modules/
+    │   │   ├── __init__.py
+    │   │   ├── identity/__init__.py
+    │   │   ├── rbac/__init__.py
+    │   │   ├── catalog/__init__.py
+    │   │   ├── subscription/__init__.py
+    │   │   └── navigation/__init__.py
+    │   │
+    │   └── scripts/
+    │       └── __init__.py
+    │
+    ├── tests/
+    │   ├── __init__.py
+    │   └── test_health.py
+    │
+    ├── alembic/
+    │   ├── versions/
+    │   ├── env.py
+    │   └── script.py.mako
+    │
+    ├── alembic.ini
+    ├── requirements.txt
+    ├── .env.example
+    └── README.md
+
+Có thể giữ thêm file cần thiết cho tooling, nhưng không được tạo module nghiệp vụ ngoài phạm vi core.
+
+==================================================
+II. STACK CÔNG NGHỆ
+==================================================
+
+Sử dụng:
+
+- Python 3.12+
+- FastAPI
+- Uvicorn
+- SQLModel
+- SQLAlchemy 2.x async
+- asyncpg cho runtime database
+- psycopg hoặc psycopg2-binary cho Alembic sync migration nếu cần
+- Alembic
+- pydantic-settings
+- python-dotenv nếu thực sự cần, ưu tiên pydantic-settings
+- pytest
+- pytest-asyncio
+- httpx cho test FastAPI
+- pwdlib[argon2] hoặc thư viện hash tương thích, chỉ setup dependency/chức năng utility cơ bản nếu cần, chưa làm Auth
+- PyJWT hoặc python-jose, chỉ setup dependency, chưa làm token flow
+
+Không sử dụng:
+- Flask
+- Django ORM
+- Tortoise ORM
+- synchronous SQLAlchemy cho runtime API
+- global mutable DB session
+- hard-code secret trong source
+- Supabase Python client cho CRUD database core
+- direct REST API của Supabase cho persistence layer
+
+Database là Supabase PostgreSQL nhưng Backend kết nối bằng PostgreSQL connection string.
+
+==================================================
+III. YÊU CẦU CHO app/core/config.py
+==================================================
+
+Dùng pydantic-settings.
+
+Tạo class Settings với các field tối thiểu:
+
+- APP_NAME: str
+- APP_ENV: str
+- APP_DEBUG: bool
+- API_V1_PREFIX: str
+- HOST: str
+- PORT: int
+- DATABASE_URL: str
+- MIGRATION_DATABASE_URL: str | None
+- DB_POOL_SIZE: int
+- DB_MAX_OVERFLOW: int
+- DB_POOL_RECYCLE_SECONDS: int
+- JWT_SECRET_KEY: str
+- JWT_ALGORITHM: str
+- ACCESS_TOKEN_EXPIRE_MINUTES: int
+- REFRESH_TOKEN_EXPIRE_DAYS: int
+- PASSWORD_RESET_EXPIRE_MINUTES: int
+- CORS_ORIGINS: list[str]
+
+Yêu cầu:
+- Load từ .env.
+- Có default hợp lý cho local development nhưng không hard-code secret production.
+- JWT_SECRET_KEY không được có default yếu kiểu "secret".
+- Nếu thiếu JWT_SECRET_KEY hoặc DATABASE_URL thì phải fail rõ khi app khởi động, trừ khi đang ở test mode và test override được dependency/config.
+- CORS_ORIGINS phải parse được từ JSON array hoặc chuỗi phân tách bằng dấu phẩy.
+- Có singleton settings dùng @lru_cache.
+- Không đọc os.getenv rải rác trong code.
+- Có model config rõ ràng: env_file, case sensitivity phù hợp, extra ignore hoặc forbid có chủ đích.
+- Có docstring ngắn cho các phần quan trọng.
+
+==================================================
+IV. YÊU CẦU DATABASE FOUNDATION
+==================================================
+
+1. app/database/engine.py
+
+Tạo AsyncEngine bằng create_async_engine.
+
+Yêu cầu cấu hình:
+- DATABASE_URL phải là URL async, ví dụ:
+  postgresql+asyncpg://...
+- pool_pre_ping=True
+- pool_size lấy từ Settings
+- max_overflow lấy từ Settings
+- pool_recycle lấy từ Settings
+- echo chỉ bật khi APP_DEBUG=True
+- Không tạo engine nhiều lần.
+- Có hàm dispose_engine() để shutdown sạch.
+- Nếu dùng transaction pooler của Supabase, code không được phụ thuộc prepared statement đặc biệt.
+- Không hard-code Supabase URL.
+
+2. app/database/session.py
+
+Tạo:
+- async_sessionmaker
+- expire_on_commit=False
+- autoflush=False
+- autocommit=False
+
+Tạo dependency:
+
+async def get_db_session() -> AsyncIterator[AsyncSession]
+
+Yêu cầu:
+- Mỗi request nhận một session riêng.
+- Rollback khi có exception.
+- Luôn close session.
+- Không dùng một AsyncSession toàn cục.
+- Không share session giữa concurrent task.
+
+Có thể tạo helper:
+
+async def check_database_connection() -> bool
+
+Dùng SELECT 1 qua SQLAlchemy text().
+
+3. app/database/metadata.py
+
+Mục tiêu:
+- Tập trung SQLModel.metadata.
+- Chuẩn bị chỗ import model của các module ở Step 2.
+- Hiện tại chưa có table model, nhưng file phải được thiết kế để Alembic sau này import đúng metadata.
+- Có comment rõ rằng các module models sẽ được import tại đây hoặc qua hàm import_all_models().
+- Không tạo model giả.
+
+4. app/database/mixins.py
+
+Chỉ tạo các mixin nền tảng, chưa tạo table cụ thể.
+
+Khuyến nghị:
+- UUID primary key mixin nếu triển khai sạch với SQLModel.
+- Timestamp mixin cho created_at, updated_at.
+- Dùng timezone-aware UTC datetime.
+- Không tạo inheritance quá sâu.
+- Không tạo soft-delete mixin nếu chưa chốt.
+- Nếu mixin với SQLModel gây vấn đề metadata hoặc Alembic, ưu tiên mixin đơn giản hoặc helper factory, không ép kiến trúc.
+
+Tạo utility UTC:
+
+def utc_now() -> datetime
+
+Phải trả timezone-aware datetime ở UTC.
+
+==================================================
+V. FASTAPI ENTRYPOINT
+==================================================
+
+1. app/main.py
+
+Tạo app bằng application factory hoặc instance rõ ràng.
+
+Khuyến nghị:
+- def create_app() -> FastAPI
+- app = create_app()
+
+Thiết lập:
+- title từ settings.APP_NAME
+- debug từ settings.APP_DEBUG
+- version ví dụ "0.1.0"
+- docs_url="/docs" ở development, có thể giữ bật hiện tại
+- openapi_url="/openapi.json"
+- lifespan context manager
+
+Trong lifespan:
+- Startup: có thể kiểm tra DB connection nhưng không được khiến production crash không kiểm soát nếu chỉ là transient; lựa chọn hành vi rõ ràng và có log.
+- Shutdown: dispose engine.
+
+Thiết lập CORS:
+- allow_origins từ settings.CORS_ORIGINS
+- allow_credentials=True
+- allow_methods=["*"]
+- allow_headers=["*"]
+
+Include router từ app/api.py.
+
+Không nhét logic database hoặc business trực tiếp vào main.py.
+
+2. app/api.py
+
+Tạo APIRouter tổng.
+
+Endpoint tối thiểu:
+
+GET /health
+
+Response đề xuất:
+
+{
+  "status": "ok",
+  "app": "...",
+  "environment": "...",
+  "database": "ok" | "unavailable"
+}
+
+Yêu cầu:
+- Health endpoint không trả secret.
+- Có response schema riêng trong shared/schemas.py hoặc local schema phù hợp.
+- HTTP 200 khi app sống; database status phản ánh riêng.
+- Nếu muốn readiness endpoint riêng, có thể thêm:
+  GET /ready
+  và trả 503 khi DB unavailable.
+- Không cần thêm endpoint nghiệp vụ.
+
+==================================================
+VI. SHARED CORE FILES
+==================================================
+
+1. app/core/exceptions.py
+
+Tạo nền tảng exception chung:
+- AppException
+- NotFoundException
+- ConflictException
+- ForbiddenException
+- UnauthorizedException
+- Validation/business exception nếu hợp lý
+
+Mỗi exception có:
+- code
+- message
+- status_code
+- field optional
+- details optional nếu cần
+
+Đăng ký exception handler trên FastAPI.
+
+2. app/core/error_codes.py
+
+Tạo enum/string constants cho lỗi core tối thiểu:
+- INTERNAL_ERROR
+- VALIDATION_ERROR
+- DATABASE_UNAVAILABLE
+- UNAUTHORIZED
+- FORBIDDEN
+- NOT_FOUND
+- CONFLICT
+
+Không thêm lỗi nghiệp vụ Auth/RBAC ở Step 1.
+
+3. app/core/pagination.py
+
+Chỉ tạo schema/helper pagination nền tảng:
+- page >= 1
+- page_size có max hợp lý, ví dụ 100
+- PageMeta
+- Generic PageResponse[T]
+
+Chưa cần repository pagination.
+
+4. app/shared/schemas.py
+
+Tạo:
+- ErrorDetail
+- ErrorResponse
+- MessageResponse
+- HealthResponse
+- ReadyResponse nếu có
+
+Không bọc mọi response thành {"success": true, "data": ...}.
+Resource response sau này trả trực tiếp.
+Chỉ error và pagination dùng wrapper chuẩn.
+
+5. app/shared/enums.py
+
+Chưa cần khai báo enum nghiệp vụ.
+Có thể để file sẵn với docstring hoặc chỉ những enum core thực sự dùng.
+Không tạo enum giả.
+
+6. app/shared/types.py
+
+Chỉ thêm alias thực sự hữu ích.
+Không lạm dụng type alias.
+
+7. app/shared/dependencies.py
+
+Chỉ để dependency thực sự dùng chung.
+Ở Step 1 có thể re-export get_db_session hoặc để file sẵn.
+Không tạo dependency Auth.
+
+==================================================
+VII. ALEMBIC FOUNDATION
+==================================================
+
+Mục tiêu Step 1:
+Cấu hình Alembic sẵn sàng, nhưng chưa sinh migration 15 bảng.
+
+Yêu cầu:
+- alembic.ini tồn tại và cấu hình script_location đúng.
+- alembic/env.py import Settings.
+- Alembic dùng MIGRATION_DATABASE_URL nếu có.
+- Nếu MIGRATION_DATABASE_URL không có, chuyển DATABASE_URL async thành sync driver một cách an toàn.
+- target_metadata = SQLModel.metadata từ app/database/metadata.py.
+- Hỗ trợ autogenerate sau này.
+- include_schemas=False trừ khi có lý do rõ ràng.
+- compare_type=True.
+- compare_server_default=True nếu hợp lý.
+- Không chạy migration tự động khi app startup.
+- Không tạo revision ở Step 1.
+- Không tạo bảng bằng SQLModel.metadata.create_all() trong production hoặc startup.
+
+==================================================
+VIII. .env.example
+==================================================
+
+Tạo file .env.example đầy đủ, không chứa secret thật.
+
+Ví dụ field:
+
+APP_NAME=Core API
+APP_ENV=development
+APP_DEBUG=true
+API_V1_PREFIX=/api/v1
+HOST=0.0.0.0
+PORT=8000
+
+DATABASE_URL=postgresql+asyncpg://postgres:password@host:5432/postgres
+MIGRATION_DATABASE_URL=postgresql+psycopg://postgres:password@host:5432/postgres
+
+DB_POOL_SIZE=5
+DB_MAX_OVERFLOW=5
+DB_POOL_RECYCLE_SECONDS=1800
+
+JWT_SECRET_KEY=replace-with-a-long-random-secret
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=15
+REFRESH_TOKEN_EXPIRE_DAYS=30
+PASSWORD_RESET_EXPIRE_MINUTES=30
+
+CORS_ORIGINS=["http://localhost:3000","http://localhost:5173"]
+
+Có comment hoặc README hướng dẫn Supabase:
+- Runtime URL dùng asyncpg.
+- Migration URL dùng psycopg.
+- Không commit .env.
+- Nếu dùng Supavisor cần chọn đúng connection mode và port.
+
+==================================================
+IX. DEPENDENCIES
+==================================================
+
+Cập nhật requirements.txt tối thiểu, pin version hợp lý nhưng không cần khóa tuyệt đối patch nếu repo chưa có lock strategy.
+
+Bao gồm:
+- fastapi
+- uvicorn[standard]
+- sqlmodel
+- sqlalchemy
+- asyncpg
+- psycopg[binary]
+- alembic
+- pydantic
+- pydantic-settings
+- email-validator
+- pyjwt hoặc python-jose
+- pwdlib[argon2]
+- pytest
+- pytest-asyncio
+- httpx
+
+Không thêm Celery, Redis, Supabase SDK, Stripe hoặc package nghiệp vụ chưa dùng.
+
+==================================================
+XII. QUY TẮC CHẤT LƯỢNG CODE
+==================================================
+
+- Dùng type hints đầy đủ.
+- Dùng from __future__ import annotations khi phù hợp.
+- Không catch Exception rồi bỏ qua im lặng.
+- Log lỗi có chủ đích, không log secret hoặc connection string đầy đủ.
+- Không in JWT secret, password, database password.
+- Không tạo circular import.
+- Không nhét tất cả vào một file.
+- Không over-engineer.
+- Không triển khai code nghiệp vụ của các step sau.
+- Không sửa frontend.
+- Không sinh openapi.json cho FE ở Step 1.
+- Không tạo 15 table model ở Step 1.
+- Không tạo migration revision ở Step 1.
+- Không chạy SQL trực tiếp để tạo schema.
+
+==================================================
+XIII. TIÊU CHÍ HOÀN THÀNH
+==================================================
+
+Step 1 chỉ được coi là hoàn thành khi:
+
+1. Cấu trúc thư mục đúng định hướng đã chốt.
+2. FastAPI app khởi động được.
+3. GET /health hoạt động.
+4. Async engine và AsyncSession được cấu hình đúng.
+5. Có dependency get_db_session.
+6. Có database connectivity check.
+7. Settings load từ env đúng.
+8. Alembic load được target_metadata mà không lỗi.
+9. Không có table nghiệp vụ.
+10. Không có auth/RBAC logic.
+13. requirements.txt được cập nhật.
+14. Không còn import vào code cũ không tồn tại.
+15. Không có secret thật trong repo.

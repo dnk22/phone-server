@@ -8,6 +8,7 @@ __pycache__/
 .venv/
 .env
 .env.*
+!.env.example
 .vscode/settings.json
 .vscode/launch.json
 .vscode/tasks.json

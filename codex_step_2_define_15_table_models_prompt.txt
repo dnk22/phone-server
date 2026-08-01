@@ -1,0 +1,672 @@
+Bạn đang tiếp tục triển khai Backend tại:
+
+backend-master/fast-api/
+
+Step 1 đã hoàn thành:
+- Core configuration.
+- FastAPI application foundation.
+- Async SQLAlchemy/SQLModel engine và session.
+- Health check.
+- Alembic foundation.
+- Cấu trúc modular monolith core.
+- Chưa có table nghiệp vụ.
+- Chưa có Auth, RBAC, Product, Subscription, Menu API.
+
+Mục tiêu Step 2:
+Định nghĩa đầy đủ 15 SQLModel table models đã chốt cho core system, bao gồm:
+- Identity.
+- Session và password reset.
+- RBAC.
+- Product, feature, plan.
+- Subscription.
+- Dynamic menu.
+
+Step 2 chỉ tập trung vào database table models, constraint, index, foreign key và metadata registration.
+
+Không thực hiện:
+- Không sinh Alembic revision.
+- Không chạy migration lên Supabase.
+- Không tạo API request/response schemas.
+- Không viết router, repository, service.
+- Không viết Auth flow.
+- Không seed dữ liệu.
+- Không tạo super admin.
+- Không sửa frontend.
+- Không export OpenAPI.
+- Không triển khai logic nghiệp vụ của Step 3 trở đi.
+
+==================================================
+I. KIẾN TRÚC MODULE ĐÃ CHỐT
+==================================================
+
+Giữ cấu trúc:
+
+app/
+├── core/
+├── database/
+├── shared/
+├── modules/
+│   ├── identity/
+│   ├── rbac/
+│   ├── catalog/
+│   ├── subscription/
+│   └── navigation/
+└── scripts/
+
+Phân bổ 15 bảng:
+
+identity:
+1. users
+2. user_sessions
+3. password_reset_tokens
+
+rbac:
+4. roles
+5. permissions
+6. user_roles
+7. role_permissions
+8. user_permissions
+
+catalog:
+9. products
+10. features
+11. plans
+12. plan_permissions
+
+subscription:
+13. user_subscriptions
+
+navigation:
+14. menus
+15. menu_permissions
+
+Mỗi module đặt table models trong:
+
+app/modules/<module>/models.py
+
+Nếu một file trở nên quá dài, được phép tách thành thư mục models/, nhưng ưu tiên đơn giản ở Step 2 nếu vẫn dễ đọc.
+
+==================================================
+II. NGUYÊN TẮC MODEL CHUNG
+==================================================
+
+Sử dụng:
+- SQLModel.
+- SQLAlchemy 2.x compatible.
+- PostgreSQL.
+- UUID primary key.
+- TIMESTAMPTZ.
+- Timezone-aware UTC datetime.
+- Foreign key rõ ràng.
+- Composite primary key cho các mapping table.
+- UniqueConstraint và CheckConstraint khi phù hợp.
+- Index có chủ đích.
+- Không dùng PostgreSQL native enum ở Step 2.
+- Enum nghiệp vụ được lưu bằng VARCHAR + CHECK constraint.
+- Không dùng users.is_admin.
+- Super admin được biểu diễn bằng role:
+  is_system = true
+  grants_all_permissions = true
+
+Tất cả table model:
+- Phải có __tablename__.
+- Phải dùng kiểu field đúng với PostgreSQL.
+- Không dùng mutable default.
+- Không dùng datetime.utcnow() naive.
+- Dùng helper utc_now() từ app/database/mixins.py hoặc utility tương đương đã tạo ở Step 1.
+- Không tạo relationship phức tạp nếu không cần cho migration.
+- Có thể khai báo relationship nếu thực sự hữu ích, nhưng tránh circular import và tránh over-engineer.
+- Không dùng table model làm API response; Step 4 mới tạo API schemas.
+
+Timestamps:
+- created_at: timezone-aware TIMESTAMPTZ, not null.
+- updated_at: timezone-aware TIMESTAMPTZ, not null nếu bảng cần update.
+- Mapping table đơn giản có thể chỉ cần created_at.
+- updated_at dùng onupdate=utc_now ở Python side hoặc server-side hợp lý.
+- Không dùng server default gây lệch timezone nếu không cần.
+
+Xóa dữ liệu:
+- Không hard-delete user theo nghiệp vụ, nhưng FK vẫn phải có ondelete hợp lý.
+- Các mapping table nên CASCADE khi parent bị xóa.
+- assigned_by / created_by nên SET NULL.
+- Self-reference menu phải có chiến lược delete rõ ràng.
+- Không tạo cascade nguy hiểm làm xóa dây chuyền product/user ngoài ý muốn.
+
+==================================================
+III. ENUM VÀ CHECK CONSTRAINT
+==================================================
+
+Tạo hoặc dùng các StrEnum trong app/shared/enums.py:
+
+SessionStatus:
+- active
+- revoked
+- expired
+
+PermissionEffect:
+- allow
+- deny
+
+SubscriptionStatus:
+- pending
+- active
+- expired
+- cancelled
+- suspended
+
+DurationUnit:
+- day
+- week
+- month
+- year
+
+MenuPermissionMode:
+- any
+- all
+
+Yêu cầu:
+- Table lưu string value.
+- DB có CHECK constraint khớp enum.
+- Không dùng sqlalchemy.Enum native.
+- Không viết string trạng thái rải rác nhiều nơi.
+
+==================================================
+IV. TABLE 1 — users
+==================================================
+
+Module: app/modules/identity/models.py
+Bảng: users
+
+Fields:
+- id: UUID PK, default_factory=uuid4.
+- email: VARCHAR(255), NOT NULL, UNIQUE, INDEX.
+- username: VARCHAR(100), NULL, UNIQUE, INDEX.
+- password_hash: VARCHAR(255), NOT NULL.
+- full_name: VARCHAR(255), NULL.
+- is_active: BOOLEAN, NOT NULL, DEFAULT true.
+- email_verified_at: TIMESTAMPTZ, NULL.
+- last_login_at: TIMESTAMPTZ, NULL.
+- created_at: TIMESTAMPTZ, NOT NULL.
+- updated_at: TIMESTAMPTZ, NOT NULL.
+
+Yêu cầu:
+- Không có is_admin.
+- Có index hợp lý cho email, username, is_active.
+- Unique nullable username phải tương thích PostgreSQL.
+- Không lưu password plain text.
+
+==================================================
+V. TABLE 2 — user_sessions
+==================================================
+
+Bảng: user_sessions
+
+Fields:
+- id: UUID PK, session id, sau này dùng làm sid trong access token.
+- user_id: UUID FK users.id, NOT NULL, INDEX, ondelete CASCADE.
+- refresh_token_hash: VARCHAR(255), NOT NULL, UNIQUE, INDEX.
+- device_id: VARCHAR(255), NULL.
+- device_name: VARCHAR(255), NULL.
+- ip_address: VARCHAR(64), NULL.
+- user_agent: VARCHAR(500), NULL.
+- status: VARCHAR(20), NOT NULL, default active, CHECK active/revoked/expired.
+- expires_at: TIMESTAMPTZ, NOT NULL, INDEX.
+- last_used_at: TIMESTAMPTZ, NULL.
+- revoked_at: TIMESTAMPTZ, NULL.
+- revoked_reason: VARCHAR(100), NULL.
+- created_at: TIMESTAMPTZ, NOT NULL.
+- updated_at: TIMESTAMPTZ, NOT NULL.
+
+Yêu cầu:
+- Không lưu raw refresh token.
+- Không dùng DB native enum.
+
+==================================================
+VI. TABLE 3 — password_reset_tokens
+==================================================
+
+Bảng: password_reset_tokens
+
+Fields:
+- id: UUID PK.
+- user_id: UUID FK users.id, NOT NULL, INDEX, ondelete CASCADE.
+- token_hash: VARCHAR(255), NOT NULL, UNIQUE, INDEX.
+- expires_at: TIMESTAMPTZ, NOT NULL, INDEX.
+- used_at: TIMESTAMPTZ, NULL.
+- requested_ip: VARCHAR(64), NULL.
+- user_agent: VARCHAR(500), NULL.
+- created_at: TIMESTAMPTZ, NOT NULL.
+
+Yêu cầu:
+- Không lưu raw token.
+- Không cần updated_at nếu không cần.
+
+==================================================
+VII. TABLE 4 — roles
+==================================================
+
+Module: app/modules/rbac/models.py
+Bảng: roles
+
+Fields:
+- id: UUID PK.
+- code: VARCHAR(100), NOT NULL, UNIQUE, INDEX.
+- name: VARCHAR(150), NOT NULL.
+- description: TEXT, NULL.
+- is_system: BOOLEAN, NOT NULL, DEFAULT false.
+- grants_all_permissions: BOOLEAN, NOT NULL, DEFAULT false.
+- is_active: BOOLEAN, NOT NULL, DEFAULT true.
+- created_at: TIMESTAMPTZ, NOT NULL.
+- updated_at: TIMESTAMPTZ, NOT NULL.
+
+Yêu cầu:
+- Không hard-code role super_admin trong model.
+- Không tạo seed ở Step 2.
+- Không mapping permission cho role grants_all_permissions.
+
+==================================================
+VIII. TABLE 5 — permissions
+==================================================
+
+Bảng: permissions
+
+Fields:
+- id: UUID PK.
+- product_id: UUID FK products.id, NULL, INDEX; null với permission hệ thống.
+- feature_id: UUID FK features.id, NULL, INDEX.
+- code: VARCHAR(150), NOT NULL, UNIQUE, INDEX.
+- name: VARCHAR(150), NOT NULL.
+- description: TEXT, NULL.
+- resource: VARCHAR(100), NOT NULL.
+- action: VARCHAR(50), NOT NULL.
+- is_active: BOOLEAN, NOT NULL, DEFAULT true.
+- created_at: TIMESTAMPTZ, NOT NULL.
+- updated_at: TIMESTAMPTZ, NOT NULL.
+
+Yêu cầu:
+- Chọn ondelete RESTRICT hoặc SET NULL cho product_id/feature_id và giải thích trong báo cáo.
+- Tránh circular dependency giữa rbac và catalog.
+- Ưu tiên foreign_key="products.id" và "features.id" thay vì import class trực tiếp.
+
+==================================================
+IX. TABLE 6 — user_roles
+==================================================
+
+Bảng: user_roles
+
+Fields:
+- user_id: UUID PK part, FK users.id, ondelete CASCADE.
+- role_id: UUID PK part, FK roles.id, ondelete CASCADE.
+- assigned_by: UUID FK users.id, NULL, ondelete SET NULL.
+- starts_at: TIMESTAMPTZ, NULL.
+- expires_at: TIMESTAMPTZ, NULL.
+- created_at: TIMESTAMPTZ, NOT NULL.
+
+Constraints:
+- Composite PK (user_id, role_id).
+- CHECK expires_at is null OR starts_at is null OR expires_at > starts_at.
+
+==================================================
+X. TABLE 7 — role_permissions
+==================================================
+
+Bảng: role_permissions
+
+Fields:
+- role_id: UUID PK part, FK roles.id, ondelete CASCADE.
+- permission_id: UUID PK part, FK permissions.id, ondelete CASCADE.
+- created_at: TIMESTAMPTZ, NOT NULL.
+
+Constraint:
+- Composite PK (role_id, permission_id).
+
+==================================================
+XI. TABLE 8 — user_permissions
+==================================================
+
+Bảng: user_permissions
+
+Fields:
+- user_id: UUID PK part, FK users.id, ondelete CASCADE.
+- permission_id: UUID PK part, FK permissions.id, ondelete CASCADE.
+- effect: VARCHAR(10), NOT NULL, CHECK allow/deny.
+- starts_at: TIMESTAMPTZ, NULL.
+- expires_at: TIMESTAMPTZ, NULL.
+- assigned_by: UUID FK users.id, NULL, ondelete SET NULL.
+- reason: VARCHAR(255), NULL.
+- created_at: TIMESTAMPTZ, NOT NULL.
+- updated_at: TIMESTAMPTZ, NOT NULL.
+
+Constraints:
+- Composite PK (user_id, permission_id).
+- CHECK expires_at > starts_at khi cả hai có giá trị.
+
+==================================================
+XII. TABLE 9 — products
+==================================================
+
+Module: app/modules/catalog/models.py
+Bảng: products
+
+Fields:
+- id: UUID PK.
+- code: VARCHAR(100), NOT NULL, UNIQUE, INDEX.
+- name: VARCHAR(150), NOT NULL.
+- description: TEXT, NULL.
+- is_active: BOOLEAN, NOT NULL, DEFAULT true.
+- is_registration_enabled: BOOLEAN, NOT NULL, DEFAULT true.
+- sort_order: INTEGER, NOT NULL, DEFAULT 0.
+- created_at: TIMESTAMPTZ, NOT NULL.
+- updated_at: TIMESTAMPTZ, NOT NULL.
+
+Không thêm payment fields, landing content hoặc service endpoint config.
+
+==================================================
+XIII. TABLE 10 — features
+==================================================
+
+Bảng: features
+
+Fields:
+- id: UUID PK.
+- product_id: UUID FK products.id, NOT NULL, INDEX.
+- code: VARCHAR(100), NOT NULL.
+- name: VARCHAR(150), NOT NULL.
+- description: TEXT, NULL.
+- is_active: BOOLEAN, NOT NULL, DEFAULT true.
+- created_at: TIMESTAMPTZ, NOT NULL.
+- updated_at: TIMESTAMPTZ, NOT NULL.
+
+Constraint:
+- UNIQUE(product_id, code).
+
+Chọn ondelete CASCADE hoặc RESTRICT theo ownership và giải thích.
+
+==================================================
+XIV. TABLE 11 — plans
+==================================================
+
+Bảng: plans
+
+Fields:
+- id: UUID PK.
+- product_id: UUID FK products.id, NOT NULL, INDEX.
+- code: VARCHAR(100), NOT NULL.
+- name: VARCHAR(150), NOT NULL.
+- description: TEXT, NULL.
+- is_default: BOOLEAN, NOT NULL, DEFAULT false.
+- is_paid: BOOLEAN, NOT NULL, DEFAULT false.
+- duration_value: INTEGER, NULL, CHECK > 0 khi có giá trị.
+- duration_unit: VARCHAR(20), NULL, CHECK day/week/month/year.
+- price_amount: BIGINT, NOT NULL, DEFAULT 0, CHECK >= 0.
+- currency: VARCHAR(3), NOT NULL, DEFAULT VND.
+- is_active: BOOLEAN, NOT NULL, DEFAULT true.
+- sort_order: INTEGER, NOT NULL, DEFAULT 0.
+- created_at: TIMESTAMPTZ, NOT NULL.
+- updated_at: TIMESTAMPTZ, NOT NULL.
+
+Constraints:
+- UNIQUE(product_id, code).
+- duration_value và duration_unit phải cùng null hoặc cùng có giá trị.
+- price_amount >= 0.
+
+Lưu ý:
+- Chưa cần partial unique index cho default plan nếu SQLModel khó biểu diễn.
+- Ghi chú để Step 3 migration có thể thêm partial unique index đảm bảo mỗi product chỉ có một default plan.
+- Dùng BIGINT theo đơn vị tiền nhỏ nhất; không dùng float.
+
+==================================================
+XV. TABLE 12 — plan_permissions
+==================================================
+
+Bảng: plan_permissions
+
+Fields:
+- plan_id: UUID PK part, FK plans.id, ondelete CASCADE.
+- permission_id: UUID PK part, FK permissions.id, ondelete CASCADE.
+- created_at: TIMESTAMPTZ, NOT NULL.
+
+Constraint:
+- Composite PK (plan_id, permission_id).
+
+Không enforce permission.product_id trùng plan.product_id ở DB; ghi chú cho service sau.
+
+==================================================
+XVI. TABLE 13 — user_subscriptions
+==================================================
+
+Module: app/modules/subscription/models.py
+Bảng: user_subscriptions
+
+Fields:
+- id: UUID PK.
+- user_id: UUID FK users.id, NOT NULL, INDEX.
+- product_id: UUID FK products.id, NOT NULL, INDEX.
+- plan_id: UUID FK plans.id, NOT NULL, INDEX.
+- status: VARCHAR(20), NOT NULL, default active hoặc pending; chọn và giải thích.
+- starts_at: TIMESTAMPTZ, NOT NULL.
+- expires_at: TIMESTAMPTZ, NULL, INDEX.
+- auto_renew: BOOLEAN, NOT NULL, DEFAULT false.
+- cancelled_at: TIMESTAMPTZ, NULL.
+- created_by: UUID FK users.id, NULL, ondelete SET NULL.
+- created_at: TIMESTAMPTZ, NOT NULL.
+- updated_at: TIMESTAMPTZ, NOT NULL.
+
+Constraints:
+- CHECK status trong pending/active/expired/cancelled/suspended.
+- CHECK expires_at IS NULL OR expires_at > starts_at.
+- CHECK cancelled_at IS NULL OR cancelled_at >= starts_at.
+
+Yêu cầu:
+- Không tạo unique(user_id, product_id) cứng vì cần giữ lịch sử.
+- Không thêm payment/order fields.
+- Ghi chú hạn chế enforce “một active subscription tại một thời điểm” để xử lý ở migration/service sau.
+
+==================================================
+XVII. TABLE 14 — menus
+==================================================
+
+Module: app/modules/navigation/models.py
+Bảng: menus
+
+Fields:
+- id: UUID PK.
+- product_id: UUID FK products.id, NULL, INDEX.
+- parent_id: UUID FK menus.id, NULL, INDEX.
+- code: VARCHAR(100), NOT NULL, UNIQUE, INDEX.
+- name: VARCHAR(150), NOT NULL.
+- path: VARCHAR(255), NULL.
+- icon: VARCHAR(100), NULL.
+- sort_order: INTEGER, NOT NULL, DEFAULT 0.
+- permission_mode: VARCHAR(10), NOT NULL, DEFAULT any, CHECK any/all.
+- is_visible: BOOLEAN, NOT NULL, DEFAULT true.
+- is_active: BOOLEAN, NOT NULL, DEFAULT true.
+- created_at: TIMESTAMPTZ, NOT NULL.
+- updated_at: TIMESTAMPTZ, NOT NULL.
+
+Yêu cầu:
+- Chọn parent_id ondelete RESTRICT hoặc SET NULL và giải thích.
+- Có thể thêm CHECK id != parent_id.
+- Không enforce tối đa 2 cấp ở DB nếu phức tạp; Step 11 service sẽ validate.
+- Không buộc path unique.
+
+==================================================
+XVIII. TABLE 15 — menu_permissions
+==================================================
+
+Bảng: menu_permissions
+
+Fields:
+- menu_id: UUID PK part, FK menus.id, ondelete CASCADE.
+- permission_id: UUID PK part, FK permissions.id, ondelete CASCADE.
+- created_at: TIMESTAMPTZ, NOT NULL.
+
+Constraint:
+- Composite PK (menu_id, permission_id).
+
+==================================================
+XIX. CIRCULAR DEPENDENCY VÀ METADATA
+==================================================
+
+Có quan hệ chéo giữa các module. Yêu cầu:
+- Tránh import class trực tiếp giữa module nếu chỉ cần foreign key.
+- Dùng foreign_key="table.column".
+- app/database/metadata.py phải import tập trung toàn bộ module models để SQLModel.metadata nhận đủ 15 bảng.
+- Có thể dùng:
+
+  def import_all_models() -> None:
+      import app.modules.identity.models
+      import app.modules.catalog.models
+      import app.modules.rbac.models
+      import app.modules.subscription.models
+      import app.modules.navigation.models
+
+- Alembic env.py phải gọi import_all_models() trước khi đọc target_metadata.
+- Không dùng wildcard import nếu không cần.
+- Không tạo circular Python import.
+
+==================================================
+XX. INDEX VÀ CONSTRAINT REVIEW
+==================================================
+
+Sau khi code model, phải kiểm tra metadata để xác nhận đủ 15 table names.
+
+Kiểm tra:
+- Primary keys đúng.
+- Composite keys đúng.
+- Unique constraints đúng.
+- Check constraints đúng.
+- FK ondelete đúng.
+- Không có duplicate index vô nghĩa.
+- Không vừa khai báo Field(index=True) vừa tạo Index trùng cột/tên.
+- Tên constraint rõ và ổn định, ví dụ:
+  ck_user_sessions_status
+  ck_user_permissions_effect
+  ck_plans_duration_unit
+  ck_user_subscriptions_status
+  ck_menus_permission_mode
+
+Nếu Step 1 đã có naming convention trong metadata, phải dùng nhất quán.
+
+==================================================
+XXI. TEST CHO STEP 2
+==================================================
+
+Không dùng Supabase thật.
+
+Tạo tests/test_models_metadata.py với các test tối thiểu:
+1. SQLModel.metadata chứa đủ 15 bảng core.
+2. Mỗi bảng có primary key đúng.
+3. Các mapping table có composite primary key:
+   - user_roles
+   - role_permissions
+   - user_permissions
+   - plan_permissions
+   - menu_permissions
+4. users không có field is_admin.
+5. roles có grants_all_permissions và is_system.
+6. Không table nào có raw token field:
+   - refresh_token
+   - reset_token
+7. Có các field hash nhạy cảm đúng tên:
+   - password_hash
+   - refresh_token_hash
+   - token_hash
+8. Check constraint tồn tại cho:
+   - session status
+   - permission effect
+   - duration unit
+   - subscription status
+   - menu permission mode
+9. Foreign key quan trọng tồn tại.
+10. import_all_models() không circular error.
+11. Alembic metadata import không lỗi.
+12. Datetime columns dùng timezone=True.
+
+Có thể compile PostgreSQL DDL offline để phát hiện lỗi type/constraint, nhưng không apply DB.
+
+==================================================
+XXII. FILE DỰ KIẾN TẠO/SỬA
+==================================================
+
+Sửa:
+- app/shared/enums.py
+- app/database/metadata.py
+- app/database/mixins.py nếu cần tinh chỉnh
+- alembic/env.py nếu cần gọi import_all_models()
+
+Tạo hoặc điền:
+- app/modules/identity/models.py
+- app/modules/rbac/models.py
+- app/modules/catalog/models.py
+- app/modules/subscription/models.py
+- app/modules/navigation/models.py
+- tests/test_models_metadata.py
+
+Có thể cập nhật __init__.py để export có chủ đích, nhưng không re-export tất cả nếu không cần.
+
+==================================================
+XXIII. KHÔNG ĐƯỢC LÀM
+==================================================
+
+- Không tạo Alembic revision.
+- Không chạy alembic upgrade.
+- Không kết nối Supabase để tạo bảng.
+- Không dùng SQLModel.metadata.create_all().
+- Không tạo API schemas.
+- Không tạo CRUD.
+- Không tạo Auth.
+- Không tạo RBAC service.
+- Không seed super_admin.
+- Không thêm users.is_admin.
+- Không thêm order/payment/invoice.
+- Không thêm product service-specific tables.
+- Không sửa frontend.
+- Không export OpenAPI.
+- Không thay đổi cấu trúc module đã chốt.
+- Không tự ý đổi tên 15 bảng hoặc field đã chốt nếu không có lỗi kỹ thuật bắt buộc.
+- Nếu cần thay đổi vì SQLModel/PostgreSQL limitation, phải báo rõ.
+
+==================================================
+XXIV. TIÊU CHÍ HOÀN THÀNH
+==================================================
+
+Step 2 hoàn thành khi:
+1. Đủ 15 SQLModel table models.
+2. SQLModel.metadata nhận đủ 15 bảng.
+3. Không có users.is_admin.
+4. Role có is_system và grants_all_permissions.
+5. Foreign key, unique, check, index đầy đủ.
+6. Mapping table dùng composite primary key.
+7. Datetime timezone-aware.
+8. Raw token không lưu DB.
+9. Không có circular import.
+10. Alembic có thể đọc metadata.
+11. Test metadata pass.
+12. Không tạo migration hoặc thay đổi DB.
+13. Không triển khai Step 3 trở đi.
+
+==================================================
+XXV. BÁO CÁO SAU KHI HOÀN THÀNH
+==================================================
+
+Trả về theo format:
+1. Tóm tắt triển khai.
+2. Danh sách đủ 15 bảng và file chứa chúng.
+3. Danh sách file đã tạo.
+4. Danh sách file đã sửa.
+5. Danh sách file đã xóa, nếu có.
+6. Constraint và index quan trọng đã thêm.
+7. Quyết định ondelete cho từng nhóm FK quan trọng.
+8. Các điểm chưa thể enforce hoàn toàn ở model và cần xử lý ở migration/service:
+   - một default plan mỗi product
+   - một active subscription mỗi user/product
+   - menu tối đa 2 cấp
+   - plan permission phải cùng product
+9. Lệnh đã chạy.
+10. Kết quả test.
+11. Xác nhận chưa tạo Alembic revision và chưa thay đổi Supabase DB.
+12. Vấn đề còn tồn tại hoặc giả định đã dùng.
+
+Dừng lại sau Step 2.
+Không tự động tiếp tục sang Step 3.
