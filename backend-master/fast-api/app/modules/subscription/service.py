@@ -199,6 +199,12 @@ async def get_effective_plan_ids_for_user(session: AsyncSession, *, user_id: UUI
     return await repository.get_effective_plan_ids_for_user(session, user_id=user_id, now=effective_at)
 
 
+async def get_effective_product_ids_for_user(session: AsyncSession, *, user_id: UUID, now: datetime | None = None) -> set[UUID]:
+    effective_at = now or utc_now()
+    await reconcile_user_subscription_states(session, user_id=user_id, now=effective_at)
+    return await repository.get_effective_product_ids_for_user(session, user_id=user_id, now=effective_at)
+
+
 async def list_subscriptions_admin(session: AsyncSession, *, page: int, page_size: int, user_id: UUID | None, product_id: UUID | None, plan_id: UUID | None, status_filter: SubscriptionStatus | None, active_now: bool | None, expires_before: datetime | None, expires_after: datetime | None, sort_by: Literal["created_at", "starts_at", "expires_at"], sort_order: Literal["asc", "desc"]) -> PageResponse[SubscriptionListItem]:
     now = utc_now()
     total = await repository.count_subscriptions(session, user_id=user_id, product_id=product_id, plan_id=plan_id, status=status_filter, active_now=active_now, expires_before=expires_before, expires_after=expires_after, now=now)

@@ -352,6 +352,48 @@ take effect immediately.
 `auto_renew` is stored as metadata for future billing. Step 10 does not include
 payment, invoices, real renewal, cron cleanup, or Menu management.
 
+## Dynamic Navigation Menus
+
+Admin menu endpoints:
+
+- `GET/POST /api/v1/admin/menus`
+- `GET /api/v1/admin/menus/tree`
+- `GET/PATCH/DELETE /api/v1/admin/menus/{menu_id}`
+- `GET/PUT /api/v1/admin/menus/{menu_id}/permissions`
+
+Current-user navigation:
+
+- `GET /api/v1/navigation/menus`
+
+Admin menu endpoints are protected with `system.menu.read`,
+`system.menu.create`, `system.menu.update`, `system.menu.delete`, and
+`system.menu.assign_permission`. Menus are navigation metadata only; they are
+not a backend security boundary. Business APIs must continue to use RBAC
+dependencies such as `require_permission(...)`.
+
+Menu rules:
+
+- Menus support two levels: root and child.
+- A child must use the same `product_id` as its parent.
+- A root with `product_id=null` is global; its children must also be global.
+- Updating a menu prevents self-parenting, cycles, and third-level nesting.
+- Deleting a menu is allowed only when it has no children.
+- `permission_mode=any` shows a menu when the user has at least one assigned
+  permission; `permission_mode=all` requires every assigned permission.
+- Menus without permissions are visible globally, or for product menus only when
+  the user has an effective product entitlement.
+- If a child is visible, the parent is automatically included in the returned
+  navigation tree.
+- A clickless group parent with `path=null` and no visible children is hidden.
+- Product-specific menus are hidden when the product is inactive.
+
+Menu permission assignment replaces the full mapping. Global menus can only use
+system permissions. Product menus can use system permissions or permissions for
+the same product, but not permissions from another product.
+
+Step 11 does not include Redis navigation cache, audit log tables, frontend
+integration, or OpenAPI export.
+
 ## Health
 
 `GET /health` returns HTTP 200 when the app is alive and reports database

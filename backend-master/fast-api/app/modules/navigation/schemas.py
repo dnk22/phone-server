@@ -82,6 +82,20 @@ class MenuListItem(ORMModel):
     is_active: bool
 
 
+class PermissionSummary(APIModel):
+    id: UUID
+    code: str
+    name: str
+    resource: str
+    action: str
+
+
+class MenuDetail(MenuPublic):
+    child_count: int = Field(ge=0)
+    permission_count: int = Field(ge=0)
+    permissions: list[PermissionSummary] = Field(default_factory=list)
+
+
 class MenuTreeItem(ORMModel):
     id: UUID
     product_id: UUID | None
@@ -117,6 +131,21 @@ class MenuPermissionAssignmentRequest(APIModel):
 class MenuPermissionPublic(ORMModel):
     menu_id: UUID
     permission_id: UUID
+    created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def validate_created_at(cls, value: datetime) -> datetime:
+        return require_timezone(value)
+
+
+class MenuPermissionDetail(APIModel):
+    menu_id: UUID
+    permission_id: UUID
+    permission_code: str
+    permission_name: str
+    resource: str
+    action: str
     created_at: datetime
 
     @field_validator("created_at")

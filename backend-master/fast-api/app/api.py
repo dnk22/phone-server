@@ -10,6 +10,8 @@ from app.modules.catalog.admin_router import features_router, plans_router, prod
 from app.modules.catalog.router import router as catalog_router
 from app.modules.identity.admin_router import router as identity_admin_router
 from app.modules.identity.router import router as auth_router
+from app.modules.navigation.admin_router import router as navigation_admin_router
+from app.modules.navigation.router import router as navigation_router
 from app.modules.rbac.admin_router import permissions_router, roles_router
 from app.modules.rbac.router import router as rbac_router
 from app.modules.subscription.admin_router import router as subscription_admin_router
@@ -28,6 +30,8 @@ api_router.include_router(plans_router, prefix=get_settings().API_V1_PREFIX)
 api_router.include_router(subscription_admin_router, prefix=get_settings().API_V1_PREFIX)
 api_router.include_router(catalog_router, prefix=get_settings().API_V1_PREFIX)
 api_router.include_router(subscription_router, prefix=get_settings().API_V1_PREFIX)
+api_router.include_router(navigation_admin_router, prefix=get_settings().API_V1_PREFIX)
+api_router.include_router(navigation_router, prefix=get_settings().API_V1_PREFIX)
 
 
 @api_router.get("/health", response_model=HealthResponse)

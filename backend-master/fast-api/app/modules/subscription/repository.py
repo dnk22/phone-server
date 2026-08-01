@@ -185,6 +185,23 @@ async def get_effective_plan_ids_for_user(session: AsyncSession, *, user_id: UUI
     return set(await session.scalars(statement))
 
 
+async def get_effective_product_ids_for_user(session: AsyncSession, *, user_id: UUID, now: datetime) -> set[UUID]:
+    statement = (
+        select(UserSubscription.product_id)
+        .join(User, User.id == UserSubscription.user_id)
+        .join(Product, Product.id == UserSubscription.product_id)
+        .join(Plan, Plan.id == UserSubscription.plan_id)
+        .where(
+            UserSubscription.user_id == user_id,
+            User.is_active.is_(True),
+            Product.is_active.is_(True),
+            Plan.is_active.is_(True),
+            effective_condition(now),
+        )
+    )
+    return set(await session.scalars(statement))
+
+
 async def user_has_product_history(session: AsyncSession, *, user_id: UUID, product_id: UUID) -> bool:
     return bool(
         await session.scalar(
