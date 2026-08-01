@@ -7,10 +7,12 @@ from app.core.config import get_settings
 from app.core.error_codes import ErrorCode
 from app.database.session import check_database_connection
 from app.modules.identity.router import router as auth_router
+from app.modules.rbac.router import router as rbac_router
 from app.shared.schemas import HealthResponse, ReadyResponse
 
 api_router = APIRouter()
 api_router.include_router(auth_router, prefix=get_settings().API_V1_PREFIX)
+api_router.include_router(rbac_router, prefix=get_settings().API_V1_PREFIX)
 
 
 @api_router.get("/health", response_model=HealthResponse)

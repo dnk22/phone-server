@@ -167,6 +167,54 @@ sender with real credentials. Production deployments must add rate limiting for
 forgot/reset endpoints, at minimum by request IP and by a hash of the normalized
 email, using a gateway, WAF, or shared backing store.
 
+## RBAC Authorization
+
+RBAC endpoints:
+
+- `GET /api/v1/rbac/effective-permissions`
+
+Effective permissions are calculated in one central service. If any active role
+assignment points to an active role with `grants_all_permissions=true`, the user
+receives every active permission code in the database. This uses the role flag,
+not the role code.
+
+Without a grants-all role, effective permissions are:
+
+```text
+active role permissions
++ active plan permissions from active subscriptions
++ active user allow overrides
+- active user deny overrides
+```
+
+The engine checks timestamps for role assignments, user permission overrides,
+and subscriptions. Active subscription permissions require
+`status=active`, `starts_at <= now`, unexpired `expires_at`, an active product,
+an active plan, and an active permission. User deny overrides remove
+role/plan/allow permissions, but do not override grants-all roles.
+
+Use authorization dependencies on protected endpoints:
+
+```python
+from fastapi import Depends
+
+from app.modules.rbac.constants import CorePermissionCodes
+from app.modules.rbac.dependencies import (
+    require_all_permissions,
+    require_any_permission,
+    require_permission,
+)
+
+Depends(require_permission(CorePermissionCodes.USER_READ))
+Depends(require_any_permission(CorePermissionCodes.USER_READ, CorePermissionCodes.USER_UPDATE))
+Depends(require_all_permissions(CorePermissionCodes.USER_READ, CorePermissionCodes.USER_UPDATE))
+```
+
+Menus are not a backend security boundary; API endpoints must check permission
+dependencies directly. Permissions are not embedded in JWTs. The current engine
+does not use Redis or in-memory caching yet; `get_effective_permissions()` is
+the cache boundary for a future `rbac:user:{user_id}` cache.
+
 ## Health
 
 `GET /health` returns HTTP 200 when the app is alive and reports database
