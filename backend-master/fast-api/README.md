@@ -69,6 +69,47 @@ only one default plan per product. Active subscription uniqueness is enforced in
 service logic later; the migration only adds a lookup index on
 `user_id`, `product_id`, and `status`.
 
+## Core Seed
+
+Run migrations before seeding:
+
+```bash
+alembic upgrade head
+```
+
+Seed core system roles and permissions:
+
+```bash
+python -m app.scripts.seed_core
+```
+
+Validate seed definitions without writing to the database:
+
+```bash
+python -m app.scripts.seed_core --dry-run
+```
+
+Create or grant the first super admin account:
+
+```bash
+python -m app.scripts.create_super_admin --email admin@example.com
+```
+
+The admin script asks for the password interactively with hidden input. Do not
+pass passwords on the command line. The script ensures the core seed exists,
+creates the user when missing, and assigns the `super_admin` role without using
+`users.is_admin`. Existing users are not activated or password-reset unless
+`--activate-existing` or `--reset-password` is passed.
+
+Seed rules:
+
+- `super_admin` uses `grants_all_permissions=true`; it does not need
+  `role_permissions` rows.
+- The default `user` role receives only self-service profile/session
+  permissions.
+- Seed scripts are idempotent and are never run from FastAPI startup.
+- Do not commit secrets or database URLs.
+
 ## Health
 
 `GET /health` returns HTTP 200 when the app is alive and reports database
