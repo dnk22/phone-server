@@ -17,7 +17,7 @@ from app.modules.identity import repository
 from app.modules.identity.models import User, UserSession
 from app.shared.enums import SessionStatus
 
-bearer_scheme = HTTPBearer(auto_error=False)
+bearer_scheme = HTTPBearer(auto_error=False, scheme_name="BearerAuth")
 
 
 @dataclass(frozen=True)

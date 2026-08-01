@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -85,6 +85,16 @@ class BusinessValidationException(AppException):
         )
 
 
+def _validation_error_field(errors: list[dict[str, Any]]) -> str | None:
+    if not errors:
+        return None
+    loc = errors[0].get("loc")
+    if not isinstance(loc, (tuple, list)):
+        return None
+    meaningful = [str(part) for part in loc if part not in {"body", "query", "path"}]
+    return ".".join(meaningful) if meaningful else None
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppException)
     async def app_exception_handler(request: Request, exc: AppException) -> JSONResponse:
@@ -100,14 +110,35 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+        errors = exc.errors()
         error = ErrorResponse(
             error=ErrorDetail(
                 code=ErrorCode.VALIDATION_ERROR,
                 message="Request validation failed.",
-                details={"errors": exc.errors()},
+                field=_validation_error_field(errors),
+                details={"errors": errors},
             )
         )
         return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=error.model_dump(mode="json"))
+
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+        message = exc.detail if isinstance(exc.detail, str) else "HTTP error."
+        code_by_status = {
+            status.HTTP_400_BAD_REQUEST: ErrorCode.VALIDATION_ERROR,
+            status.HTTP_401_UNAUTHORIZED: ErrorCode.UNAUTHORIZED,
+            status.HTTP_403_FORBIDDEN: ErrorCode.FORBIDDEN,
+            status.HTTP_404_NOT_FOUND: ErrorCode.NOT_FOUND,
+            status.HTTP_409_CONFLICT: ErrorCode.CONFLICT,
+            status.HTTP_422_UNPROCESSABLE_ENTITY: ErrorCode.VALIDATION_ERROR,
+        }
+        error = ErrorResponse(
+            error=ErrorDetail(
+                code=code_by_status.get(exc.status_code, ErrorCode.INTERNAL_ERROR),
+                message=message,
+            )
+        )
+        return JSONResponse(status_code=exc.status_code, content=error.model_dump(mode="json"))
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:

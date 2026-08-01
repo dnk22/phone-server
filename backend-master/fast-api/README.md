@@ -394,6 +394,41 @@ the same product, but not permissions from another product.
 Step 11 does not include Redis navigation cache, audit log tables, frontend
 integration, or OpenAPI export.
 
+## OpenAPI Contract
+
+`openapi.json` is the API contract source for Frontend integration. Frontend
+code generation should read this file, not SQLModel table models, Alembic files,
+or database metadata.
+
+Contract commands:
+
+```bash
+python -m app.scripts.export_openapi
+python -m app.scripts.check_openapi
+python -m app.scripts.check_openapi --check-file
+```
+
+`export_openapi` imports `app.main`, calls `app.openapi()`, and writes a
+deterministic UTF-8 JSON file to `openapi.json`. It prints only the output path,
+path count, and schema count. It does not start Uvicorn, run migrations, run
+seed scripts, or connect to the database.
+
+`check_openapi` validates the in-memory contract shape, operation ID uniqueness,
+common `ErrorResponse` mapping, Bearer auth scheme, and sensitive internal field
+absence. With `--check-file`, it fails if the committed `openapi.json` has
+drifted from generated output.
+
+When route or schema code changes, export the contract again. Do not edit
+`openapi.json` manually. CI should run the drift check later.
+
+Frontend generation is a later step. The intended workflow is:
+
+1. Export `backend-master/fast-api/openapi.json`.
+2. Configure the Frontend generator to read that file.
+3. Write generated client code under a generated API folder.
+4. Re-export and regenerate after contract changes.
+5. Do not edit generated client files by hand.
+
 ## Health
 
 `GET /health` returns HTTP 200 when the app is alive and reports database

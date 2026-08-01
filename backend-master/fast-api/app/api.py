@@ -34,7 +34,13 @@ api_router.include_router(navigation_admin_router, prefix=get_settings().API_V1_
 api_router.include_router(navigation_router, prefix=get_settings().API_V1_PREFIX)
 
 
-@api_router.get("/health", response_model=HealthResponse)
+@api_router.get(
+    "/health",
+    response_model=HealthResponse,
+    operation_id="getHealth",
+    tags=["Health"],
+    summary="Get health status",
+)
 async def health() -> HealthResponse:
     settings = get_settings()
     database_ok = await check_database_connection()
@@ -47,7 +53,14 @@ async def health() -> HealthResponse:
     )
 
 
-@api_router.get("/ready", response_model=ReadyResponse)
+@api_router.get(
+    "/ready",
+    response_model=ReadyResponse,
+    operation_id="getReadiness",
+    tags=["Health"],
+    summary="Get readiness status",
+    responses={503: {"model": ReadyResponse}},
+)
 async def ready() -> ReadyResponse | JSONResponse:
     database_ok = await check_database_connection()
     response = ReadyResponse(

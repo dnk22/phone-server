@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import api_router
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
+from app.core.openapi import OPENAPI_TAGS, configure_openapi
 from app.database.engine import dispose_engine
 from app.database.session import check_database_connection
 
@@ -33,10 +34,13 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.APP_NAME,
+        description="Backend API contract for auth, RBAC, catalog, subscriptions, and navigation.",
         debug=settings.APP_DEBUG,
         version="0.1.0",
         docs_url="/docs",
+        redoc_url="/redoc",
         openapi_url="/openapi.json",
+        openapi_tags=OPENAPI_TAGS,
         lifespan=lifespan,
     )
 
@@ -50,6 +54,7 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(api_router)
+    configure_openapi(app)
     return app
 
 
