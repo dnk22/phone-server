@@ -72,18 +72,18 @@ class Plan(SQLModel, table=True):
         UniqueConstraint("product_id", "code", name="uq_plans_product_id_code"),
         CheckConstraint(
             "duration_value IS NULL OR duration_value > 0",
-            name="ck_plans_duration_value_positive",
+            name="duration_value_positive",
         ),
         CheckConstraint(
             "duration_unit IS NULL OR duration_unit IN ('day', 'week', 'month', 'year')",
-            name="ck_plans_duration_unit",
+            name="duration_unit",
         ),
         CheckConstraint(
             "(duration_value IS NULL AND duration_unit IS NULL) OR "
             "(duration_value IS NOT NULL AND duration_unit IS NOT NULL)",
-            name="ck_plans_duration_pair",
+            name="duration_pair",
         ),
-        CheckConstraint("price_amount >= 0", name="ck_plans_price_amount_non_negative"),
+        CheckConstraint("price_amount >= 0", name="price_amount_non_negative"),
     )
 
     id: uuid.UUID = uuid_pk_field()

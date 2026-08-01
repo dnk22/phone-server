@@ -20,6 +20,7 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = ""
     MIGRATION_DATABASE_URL: str | None = None
+    TEST_MIGRATION_DATABASE_URL: str | None = None
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 5
     DB_POOL_RECYCLE_SECONDS: int = 1800

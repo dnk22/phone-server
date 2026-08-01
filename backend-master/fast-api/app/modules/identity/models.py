@@ -50,7 +50,7 @@ class UserSession(SQLModel, table=True):
     __table_args__ = (
         CheckConstraint(
             "status IN ('active', 'revoked', 'expired')",
-            name="ck_user_sessions_status",
+            name="status",
         ),
         UniqueConstraint("refresh_token_hash", name="uq_user_sessions_refresh_token_hash"),
     )

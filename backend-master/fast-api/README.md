@@ -31,9 +31,43 @@ Alembic uses `MIGRATION_DATABASE_URL` when provided. If it is omitted,
 `DATABASE_URL` is converted from `postgresql+asyncpg://` to
 `postgresql+psycopg://`.
 
-No tables or migrations are created in Step 1. Future module models should be
-imported from `app/database/metadata.py` so Alembic autogenerate can discover
-them.
+Module models are imported from `app/database/metadata.py` so Alembic can
+discover the full SQLModel metadata.
+
+## Migrations
+
+Configure these values in `.env`:
+
+```text
+DATABASE_URL=postgresql+asyncpg://...
+MIGRATION_DATABASE_URL=postgresql+psycopg://...
+TEST_MIGRATION_DATABASE_URL=postgresql+psycopg://...
+```
+
+Useful commands:
+
+```bash
+alembic current
+alembic history
+alembic revision --autogenerate -m "describe migration"
+alembic upgrade head
+alembic downgrade -1
+alembic upgrade head --sql
+python -m app.scripts.verify_database_schema
+```
+
+Migration rules:
+
+- Do not use `SQLModel.metadata.create_all()` for managed schemas.
+- Do not run migrations from FastAPI startup.
+- Always review autogenerate output before committing a revision.
+- Do not downgrade production databases.
+- Commit each revision together with matching model/tests changes.
+
+The initial revision creates 15 core tables and a partial unique index ensuring
+only one default plan per product. Active subscription uniqueness is enforced in
+service logic later; the migration only adds a lookup index on
+`user_id`, `product_id`, and `status`.
 
 ## Health
 

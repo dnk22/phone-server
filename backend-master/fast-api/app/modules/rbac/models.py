@@ -83,7 +83,7 @@ class UserRole(SQLModel, table=True):
     __table_args__ = (
         CheckConstraint(
             "expires_at IS NULL OR starts_at IS NULL OR expires_at > starts_at",
-            name="ck_user_roles_valid_period",
+            name="valid_period",
         ),
     )
 
@@ -123,10 +123,10 @@ class RolePermission(SQLModel, table=True):
 class UserPermission(SQLModel, table=True):
     __tablename__ = "user_permissions"
     __table_args__ = (
-        CheckConstraint("effect IN ('allow', 'deny')", name="ck_user_permissions_effect"),
+        CheckConstraint("effect IN ('allow', 'deny')", name="effect"),
         CheckConstraint(
             "expires_at IS NULL OR starts_at IS NULL OR expires_at > starts_at",
-            name="ck_user_permissions_valid_period",
+            name="valid_period",
         ),
     )
 

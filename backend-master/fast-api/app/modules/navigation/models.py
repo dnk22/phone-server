@@ -26,8 +26,8 @@ class Menu(SQLModel, table=True):
     __tablename__ = "menus"
     __table_args__ = (
         UniqueConstraint("code", name="uq_menus_code"),
-        CheckConstraint("permission_mode IN ('any', 'all')", name="ck_menus_permission_mode"),
-        CheckConstraint("parent_id IS NULL OR id != parent_id", name="ck_menus_not_own_parent"),
+        CheckConstraint("permission_mode IN ('any', 'all')", name="permission_mode"),
+        CheckConstraint("parent_id IS NULL OR id != parent_id", name="not_own_parent"),
         Index("ix_menus_is_active", "is_active"),
         Index("ix_menus_is_visible", "is_visible"),
     )

@@ -16,15 +16,15 @@ class UserSubscription(SQLModel, table=True):
     __table_args__ = (
         CheckConstraint(
             "status IN ('pending', 'active', 'expired', 'cancelled', 'suspended')",
-            name="ck_user_subscriptions_status",
+            name="status",
         ),
         CheckConstraint(
             "expires_at IS NULL OR expires_at > starts_at",
-            name="ck_user_subscriptions_valid_period",
+            name="valid_period",
         ),
         CheckConstraint(
             "cancelled_at IS NULL OR cancelled_at >= starts_at",
-            name="ck_user_subscriptions_cancelled_after_start",
+            name="cancelled_after_start",
         ),
     )
 
