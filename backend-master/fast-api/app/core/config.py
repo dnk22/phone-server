@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from functools import lru_cache
 from typing import Annotated, Any
 
@@ -27,9 +28,16 @@ class Settings(BaseSettings):
 
     JWT_SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
+    REFRESH_TOKEN_HASH_SECRET: str = ""
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     PASSWORD_RESET_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_COOKIE_NAME: str = "refresh_token"
+    COOKIE_SECURE: bool = False
+    COOKIE_SAMESITE: str = "lax"
+    COOKIE_DOMAIN: str | None = None
+    COOKIE_PATH: str = "/api/v1/auth"
+    REGISTRATION_ENABLED: bool = True
 
     CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://localhost:5173"]
@@ -65,13 +73,23 @@ class Settings(BaseSettings):
         """Fail fast outside tests when required runtime secrets are absent."""
         if self.APP_ENV.lower() == "test":
             return self
-        missing = [name for name in ("DATABASE_URL", "JWT_SECRET_KEY") if not getattr(self, name)]
+        missing = [
+            name
+            for name in ("DATABASE_URL", "JWT_SECRET_KEY", "REFRESH_TOKEN_HASH_SECRET")
+            if not getattr(self, name)
+        ]
         if missing:
             raise ValueError(f"Missing required environment setting(s): {', '.join(missing)}")
+        if self.COOKIE_SAMESITE.lower() not in {"lax", "strict", "none"}:
+            raise ValueError("COOKIE_SAMESITE must be one of: lax, strict, none")
+        if self.COOKIE_SAMESITE.lower() == "none" and not self.COOKIE_SECURE:
+            raise ValueError("COOKIE_SECURE must be true when COOKIE_SAMESITE=none")
         return self
 
 
 @lru_cache
 def get_settings() -> Settings:
     """Return a cached settings instance for process-wide configuration."""
+    if os.environ.get("APP_ENV", "").lower() == "test":
+        return Settings(_env_file=None)
     return Settings()

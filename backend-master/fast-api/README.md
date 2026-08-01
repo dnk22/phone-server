@@ -110,6 +110,32 @@ Seed rules:
 - Seed scripts are idempotent and are never run from FastAPI startup.
 - Do not commit secrets or database URLs.
 
+## Auth And Sessions
+
+Auth endpoints:
+
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/refresh`
+- `POST /api/v1/auth/logout`
+- `POST /api/v1/auth/logout-all`
+- `GET /api/v1/auth/me`
+- `GET /api/v1/auth/sessions`
+- `DELETE /api/v1/auth/sessions/{session_id}`
+
+Access tokens are JWT Bearer tokens sent with the `Authorization` header.
+Refresh tokens are opaque random tokens stored only in an HttpOnly cookie and
+only the HMAC-SHA256 hash is stored in `user_sessions`.
+
+Operational notes:
+
+- Run migrations and `python -m app.scripts.seed_core` before public register.
+- Frontend requests that use refresh/login/logout cookies must send credentials.
+- Refresh rotates the cookie token on every successful call.
+- Logout revokes DB sessions; access tokens are checked against DB session state.
+- Do not store refresh tokens in localStorage.
+- Production cookies should use `COOKIE_SECURE=true`.
+
 ## Health
 
 `GET /health` returns HTTP 200 when the app is alive and reports database

@@ -32,23 +32,47 @@ class AppException(Exception):
 
 
 class NotFoundException(AppException):
-    def __init__(self, message: str = "Resource not found.", **kwargs: Any) -> None:
-        super().__init__(code=ErrorCode.NOT_FOUND, message=message, status_code=status.HTTP_404_NOT_FOUND, **kwargs)
+    def __init__(
+        self,
+        message: str = "Resource not found.",
+        *,
+        code: ErrorCode = ErrorCode.NOT_FOUND,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(code=code, message=message, status_code=status.HTTP_404_NOT_FOUND, **kwargs)
 
 
 class ConflictException(AppException):
-    def __init__(self, message: str = "Resource conflict.", **kwargs: Any) -> None:
-        super().__init__(code=ErrorCode.CONFLICT, message=message, status_code=status.HTTP_409_CONFLICT, **kwargs)
+    def __init__(
+        self,
+        message: str = "Resource conflict.",
+        *,
+        code: ErrorCode = ErrorCode.CONFLICT,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(code=code, message=message, status_code=status.HTTP_409_CONFLICT, **kwargs)
 
 
 class ForbiddenException(AppException):
-    def __init__(self, message: str = "Forbidden.", **kwargs: Any) -> None:
-        super().__init__(code=ErrorCode.FORBIDDEN, message=message, status_code=status.HTTP_403_FORBIDDEN, **kwargs)
+    def __init__(
+        self,
+        message: str = "Forbidden.",
+        *,
+        code: ErrorCode = ErrorCode.FORBIDDEN,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(code=code, message=message, status_code=status.HTTP_403_FORBIDDEN, **kwargs)
 
 
 class UnauthorizedException(AppException):
-    def __init__(self, message: str = "Unauthorized.", **kwargs: Any) -> None:
-        super().__init__(code=ErrorCode.UNAUTHORIZED, message=message, status_code=status.HTTP_401_UNAUTHORIZED, **kwargs)
+    def __init__(
+        self,
+        message: str = "Unauthorized.",
+        *,
+        code: ErrorCode = ErrorCode.UNAUTHORIZED,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(code=code, message=message, status_code=status.HTTP_401_UNAUTHORIZED, **kwargs)
 
 
 class BusinessValidationException(AppException):
