@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
 from uuid import UUID
 
 from pydantic import EmailStr, Field, field_validator
@@ -166,16 +165,11 @@ class LoginRequest(APIModel):
 
 
 class LoginResponse(APIModel):
-    access_token: str
-    token_type: Literal["bearer"] = "bearer"
-    expires_in: int = Field(gt=0)
     user: UserPublic
 
 
 class RefreshResponse(APIModel):
-    access_token: str
-    token_type: Literal["bearer"] = "bearer"
-    expires_in: int = Field(gt=0)
+    message: str = "Session refreshed."
 
 
 class ForgotPasswordRequest(APIModel):

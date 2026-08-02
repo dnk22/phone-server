@@ -125,18 +125,37 @@ Auth endpoints:
 - `GET /api/v1/auth/sessions`
 - `DELETE /api/v1/auth/sessions/{session_id}`
 
-Access tokens are JWT Bearer tokens sent with the `Authorization` header.
-Refresh tokens are opaque random tokens stored only in an HttpOnly cookie and
-only the HMAC-SHA256 hash is stored in `user_sessions`.
+Access tokens are short-lived JWTs stored in an HttpOnly cookie. Refresh tokens
+are opaque random tokens stored in a separate HttpOnly cookie, and only the
+HMAC-SHA256 refresh token hash is stored in `user_sessions`.
+
+Cookie defaults:
+
+```text
+ACCESS_TOKEN_COOKIE_NAME=access_token
+ACCESS_TOKEN_COOKIE_PATH=/api/v1
+REFRESH_TOKEN_COOKIE_NAME=refresh_token
+REFRESH_TOKEN_COOKIE_PATH=/api/v1/auth
+COOKIE_SAMESITE=lax
+```
+
+The Frontend should call the API with credentials enabled, for example Axios
+`withCredentials: true`. It should not read, store, or send access tokens in an
+`Authorization` header.
 
 Operational notes:
 
 - Run migrations and `python -m app.scripts.seed_core` before public register.
-- Frontend requests that use refresh/login/logout cookies must send credentials.
+- Frontend requests that use auth cookies must send credentials.
 - Refresh rotates the cookie token on every successful call.
 - Logout revokes DB sessions; access tokens are checked against DB session state.
-- Do not store refresh tokens in localStorage.
-- Production cookies should use `COOKIE_SECURE=true`.
+- Do not store access or refresh tokens in localStorage.
+- Production deployments must use HTTPS with `COOKIE_SECURE=true`.
+- Keep `CORS_ORIGINS` as exact origins when `allow_credentials=True`; do not use
+  `*`.
+- Current CSRF mitigation is `SameSite=Lax`, secure cookies in production, and
+  exact CORS origins. Do not use `SameSite=None` in production without adding a
+  clear CSRF protection layer.
 
 ## Password Reset
 
@@ -155,7 +174,7 @@ Password reset behavior:
 - `POST /api/v1/auth/reset-password` locks the reset token row, rejects reused
   or expired tokens, hashes the new password with Argon2id, marks the token
   used, invalidates other active reset tokens, revokes all user sessions, and
-  clears the refresh cookie.
+  clears both auth cookies.
 
 Configure the frontend reset route with `PASSWORD_RESET_FRONTEND_URL`. The
 development console email sender records that a reset email was prepared, but
@@ -216,8 +235,8 @@ the cache boundary for a future `rbac:user:{user_id}` cache.
 
 ## Admin User, Role, And Permission APIs
 
-Admin endpoints are under `/api/v1/admin` and require Bearer authentication plus
-RBAC permission dependencies.
+Admin endpoints are under `/api/v1/admin` and require access-cookie
+authentication plus RBAC permission dependencies.
 
 User management:
 
@@ -274,7 +293,7 @@ Admin API rules:
 Example call shape:
 
 ```bash
-curl -H "Authorization: Bearer <access-token>" http://localhost:8000/api/v1/admin/users
+curl --cookie "access_token=<cookie-value>" http://localhost:8000/api/v1/admin/users
 ```
 
 Step 9 does not include Product, Plan, Subscription, Menu CRUD, audit log
@@ -413,9 +432,9 @@ path count, and schema count. It does not start Uvicorn, run migrations, run
 seed scripts, or connect to the database.
 
 `check_openapi` validates the in-memory contract shape, operation ID uniqueness,
-common `ErrorResponse` mapping, Bearer auth scheme, and sensitive internal field
-absence. With `--check-file`, it fails if the committed `openapi.json` has
-drifted from generated output.
+common `ErrorResponse` mapping, access-cookie auth scheme, and sensitive
+internal field absence. With `--check-file`, it fails if the committed
+`openapi.json` has drifted from generated output.
 
 When route or schema code changes, export the contract again. Do not edit
 `openapi.json` manually. CI should run the drift check later.

@@ -5,9 +5,10 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import APIKeyCookie
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import ForbiddenException, UnauthorizedException
 from app.core.security import AccessTokenError, AccessTokenExpiredError, decode_access_token
@@ -17,7 +18,11 @@ from app.modules.identity import repository
 from app.modules.identity.models import User, UserSession
 from app.shared.enums import SessionStatus
 
-bearer_scheme = HTTPBearer(auto_error=False, scheme_name="BearerAuth")
+access_cookie_scheme = APIKeyCookie(
+    name=get_settings().ACCESS_TOKEN_COOKIE_NAME,
+    auto_error=False,
+    scheme_name="AccessTokenCookie",
+)
 
 
 @dataclass(frozen=True)
@@ -29,17 +34,17 @@ class AuthContext:
 
 
 async def get_auth_context(
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    access_token: Annotated[str | None, Depends(access_cookie_scheme)],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AuthContext:
-    if credentials is None:
+    if not access_token:
         raise UnauthorizedException(
-            message="Authentication is required.",
-            code=ErrorCode.AUTHENTICATION_REQUIRED,
+            message="Access token cookie is missing.",
+            code=ErrorCode.ACCESS_TOKEN_MISSING,
         )
 
     try:
-        payload = decode_access_token(credentials.credentials)
+        payload = decode_access_token(access_token)
     except AccessTokenExpiredError as exc:
         raise UnauthorizedException(
             message="Access token has expired.",

@@ -33,11 +33,13 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     PASSWORD_RESET_EXPIRE_MINUTES: int = 30
     PASSWORD_RESET_FRONTEND_URL: str = "http://localhost:5173/reset-password"
+    ACCESS_TOKEN_COOKIE_NAME: str = "access_token"
+    ACCESS_TOKEN_COOKIE_PATH: str = "/api/v1"
     REFRESH_TOKEN_COOKIE_NAME: str = "refresh_token"
+    REFRESH_TOKEN_COOKIE_PATH: str = "/api/v1/auth"
     COOKIE_SECURE: bool = False
     COOKIE_SAMESITE: str = "lax"
     COOKIE_DOMAIN: str | None = None
-    COOKIE_PATH: str = "/api/v1/auth"
     REGISTRATION_ENABLED: bool = True
     EMAIL_SENDER_BACKEND: str = "console"
     EMAIL_FROM_ADDRESS: str = "no-reply@example.com"
@@ -52,7 +54,11 @@ class Settings(BaseSettings):
     ALLOW_DEV_RESET_TOKEN_LOG: bool = False
 
     CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: ["http://localhost:3000", "http://localhost:5173"]
+        default_factory=lambda: [
+            "http://localhost:3000",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        ]
     )
 
     model_config = SettingsConfigDict(
@@ -83,9 +89,36 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_required_runtime_settings(self) -> Settings:
         """Fail fast outside tests when required runtime secrets are absent."""
-        if self.APP_ENV.lower() == "test":
-            return self
         environment = self.APP_ENV.lower()
+        blank_cookie_fields = [
+            name
+            for name in (
+                "ACCESS_TOKEN_COOKIE_NAME",
+                "ACCESS_TOKEN_COOKIE_PATH",
+                "REFRESH_TOKEN_COOKIE_NAME",
+                "REFRESH_TOKEN_COOKIE_PATH",
+            )
+            if not getattr(self, name)
+        ]
+        if blank_cookie_fields:
+            raise ValueError(f"Cookie setting(s) must not be blank: {', '.join(blank_cookie_fields)}")
+        invalid_cookie_paths = [
+            name
+            for name in ("ACCESS_TOKEN_COOKIE_PATH", "REFRESH_TOKEN_COOKIE_PATH")
+            if not getattr(self, name).startswith("/")
+        ]
+        if invalid_cookie_paths:
+            raise ValueError(f"Cookie path setting(s) must start with '/': {', '.join(invalid_cookie_paths)}")
+        if self.COOKIE_SAMESITE.lower() not in {"lax", "strict", "none"}:
+            raise ValueError("COOKIE_SAMESITE must be one of: lax, strict, none")
+        if self.COOKIE_SAMESITE.lower() == "none" and not self.COOKIE_SECURE:
+            raise ValueError("COOKIE_SECURE must be true when COOKIE_SAMESITE=none")
+        if environment == "production" and not self.COOKIE_SECURE:
+            raise ValueError("COOKIE_SECURE must be true in production")
+        if "*" in self.CORS_ORIGINS:
+            raise ValueError("CORS_ORIGINS cannot include '*' while credentialed CORS is enabled")
+        if environment == "test":
+            return self
         missing = [
             name
             for name in (
@@ -112,14 +145,6 @@ class Settings(BaseSettings):
                 "Secret environment setting(s) must be at least 32 characters: "
                 + ", ".join(weak_secrets)
             )
-        if "*" in self.CORS_ORIGINS:
-            raise ValueError("CORS_ORIGINS cannot include '*' while credentialed CORS is enabled")
-        if self.COOKIE_SAMESITE.lower() not in {"lax", "strict", "none"}:
-            raise ValueError("COOKIE_SAMESITE must be one of: lax, strict, none")
-        if self.COOKIE_SAMESITE.lower() == "none" and not self.COOKIE_SECURE:
-            raise ValueError("COOKIE_SECURE must be true when COOKIE_SAMESITE=none")
-        if environment == "production" and not self.COOKIE_SECURE:
-            raise ValueError("COOKIE_SECURE must be true in production")
         if self.EMAIL_SENDER_BACKEND not in {"console", "smtp"}:
             raise ValueError("EMAIL_SENDER_BACKEND must be one of: console, smtp")
         if self.EMAIL_SENDER_BACKEND == "smtp" and not self.SMTP_HOST:

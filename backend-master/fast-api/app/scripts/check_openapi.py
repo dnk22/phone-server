@@ -66,8 +66,14 @@ def validate_openapi_schema(schema: dict[str, object]) -> list[str]:
 
     components = schema.get("components", {})
     security_schemes = components.get("securitySchemes", {}) if isinstance(components, dict) else {}
-    if "BearerAuth" not in security_schemes:
-        errors.append("BearerAuth security scheme is missing.")
+    access_cookie_scheme = security_schemes.get("AccessTokenCookie")
+    if not isinstance(access_cookie_scheme, dict):
+        errors.append("AccessTokenCookie security scheme is missing.")
+    else:
+        if access_cookie_scheme.get("type") != "apiKey":
+            errors.append("AccessTokenCookie security scheme must use apiKey type.")
+        if access_cookie_scheme.get("in") != "cookie":
+            errors.append("AccessTokenCookie security scheme must be in cookie.")
 
     text = serialize_openapi(schema).lower()
     found_sensitive = sorted(item for item in FORBIDDEN_OPENAPI_STRINGS if item in text)

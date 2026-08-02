@@ -10,6 +10,11 @@ from app.core.config import get_settings
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException, UnauthorizedException
 from app.database.session import get_db_session
+from app.modules.identity.cookies import (
+    delete_auth_cookies,
+    set_access_token_cookie,
+    set_refresh_token_cookie,
+)
 from app.modules.identity.dependencies import AuthContext, get_auth_context
 from app.modules.identity import service
 from app.modules.identity.schemas import (
@@ -27,35 +32,6 @@ from app.modules.identity.schemas import (
 from app.shared.schemas import ErrorResponse, MessageResponse
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
-
-
-def _cookie_max_age_seconds() -> int:
-    return get_settings().REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
-
-
-def _set_refresh_cookie(response: Response, token: str) -> None:
-    settings = get_settings()
-    response.set_cookie(
-        key=settings.REFRESH_TOKEN_COOKIE_NAME,
-        value=token,
-        max_age=_cookie_max_age_seconds(),
-        httponly=True,
-        secure=settings.COOKIE_SECURE,
-        samesite=settings.COOKIE_SAMESITE.lower(),
-        domain=settings.COOKIE_DOMAIN or None,
-        path=settings.COOKIE_PATH,
-    )
-
-
-def _delete_refresh_cookie(response: Response) -> None:
-    settings = get_settings()
-    response.delete_cookie(
-        key=settings.REFRESH_TOKEN_COOKIE_NAME,
-        secure=settings.COOKIE_SECURE,
-        samesite=settings.COOKIE_SAMESITE.lower(),
-        domain=settings.COOKIE_DOMAIN or None,
-        path=settings.COOKIE_PATH,
-    )
 
 
 def _truncate(value: str | None, max_length: int) -> str | None:
@@ -101,10 +77,9 @@ async def login_user(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> LoginResponse:
     result = await service.login_user(db_session, payload, _client_info(request))
-    _set_refresh_cookie(response, result.refresh_token)
+    set_access_token_cookie(response, result.access_token)
+    set_refresh_token_cookie(response, result.refresh_token)
     return LoginResponse(
-        access_token=result.access_token,
-        expires_in=result.expires_in,
         user=UserPublic.model_validate(result.user),
     )
 
@@ -148,7 +123,7 @@ async def reset_password(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> MessageResponse:
     message = await service.reset_password(db_session, payload)
-    _delete_refresh_cookie(response)
+    delete_auth_cookies(response)
     return MessageResponse(message=message)
 
 
@@ -165,7 +140,7 @@ async def refresh_access_token(
 ) -> RefreshResponse:
     refresh_token = request.cookies.get(get_settings().REFRESH_TOKEN_COOKIE_NAME)
     if not refresh_token:
-        _delete_refresh_cookie(response)
+        delete_auth_cookies(response)
         raise UnauthorizedException(
             message="Refresh token is missing.",
             code=ErrorCode.REFRESH_TOKEN_MISSING,
@@ -173,17 +148,13 @@ async def refresh_access_token(
 
     try:
         result = await service.refresh_session(db_session, refresh_token)
-    except AppException as exc:
-        if exc.code in {
-            ErrorCode.REFRESH_TOKEN_INVALID,
-            ErrorCode.REFRESH_TOKEN_EXPIRED,
-            ErrorCode.SESSION_NOT_FOUND,
-        }:
-            _delete_refresh_cookie(response)
+    except AppException:
+        delete_auth_cookies(response)
         raise
 
-    _set_refresh_cookie(response, result.refresh_token)
-    return RefreshResponse(access_token=result.access_token, expires_in=result.expires_in)
+    set_access_token_cookie(response, result.access_token)
+    set_refresh_token_cookie(response, result.refresh_token)
+    return RefreshResponse(message="Session refreshed.")
 
 
 @router.post(
@@ -198,7 +169,7 @@ async def logout_current_session(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> MessageResponse:
     await service.logout_current_session(db_session, auth_context.session)
-    _delete_refresh_cookie(response)
+    delete_auth_cookies(response)
     return MessageResponse(message="Logged out.")
 
 
@@ -214,7 +185,7 @@ async def logout_all_sessions(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> MessageResponse:
     await service.logout_all_sessions(db_session, auth_context.user)
-    _delete_refresh_cookie(response)
+    delete_auth_cookies(response)
     return MessageResponse(message="Logged out from all sessions.")
 
 
@@ -267,5 +238,5 @@ async def revoke_current_user_session(
         target_session_id=session_id,
     )
     if revoked_session.id == auth_context.session_id:
-        _delete_refresh_cookie(response)
+        delete_auth_cookies(response)
     return MessageResponse(message="Session revoked.")

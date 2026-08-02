@@ -530,28 +530,11 @@
       "LoginResponse": {
         "additionalProperties": false,
         "properties": {
-          "access_token": {
-            "title": "Access Token",
-            "type": "string"
-          },
-          "expires_in": {
-            "exclusiveMinimum": 0.0,
-            "title": "Expires In",
-            "type": "integer"
-          },
-          "token_type": {
-            "const": "bearer",
-            "default": "bearer",
-            "title": "Token Type",
-            "type": "string"
-          },
           "user": {
             "$ref": "#/components/schemas/UserPublic"
           }
         },
         "required": [
-          "access_token",
-          "expires_in",
           "user"
         ],
         "title": "LoginResponse",
@@ -3185,26 +3168,12 @@
       "RefreshResponse": {
         "additionalProperties": false,
         "properties": {
-          "access_token": {
-            "title": "Access Token",
-            "type": "string"
-          },
-          "expires_in": {
-            "exclusiveMinimum": 0.0,
-            "title": "Expires In",
-            "type": "integer"
-          },
-          "token_type": {
-            "const": "bearer",
-            "default": "bearer",
-            "title": "Token Type",
+          "message": {
+            "default": "Session refreshed.",
+            "title": "Message",
             "type": "string"
           }
         },
-        "required": [
-          "access_token",
-          "expires_in"
-        ],
         "title": "RefreshResponse",
         "type": "object"
       },
@@ -4918,9 +4887,10 @@
       }
     },
     "securitySchemes": {
-      "BearerAuth": {
-        "scheme": "bearer",
-        "type": "http"
+      "AccessTokenCookie": {
+        "in": "cookie",
+        "name": "access_token",
+        "type": "apiKey"
       }
     }
   },
@@ -5110,7 +5080,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Features",
@@ -5204,7 +5174,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Create Feature",
@@ -5302,7 +5272,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Feature",
@@ -5408,7 +5378,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Update Feature",
@@ -5646,7 +5616,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Menus",
@@ -5740,7 +5710,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Create Menu",
@@ -5865,7 +5835,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Admin Menu Tree",
@@ -5963,7 +5933,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Delete Menu",
@@ -6059,7 +6029,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Menu",
@@ -6165,7 +6135,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Update Menu",
@@ -6267,7 +6237,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Menu Permissions",
@@ -6377,7 +6347,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Replace Menu Permissions",
@@ -6586,7 +6556,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Permissions",
@@ -6680,7 +6650,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Create Permission",
@@ -6778,7 +6748,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Permission",
@@ -6884,7 +6854,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Update Permission",
@@ -7106,7 +7076,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Plans",
@@ -7200,7 +7170,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Create Plan",
@@ -7298,7 +7268,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Plan",
@@ -7404,7 +7374,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Update Plan",
@@ -7506,7 +7476,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Plan Permissions",
@@ -7616,7 +7586,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Replace Plan Permissions",
@@ -7804,7 +7774,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Products",
@@ -7898,7 +7868,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Create Product",
@@ -7996,7 +7966,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Product",
@@ -8102,7 +8072,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Update Product",
@@ -8261,7 +8231,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Roles",
@@ -8355,7 +8325,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Create Role",
@@ -8453,7 +8423,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Delete Role",
@@ -8549,7 +8519,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Role",
@@ -8655,7 +8625,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Update Role",
@@ -8757,7 +8727,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Role Permissions",
@@ -8867,7 +8837,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Replace Role Permissions",
@@ -9124,7 +9094,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Subscriptions",
@@ -9218,7 +9188,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Create Subscription",
@@ -9316,7 +9286,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Subscription",
@@ -9422,7 +9392,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Update Subscription",
@@ -9520,7 +9490,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Cancel Subscription",
@@ -9628,7 +9598,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Change Subscription Plan",
@@ -9726,7 +9696,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Resume Subscription",
@@ -9824,7 +9794,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Suspend Subscription",
@@ -10012,7 +9982,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Users",
@@ -10106,7 +10076,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Create User",
@@ -10204,7 +10174,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get User",
@@ -10310,7 +10280,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Update User",
@@ -10408,7 +10378,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Activate User",
@@ -10506,7 +10476,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Deactivate User",
@@ -10604,7 +10574,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get User Effective Permissions",
@@ -10706,7 +10676,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List User Permission Overrides",
@@ -10816,7 +10786,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Replace User Permission Overrides",
@@ -10918,7 +10888,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List User Roles",
@@ -11028,7 +10998,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Replace User Roles",
@@ -11130,7 +11100,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List User Sessions",
@@ -11228,7 +11198,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Revoke All User Sessions",
@@ -11336,7 +11306,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Revoke User Session",
@@ -11604,7 +11574,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Logout Current Session",
@@ -11690,7 +11660,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Logout All Sessions",
@@ -11776,7 +11746,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Current User",
@@ -12129,7 +12099,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Current User Sessions",
@@ -12227,7 +12197,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Revoke Current User Session",
@@ -12408,7 +12378,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Current User Navigation",
@@ -12682,7 +12652,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Register Current User For Product",
@@ -12768,7 +12738,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Current User Effective Permissions",
@@ -12858,7 +12828,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "List Current User Subscriptions",
@@ -12955,7 +12925,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Get Current User Subscription",
@@ -13052,7 +13022,7 @@
         },
         "security": [
           {
-            "BearerAuth": []
+            "AccessTokenCookie": []
           }
         ],
         "summary": "Cancel Current User Subscription",
