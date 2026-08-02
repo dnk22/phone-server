@@ -84,6 +84,34 @@ def _auth_error(code: ErrorCode, message: str) -> UnauthorizedException:
     return UnauthorizedException(message=message, code=code)
 
 
+async def _create_authenticated_session(
+    session: AsyncSession,
+    *,
+    user: User,
+    client_info: ClientSessionInfo,
+) -> LoginResult:
+    raw_refresh_token = generate_refresh_token()
+    user_session = await repository.create_session(
+        session,
+        user_id=user.id,
+        refresh_token_hash=hash_refresh_token(raw_refresh_token),
+        expires_at=_refresh_session_expires_at(),
+        device_id=client_info.device_id,
+        device_name=client_info.device_name,
+        ip_address=client_info.ip_address,
+        user_agent=client_info.user_agent,
+    )
+    await repository.update_last_login(session, user, _now())
+    access_token = create_access_token(user_id=user.id, session_id=user_session.id)
+    return LoginResult(
+        user=user,
+        session=user_session,
+        access_token=access_token,
+        refresh_token=raw_refresh_token,
+        expires_in=_access_token_expires_in(),
+    )
+
+
 def build_password_reset_url(raw_token: str) -> str:
     reset_url = get_settings().PASSWORD_RESET_FRONTEND_URL
     parsed_url = urlsplit(reset_url)
@@ -112,7 +140,11 @@ def _invalid_password_reset_token_error() -> AppException:
     )
 
 
-async def register_user(session: AsyncSession, payload: UserRegisterRequest) -> User:
+async def register_user(
+    session: AsyncSession,
+    payload: UserRegisterRequest,
+    client_info: ClientSessionInfo,
+) -> LoginResult:
     settings = get_settings()
     if not settings.REGISTRATION_ENABLED:
         raise ForbiddenException(
@@ -145,7 +177,7 @@ async def register_user(session: AsyncSession, payload: UserRegisterRequest) -> 
             full_name=payload.full_name,
         )
         await assign_role_to_user(session, user_id=user.id, role_id=default_role.id)
-        return user
+        return await _create_authenticated_session(session, user=user, client_info=client_info)
 
 
 async def authenticate_user(session: AsyncSession, payload: LoginRequest) -> User:
@@ -273,27 +305,7 @@ async def login_user(
 ) -> LoginResult:
     async with session.begin():
         user = await authenticate_user(session, payload)
-        raw_refresh_token = generate_refresh_token()
-        user_session = await repository.create_session(
-            session,
-            user_id=user.id,
-            refresh_token_hash=hash_refresh_token(raw_refresh_token),
-            expires_at=_refresh_session_expires_at(),
-            device_id=client_info.device_id,
-            device_name=client_info.device_name,
-            ip_address=client_info.ip_address,
-            user_agent=client_info.user_agent,
-        )
-        await repository.update_last_login(session, user, _now())
-        access_token = create_access_token(user_id=user.id, session_id=user_session.id)
-
-    return LoginResult(
-        user=user,
-        session=user_session,
-        access_token=access_token,
-        refresh_token=raw_refresh_token,
-        expires_in=_access_token_expires_in(),
-    )
+        return await _create_authenticated_session(session, user=user, client_info=client_info)
 
 
 async def refresh_session(session: AsyncSession, raw_refresh_token: str) -> RefreshResult:

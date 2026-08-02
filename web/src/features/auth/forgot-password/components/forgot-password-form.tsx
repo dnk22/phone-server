@@ -1,11 +1,8 @@
-import { useState } from 'react'
-import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { sleep, cn } from '@/lib/utils'
+import { normalizeApiError } from '@/services/api/api-error'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -16,39 +13,38 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-
-const formSchema = z.object({
-  email: z.email({
-    error: (iss) => (iss.input === '' ? 'Please enter your email.' : undefined),
-  }),
-})
+import { useForgotPassword } from '../../hooks/use-forgot-password'
+import {
+  forgotPasswordSchema,
+  type ForgotPasswordFormValues,
+} from '../../schemas/forgot-password.schema'
 
 export function ForgotPasswordForm({
   className,
   ...props
 }: React.HTMLAttributes<HTMLFormElement>) {
-  const navigate = useNavigate()
-  const [isLoading, setIsLoading] = useState(false)
+  const forgotPasswordMutation = useForgotPassword()
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<ForgotPasswordFormValues>({
+    resolver: zodResolver(forgotPasswordSchema),
     defaultValues: { email: '' },
   })
 
-  function onSubmit(data: z.infer<typeof formSchema>) {
-    setIsLoading(true)
+  async function onSubmit(data: ForgotPasswordFormValues) {
+    form.clearErrors()
 
-    toast.promise(sleep(2000), {
-      loading: 'Sending email...',
-      success: () => {
-        setIsLoading(false)
-        form.reset()
-        navigate({ to: '/otp' })
-        return `Email sent to ${data.email}`
-      },
-      error: 'Error',
-    })
+    try {
+      await forgotPasswordMutation.mutateAsync(data)
+      form.reset()
+    } catch (error) {
+      const apiError = normalizeApiError(error)
+      const field = apiError.field === 'email' ? 'email' : 'root'
+
+      form.setError(field, { message: apiError.message })
+    }
   }
+
+  const isLoading = forgotPasswordMutation.isPending
 
   return (
     <Form {...form}>
@@ -70,6 +66,11 @@ export function ForgotPasswordForm({
             </FormItem>
           )}
         />
+        {form.formState.errors.root?.message ? (
+          <p className='text-sm font-medium text-destructive'>
+            {form.formState.errors.root.message}
+          </p>
+        ) : null}
         <Button className='mt-2' disabled={isLoading}>
           Continue
           {isLoading ? <Loader2 className='animate-spin' /> : <ArrowRight />}

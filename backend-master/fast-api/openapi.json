@@ -11854,7 +11854,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserPublic"
+                  "$ref": "#/components/schemas/LoginResponse"
                 }
               }
             },

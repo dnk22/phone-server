@@ -1,11 +1,9 @@
-import { useState } from 'react'
-import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, UserPlus } from 'lucide-react'
-import { toast } from 'sonner'
 import { IconFacebook, IconGithub } from '@/assets/brand-icons'
-import { sleep, cn } from '@/lib/utils'
+import { normalizeApiError } from '@/services/api/api-error'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -17,32 +15,20 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
-
-const formSchema = z
-  .object({
-    email: z.email({
-      error: (iss) =>
-        iss.input === '' ? 'Please enter your email.' : undefined,
-    }),
-    password: z
-      .string()
-      .min(1, 'Please enter your password.')
-      .min(7, 'Password must be at least 7 characters long.'),
-    confirmPassword: z.string().min(1, 'Please confirm your password.'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match.",
-    path: ['confirmPassword'],
-  })
+import { useRegister } from '../../hooks/use-register'
+import {
+  registerSchema,
+  type RegisterFormValues,
+} from '../../schemas/register.schema'
 
 export function SignUpForm({
   className,
   ...props
 }: React.HTMLAttributes<HTMLFormElement>) {
-  const [isLoading, setIsLoading] = useState(false)
+  const registerMutation = useRegister()
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
     defaultValues: {
       email: '',
       password: '',
@@ -50,18 +36,26 @@ export function SignUpForm({
     },
   })
 
-  function onSubmit(data: z.infer<typeof formSchema>) {
-    setIsLoading(true)
+  async function onSubmit(data: RegisterFormValues) {
+    form.clearErrors()
 
-    toast.promise(sleep(2000), {
-      loading: 'Creating account...',
-      success: () => {
-        setIsLoading(false)
-        return `Account created for ${data.email}.`
-      },
-      error: 'Error',
-    })
+    try {
+      await registerMutation.mutateAsync({
+        email: data.email,
+        password: data.password,
+      })
+    } catch (error) {
+      const apiError = normalizeApiError(error)
+      const field =
+        apiError.field === 'email' || apiError.field === 'password'
+          ? apiError.field
+          : 'root'
+
+      form.setError(field, { message: apiError.message })
+    }
   }
+
+  const isLoading = registerMutation.isPending
 
   return (
     <Form {...form}>
@@ -109,6 +103,11 @@ export function SignUpForm({
             </FormItem>
           )}
         />
+        {form.formState.errors.root?.message ? (
+          <p className='text-sm font-medium text-destructive'>
+            {form.formState.errors.root.message}
+          </p>
+        ) : null}
         <Button className='mt-2' disabled={isLoading}>
           {isLoading ? <Loader2 className='animate-spin' /> : <UserPlus />}
           Create Account

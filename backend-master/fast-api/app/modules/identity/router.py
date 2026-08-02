@@ -51,17 +51,21 @@ def _client_info(request: Request) -> service.ClientSessionInfo:
 
 @router.post(
     "/register",
-    response_model=UserPublic,
+    response_model=LoginResponse,
     status_code=status.HTTP_201_CREATED,
     operation_id="registerUser",
     responses={409: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
 )
 async def register_user(
     payload: UserRegisterRequest,
+    request: Request,
+    response: Response,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> UserPublic:
-    user = await service.register_user(db_session, payload)
-    return UserPublic.model_validate(user)
+) -> LoginResponse:
+    result = await service.register_user(db_session, payload, _client_info(request))
+    set_access_token_cookie(response, result.access_token)
+    set_refresh_token_cookie(response, result.refresh_token)
+    return LoginResponse(user=UserPublic.model_validate(result.user))
 
 
 @router.post(

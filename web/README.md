@@ -96,6 +96,15 @@ Start the server
   pnpm run dev
 ```
 
+Configure the backend API URL in `web/.env` or `web/.env.local`:
+
+```bash
+VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
+```
+
+If `VITE_API_BASE_URL` is missing during local development, the app defaults to
+`http://127.0.0.1:8000/api/v1`.
+
 ## Sponsoring this project ❤️
 
 If you find this project helpful or use this in your own work, consider [sponsoring me](https://github.com/sponsors/satnaing) to support development and maintenance. You can [buy me a coffee](https://buymeacoffee.com/satnaing) as well. Don’t worry, every penny helps. Thank you! 🙏
