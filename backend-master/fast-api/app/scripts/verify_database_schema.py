@@ -43,12 +43,12 @@ REQUIRED_INDEXES = {
 
 def _migration_database_url() -> str:
     settings = get_settings()
-    url = settings.TEST_MIGRATION_DATABASE_URL or settings.MIGRATION_DATABASE_URL
+    url = settings.MIGRATION_DATABASE_URL
     if url:
         return url
     if settings.DATABASE_URL:
         return settings.DATABASE_URL.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
-    raise RuntimeError("MIGRATION_DATABASE_URL or TEST_MIGRATION_DATABASE_URL is required.")
+    raise RuntimeError("MIGRATION_DATABASE_URL is required.")
 
 
 def _verify(engine: Engine) -> list[str]:

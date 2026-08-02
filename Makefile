@@ -1,7 +1,32 @@
 .ONESHELL:
 SHELL := /bin/sh
 
-.PHONY: run run-dashboard run-master-backend run-master-stream run-device-core run-device-stream build-dashboard build-master-backend build-master-stream build-device-core build-device-stream install install-dashboard install-master-backend install-master-stream install-device-core install-device-stream
+MASTER_BACKEND_DIR := backend-master/fast-api
+MASTER_BACKEND_VENV := $(MASTER_BACKEND_DIR)/.venv
+MASTER_BACKEND_PYTHON := $(MASTER_BACKEND_VENV)/bin/python
+
+DEVICE_CORE_DIR := device-agent/core-py
+DEVICE_CORE_VENV := $(DEVICE_CORE_DIR)/.venv
+DEVICE_CORE_PYTHON := $(DEVICE_CORE_VENV)/bin/python
+
+.PHONY: \
+	run \
+	run-dashboard \
+	run-master-backend \
+	run-master-stream \
+	run-device-core \
+	run-device-stream \
+	build-dashboard \
+	build-master-backend \
+	build-master-stream \
+	build-device-core \
+	build-device-stream \
+	install \
+	install-dashboard \
+	install-master-backend \
+	install-master-stream \
+	install-device-core \
+	install-device-stream
 
 install:
 	set -e
@@ -15,13 +40,19 @@ install-dashboard:
 	cd web && npm install
 
 install-master-backend:
-	cd backend-master/fast-api && python3 -m pip install -r requirements.txt
+	set -e
+	python3 -m venv $(MASTER_BACKEND_VENV)
+	$(MASTER_BACKEND_PYTHON) -m pip install --upgrade pip
+	$(MASTER_BACKEND_PYTHON) -m pip install -r $(MASTER_BACKEND_DIR)/requirements.txt
 
 install-master-stream:
 	cd backend-master/stream-node && npm install
 
 install-device-core:
-	cd device-agent/core-py && python3 -m pip install -r requirements.txt
+	set -e
+	python3 -m venv $(DEVICE_CORE_VENV)
+	$(DEVICE_CORE_PYTHON) -m pip install --upgrade pip
+	$(DEVICE_CORE_PYTHON) -m pip install -r $(DEVICE_CORE_DIR)/requirements.txt
 
 install-device-stream:
 	cd device-agent/stream-node && npm install
@@ -39,13 +70,16 @@ run-dashboard:
 	cd web && npm run dev -- --host 0.0.0.0 --port 5173
 
 run-master-backend:
-	cd backend-master/fast-api && python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+	cd $(MASTER_BACKEND_DIR) && .venv/bin/python -m uvicorn app.main:app \
+		--reload \
+		--host 0.0.0.0 \
+		--port 8000
 
 run-master-stream:
 	cd backend-master/stream-node && npm run dev
 
 run-device-core:
-	cd device-agent/core-py && python3 main.py
+	cd $(DEVICE_CORE_DIR) && .venv/bin/python main.py
 
 run-device-stream:
 	cd device-agent/stream-node && npm run dev
@@ -54,13 +88,13 @@ build-dashboard:
 	cd web && npm run build
 
 build-master-backend:
-	cd backend-master/fast-api && python3 -m compileall app
+	cd $(MASTER_BACKEND_DIR) && .venv/bin/python -m compileall app
 
 build-master-stream:
 	cd backend-master/stream-node && npm run build
 
 build-device-core:
-	cd device-agent/core-py && python3 -m compileall .
+	cd $(DEVICE_CORE_DIR) && .venv/bin/python -m compileall .
 
 build-device-stream:
 	cd device-agent/stream-node && npm run build

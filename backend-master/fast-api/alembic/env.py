@@ -18,9 +18,15 @@ import_all_models()
 
 def _sync_database_url() -> str:
     settings = get_settings()
+
     if settings.MIGRATION_DATABASE_URL:
         return settings.MIGRATION_DATABASE_URL
-    return settings.DATABASE_URL.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
+
+    return settings.DATABASE_URL.replace(
+        "postgresql+asyncpg://",
+        "postgresql+psycopg://",
+        1,
+    )
 
 
 def run_migrations_offline() -> None:
@@ -39,7 +45,13 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    config.set_main_option("sqlalchemy.url", _sync_database_url())
+    database_url = _sync_database_url()
+
+    config.set_main_option(
+        "sqlalchemy.url",
+        database_url.replace("%", "%%"),
+    )
+
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",

@@ -41,7 +41,6 @@ Configure these values in `.env`:
 ```text
 DATABASE_URL=postgresql+asyncpg://...
 MIGRATION_DATABASE_URL=postgresql+psycopg://...
-TEST_MIGRATION_DATABASE_URL=postgresql+psycopg://...
 ```
 
 Useful commands:
@@ -62,7 +61,7 @@ Migration rules:
 - Do not run migrations from FastAPI startup.
 - Always review autogenerate output before committing a revision.
 - Do not downgrade production databases.
-- Commit each revision together with matching model/tests changes.
+- Commit each revision together with matching model and contract changes.
 
 The initial revision creates 15 core tables and a partial unique index ensuring
 only one default plan per product. Active subscription uniqueness is enforced in
@@ -428,6 +427,31 @@ Frontend generation is a later step. The intended workflow is:
 3. Write generated client code under a generated API folder.
 4. Re-export and regenerate after contract changes.
 5. Do not edit generated client files by hand.
+
+## Backend Hardening Checklist
+
+Before handing the backend to Frontend or promoting an environment, review
+`MANUAL_CHECKLIST.md`.
+
+Final smoke commands that do not require a live database:
+
+```bash
+python -m compileall app
+python -c "from app.main import app; print(app.title)"
+python -m app.scripts.export_openapi
+python -m app.scripts.check_openapi
+python -m app.scripts.check_openapi --check-file
+alembic heads
+alembic history
+```
+
+Run database-dependent checks only with the intended database environment:
+
+```bash
+alembic current
+alembic check
+python -m app.scripts.verify_database_schema
+```
 
 ## Health
 

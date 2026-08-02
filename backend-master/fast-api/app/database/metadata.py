@@ -14,13 +14,20 @@ SQLModel.metadata.naming_convention = NAMING_CONVENTION
 
 
 def import_all_models() -> None:
-    """Import module models here in later steps so Alembic sees metadata."""
-    import app.modules.catalog.models  # noqa: F401
-    import app.modules.identity.models  # noqa: F401
-    import app.modules.navigation.models  # noqa: F401
-    import app.modules.rbac.models  # noqa: F401
-    import app.modules.subscription.models  # noqa: F401
+    from app.modules.catalog import models as catalog_models
+    from app.modules.identity import models as identity_models
+    from app.modules.navigation import models as navigation_models
+    from app.modules.rbac import models as rbac_models
+    from app.modules.subscription import models as subscription_models
 
+    _ = (
+        identity_models,
+        rbac_models,
+        catalog_models,
+        subscription_models,
+        navigation_models,
+    )
+    
 
 import_all_models()
 

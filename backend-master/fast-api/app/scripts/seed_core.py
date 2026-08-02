@@ -13,6 +13,9 @@ from app.modules.rbac.constants import (
     DEFAULT_USER_ROLE_CODE,
     SUPER_ADMIN_ROLE_CODE,
 )
+from app.database.metadata import import_all_models
+
+import_all_models()
 from app.modules.rbac.models import Permission, Role, RolePermission
 from app.scripts.common import cli_session
 

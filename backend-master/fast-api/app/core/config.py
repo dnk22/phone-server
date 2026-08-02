@@ -21,7 +21,6 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = ""
     MIGRATION_DATABASE_URL: str | None = None
-    TEST_MIGRATION_DATABASE_URL: str | None = None
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 5
     DB_POOL_RECYCLE_SECONDS: int = 1800
@@ -86,6 +85,7 @@ class Settings(BaseSettings):
         """Fail fast outside tests when required runtime secrets are absent."""
         if self.APP_ENV.lower() == "test":
             return self
+        environment = self.APP_ENV.lower()
         missing = [
             name
             for name in (
@@ -98,17 +98,35 @@ class Settings(BaseSettings):
         ]
         if missing:
             raise ValueError(f"Missing required environment setting(s): {', '.join(missing)}")
+        weak_secrets = [
+            name
+            for name in (
+                "JWT_SECRET_KEY",
+                "REFRESH_TOKEN_HASH_SECRET",
+                "PASSWORD_RESET_TOKEN_HASH_SECRET",
+            )
+            if len(getattr(self, name)) < 32
+        ]
+        if weak_secrets:
+            raise ValueError(
+                "Secret environment setting(s) must be at least 32 characters: "
+                + ", ".join(weak_secrets)
+            )
+        if "*" in self.CORS_ORIGINS:
+            raise ValueError("CORS_ORIGINS cannot include '*' while credentialed CORS is enabled")
         if self.COOKIE_SAMESITE.lower() not in {"lax", "strict", "none"}:
             raise ValueError("COOKIE_SAMESITE must be one of: lax, strict, none")
         if self.COOKIE_SAMESITE.lower() == "none" and not self.COOKIE_SECURE:
             raise ValueError("COOKIE_SECURE must be true when COOKIE_SAMESITE=none")
+        if environment == "production" and not self.COOKIE_SECURE:
+            raise ValueError("COOKIE_SECURE must be true in production")
         if self.EMAIL_SENDER_BACKEND not in {"console", "smtp"}:
             raise ValueError("EMAIL_SENDER_BACKEND must be one of: console, smtp")
         if self.EMAIL_SENDER_BACKEND == "smtp" and not self.SMTP_HOST:
             raise ValueError("SMTP_HOST is required when EMAIL_SENDER_BACKEND=smtp")
         if self.SMTP_USE_TLS and self.SMTP_USE_SSL:
             raise ValueError("SMTP_USE_TLS and SMTP_USE_SSL cannot both be true")
-        if self.APP_ENV.lower() == "production" and self.ALLOW_DEV_RESET_TOKEN_LOG:
+        if environment == "production" and self.ALLOW_DEV_RESET_TOKEN_LOG:
             raise ValueError("ALLOW_DEV_RESET_TOKEN_LOG cannot be true in production")
         return self
 
