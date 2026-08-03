@@ -16,6 +16,7 @@ DEVICE_CORE_PYTHON := $(DEVICE_CORE_VENV)/bin/python
 	run-master-stream \
 	run-device-core \
 	run-device-stream \
+	migrate-master-backend \
 	build-dashboard \
 	build-master-backend \
 	build-master-stream \
@@ -83,6 +84,9 @@ run-device-core:
 
 run-device-stream:
 	cd device-agent/stream-node && npm run dev
+
+migrate-master-backend:
+	cd $(MASTER_BACKEND_DIR) && .venv/bin/alembic upgrade head && .venv/bin/python -m app.scripts.seed_core
 
 build-dashboard:
 	cd web && npm run build
