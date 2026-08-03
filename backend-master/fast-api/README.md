@@ -63,10 +63,11 @@ Migration rules:
 - Do not downgrade production databases.
 - Commit each revision together with matching model and contract changes.
 
-The initial revision creates 15 core tables and a partial unique index ensuring
-only one default plan per product. Active subscription uniqueness is enforced in
-service logic later; the migration only adds a lookup index on
-`user_id`, `product_id`, and `status`.
+The migration chain creates the core schema and then removes the obsolete
+`role_permissions` table, leaving 14 active core tables. The plan migration adds
+a partial unique index ensuring only one default plan per product. Active
+subscription uniqueness is enforced in service logic; the migration adds a
+lookup index on `user_id`, `product_id`, and `status`.
 
 ## Core Seed
 
@@ -102,10 +103,11 @@ creates the user when missing, and assigns the `super_admin` role without using
 
 Seed rules:
 
-- `super_admin` uses `grants_all_permissions=true`; it does not need
-  `role_permissions` rows.
-- The default `user` role receives only self-service profile/session
-  permissions.
+- `super_admin` uses `grants_all_permissions=true`.
+- The default `user` role is kept only as a system role marker and does not
+  grant permissions.
+- Roles do not grant product or account permissions; the `role_permissions`
+  table has been removed.
 - Seed scripts are idempotent and are never run from FastAPI startup.
 - Do not commit secrets or database URLs.
 
@@ -199,17 +201,20 @@ not the role code.
 Without a grants-all role, effective permissions are:
 
 ```text
-active role permissions
-+ active plan permissions from active subscriptions
+active plan permissions from active subscriptions
 + active user allow overrides
 - active user deny overrides
 ```
 
-The engine checks timestamps for role assignments, user permission overrides,
-and subscriptions. Active subscription permissions require
+The engine checks timestamps for grants-all role assignments, user permission
+overrides, and subscriptions. Active subscription permissions require
 `status=active`, `starts_at <= now`, unexpired `expires_at`, an active product,
 an active plan, and an active permission. User deny overrides remove
-role/plan/allow permissions, but do not override grants-all roles.
+plan/allow permissions, but do not override grants-all roles.
+
+Account-self endpoints such as `/auth/me`, current-user sessions, logout, and
+logout-all require authentication plus ownership checks only; they do not use
+profile/session permissions.
 
 Use authorization dependencies on protected endpoints:
 
@@ -261,9 +266,6 @@ Role management:
 - `POST /admin/roles` requires `system.role.create`.
 - `PATCH /admin/roles/{role_id}` requires `system.role.update`.
 - `DELETE /admin/roles/{role_id}` requires `system.role.delete`.
-- `GET /admin/roles/{role_id}/permissions` requires `system.role.read`.
-- `PUT /admin/roles/{role_id}/permissions` requires
-  `system.role.assign_permission`.
 
 Permission management:
 
@@ -281,7 +283,9 @@ Admin API rules:
   and set `assigned_by` to the acting admin.
 - System roles cannot be deleted or deactivated; `is_system` and
   `grants_all_permissions` are not writable through the API.
-- Grants-all roles do not use `role_permissions` mappings.
+- Roles are not permission carriers. Super admin behavior comes from active
+  user role assignments to a grants-all role; product permissions come from
+  active subscriptions and plan permissions.
 - Operations that would remove the final active grants-all user are rejected.
 - Core permission codes are protected from deactivation and contract changes to
   resource/action/product/feature; name and description may still change.

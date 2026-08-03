@@ -63,7 +63,6 @@ class RoleListItem(ORMModel):
 
 
 class RoleDetail(RolePublic):
-    permission_count: int = Field(ge=0)
     assigned_user_count: int = Field(ge=0)
 
 
@@ -172,31 +171,6 @@ class UserRolePublic(ORMModel):
     @classmethod
     def validate_datetimes(cls, value: datetime | None) -> datetime | None:
         return require_timezone(value)
-
-
-class RolePermissionDetail(APIModel):
-    role_id: UUID
-    permission_id: UUID
-    permission_code: str
-    permission_name: str
-    resource: str
-    action: str
-    is_active: bool
-    created_at: datetime
-
-    @field_validator("created_at")
-    @classmethod
-    def validate_created_at(cls, value: datetime) -> datetime:
-        return require_timezone(value)
-
-
-class RolePermissionAssignmentRequest(APIModel):
-    permission_ids: list[UUID]
-
-    @field_validator("permission_ids")
-    @classmethod
-    def validate_unique_permissions(cls, value: list[UUID]) -> list[UUID]:
-        return ensure_unique_uuids(value)
 
 
 class UserPermissionOverrideItem(APIModel):

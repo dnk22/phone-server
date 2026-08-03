@@ -23,8 +23,6 @@ from app.modules.rbac.schemas import (
     RoleCreate,
     RoleDetail,
     RoleListItem,
-    RolePermissionAssignmentRequest,
-    RolePermissionDetail,
     RolePublic,
     RoleUpdate,
 )
@@ -86,7 +84,6 @@ async def _ensure_active_grants_all_user_remains(session: AsyncSession) -> None:
 async def _role_detail(session: AsyncSession, role: Role) -> RoleDetail:
     return RoleDetail(
         **RolePublic.model_validate(role).model_dump(),
-        permission_count=await repository.count_role_permissions(session, role_id=role.id),
         assigned_user_count=await repository.count_role_user_assignments(session, role_id=role.id),
     )
 
@@ -187,56 +184,6 @@ async def delete_role(session: AsyncSession, *, role_id: UUID) -> str:
             raise ConflictException(message="Role is assigned to users.", code=ErrorCode.ROLE_IN_USE)
         await repository.delete_role(session, role)
     return "Role deleted."
-
-
-async def get_role_permissions(session: AsyncSession, *, role_id: UUID) -> list[RolePermissionDetail]:
-    await _get_role_or_raise(session, role_id)
-    rows = await repository.list_role_permissions(session, role_id=role_id)
-    return [
-        RolePermissionDetail(
-            role_id=role_permission.role_id,
-            permission_id=role_permission.permission_id,
-            permission_code=permission.code,
-            permission_name=permission.name,
-            resource=permission.resource,
-            action=permission.action,
-            is_active=permission.is_active,
-            created_at=role_permission.created_at,
-        )
-        for role_permission, permission in rows
-    ]
-
-
-async def replace_role_permissions(
-    session: AsyncSession,
-    *,
-    role_id: UUID,
-    payload: RolePermissionAssignmentRequest,
-) -> list[RolePermissionDetail]:
-    permission_ids = set(payload.permission_ids)
-    async with session.begin():
-        role = await _get_role_or_raise(session, role_id)
-        if role.grants_all_permissions:
-            raise ConflictException(
-                message="Grants-all roles do not use role permission mappings.",
-                code=ErrorCode.ROLE_GRANTS_ALL_PERMISSIONS,
-            )
-        permissions = await repository.get_permissions_by_ids(session, permission_ids)
-        permissions_by_id = {permission.id: permission for permission in permissions}
-        if permission_ids - set(permissions_by_id):
-            raise AppException(
-                code=ErrorCode.INVALID_PERMISSION_ASSIGNMENT,
-                message="One or more permissions do not exist.",
-                status_code=status.HTTP_400_BAD_REQUEST,
-            )
-        if any(not permission.is_active for permission in permissions):
-            raise AppException(
-                code=ErrorCode.INVALID_PERMISSION_ASSIGNMENT,
-                message="Cannot assign inactive permissions.",
-                status_code=status.HTTP_400_BAD_REQUEST,
-            )
-        await repository.replace_role_permissions(session, role_id=role.id, permission_ids=permission_ids)
-    return await get_role_permissions(session, role_id=role_id)
 
 
 async def list_permissions(

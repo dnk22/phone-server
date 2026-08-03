@@ -20,8 +20,6 @@ from app.modules.rbac.schemas import (
     RoleCreate,
     RoleDetail,
     RoleListItem,
-    RolePermissionAssignmentRequest,
-    RolePermissionDetail,
     RolePublic,
     RoleUpdate,
 )
@@ -112,33 +110,6 @@ async def delete_role(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> MessageResponse:
     return MessageResponse(message=await admin_service.delete_role(db_session, role_id=role_id))
-
-
-@roles_router.get(
-    "/{role_id}/permissions",
-    response_model=list[RolePermissionDetail],
-    operation_id="listRolePermissions",
-)
-async def list_role_permissions(
-    role_id: UUID,
-    auth_context: Annotated[AuthContext, Depends(require_permission(CorePermissionCodes.ROLE_READ))],
-    db_session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> list[RolePermissionDetail]:
-    return await admin_service.get_role_permissions(db_session, role_id=role_id)
-
-
-@roles_router.put(
-    "/{role_id}/permissions",
-    response_model=list[RolePermissionDetail],
-    operation_id="replaceRolePermissions",
-)
-async def replace_role_permissions(
-    role_id: UUID,
-    payload: RolePermissionAssignmentRequest,
-    auth_context: Annotated[AuthContext, Depends(require_permission(CorePermissionCodes.ROLE_ASSIGN_PERMISSION))],
-    db_session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> list[RolePermissionDetail]:
-    return await admin_service.replace_role_permissions(db_session, role_id=role_id, payload=payload)
 
 
 @permissions_router.get(

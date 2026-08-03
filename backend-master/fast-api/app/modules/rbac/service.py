@@ -17,7 +17,6 @@ from app.modules.subscription.service import get_effective_plan_ids_for_user
 class EffectivePermissionSet:
     grants_all_permissions: bool
     permission_codes: frozenset[str]
-    role_permission_codes: frozenset[str] = field(default_factory=frozenset)
     plan_permission_codes: frozenset[str] = field(default_factory=frozenset)
     user_allow_codes: frozenset[str] = field(default_factory=frozenset)
     user_deny_codes: frozenset[str] = field(default_factory=frozenset)
@@ -47,7 +46,6 @@ async def get_effective_permissions(
             permission_codes=frozenset(all_active_codes),
         )
 
-    role_codes = await repository.get_role_permission_codes(session, user_id=user_id, now=effective_at)
     effective_plan_ids = await get_effective_plan_ids_for_user(session, user_id=user_id, now=effective_at)
     plan_codes = await repository.get_plan_permission_codes_by_plan_ids(session, plan_ids=effective_plan_ids)
     allow_codes, deny_codes = await repository.get_user_permission_overrides(
@@ -55,11 +53,10 @@ async def get_effective_permissions(
         user_id=user_id,
         now=effective_at,
     )
-    effective_codes = (role_codes | plan_codes | allow_codes) - deny_codes
+    effective_codes = (plan_codes | allow_codes) - deny_codes
     return EffectivePermissionSet(
         grants_all_permissions=False,
         permission_codes=frozenset(effective_codes),
-        role_permission_codes=frozenset(role_codes),
         plan_permission_codes=frozenset(plan_codes),
         user_allow_codes=frozenset(allow_codes),
         user_deny_codes=frozenset(deny_codes),

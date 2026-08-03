@@ -14,7 +14,6 @@ CORE_TABLES = {
     "roles",
     "permissions",
     "user_roles",
-    "role_permissions",
     "user_permissions",
     "products",
     "features",

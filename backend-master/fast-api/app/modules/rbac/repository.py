@@ -3,11 +3,11 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import and_, asc, delete, desc, exists, func, or_, select
+from sqlalchemy import and_, asc, desc, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.catalog.models import Feature, Plan, PlanPermission, Product
-from app.modules.rbac.models import Permission, Role, RolePermission, UserPermission, UserRole
+from app.modules.rbac.models import Permission, Role, UserPermission, UserRole
 from app.modules.subscription.models import UserSubscription
 from app.shared.enums import PermissionEffect, SubscriptionStatus
 
@@ -213,11 +213,6 @@ async def role_has_user_assignments(session: AsyncSession, *, role_id: UUID) -> 
     return bool(await session.scalar(statement))
 
 
-async def count_role_permissions(session: AsyncSession, *, role_id: UUID) -> int:
-    statement = select(func.count(RolePermission.permission_id)).where(RolePermission.role_id == role_id)
-    return int(await session.scalar(statement) or 0)
-
-
 async def count_role_user_assignments(session: AsyncSession, *, role_id: UUID) -> int:
     statement = select(func.count(UserRole.user_id)).where(UserRole.role_id == role_id)
     return int(await session.scalar(statement) or 0)
@@ -248,28 +243,6 @@ async def user_has_grants_all_role(
 async def get_all_active_permission_codes(session: AsyncSession) -> set[str]:
     statement = select(Permission.code).where(Permission.is_active.is_(True))
     return set(await session.scalars(statement))
-
-
-async def list_role_permissions(session: AsyncSession, *, role_id: UUID) -> list[tuple[RolePermission, Permission]]:
-    statement = (
-        select(RolePermission, Permission)
-        .join(Permission, Permission.id == RolePermission.permission_id)
-        .where(RolePermission.role_id == role_id)
-        .order_by(Permission.code)
-    )
-    return list((await session.execute(statement)).all())
-
-
-async def replace_role_permissions(
-    session: AsyncSession,
-    *,
-    role_id: UUID,
-    permission_ids: set[UUID],
-) -> None:
-    await session.execute(delete(RolePermission).where(RolePermission.role_id == role_id))
-    for permission_id in permission_ids:
-        session.add(RolePermission(role_id=role_id, permission_id=permission_id))
-    await session.flush()
 
 
 async def list_permissions(
@@ -384,28 +357,6 @@ async def update_permission(
         permission.feature_id = feature_id
     await session.flush()
     return permission
-
-
-async def get_role_permission_codes(
-    session: AsyncSession,
-    *,
-    user_id: UUID,
-    now: datetime,
-) -> set[str]:
-    statement = (
-        select(Permission.code)
-        .select_from(UserRole)
-        .join(Role, UserRole.role_id == Role.id)
-        .join(RolePermission, RolePermission.role_id == Role.id)
-        .join(Permission, Permission.id == RolePermission.permission_id)
-        .where(
-            UserRole.user_id == user_id,
-            Role.is_active.is_(True),
-            Permission.is_active.is_(True),
-            _active_window(UserRole.starts_at, UserRole.expires_at, now),
-        )
-    )
-    return set(await session.scalars(statement))
 
 
 async def get_plan_permission_codes(

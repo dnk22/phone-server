@@ -105,21 +105,6 @@ class UserRole(SQLModel, table=True):
     )
 
 
-class RolePermission(SQLModel, table=True):
-    __tablename__ = "role_permissions"
-
-    role_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True)
-    )
-    permission_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True)
-    )
-    created_at: datetime = Field(
-        default_factory=utc_now,
-        sa_column=Column(DateTime(timezone=True), nullable=False, default=utc_now),
-    )
-
-
 class UserPermission(SQLModel, table=True):
     __tablename__ = "user_permissions"
     __table_args__ = (

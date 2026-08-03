@@ -9,14 +9,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.rbac.constants import (
-    DEFAULT_USER_PERMISSION_CODES,
     DEFAULT_USER_ROLE_CODE,
     SUPER_ADMIN_ROLE_CODE,
 )
 from app.database.metadata import import_all_models
 
 import_all_models()
-from app.modules.rbac.models import Permission, Role, RolePermission
+from app.modules.rbac.models import Permission, Role
 from app.scripts.common import cli_session
 
 logger = logging.getLogger(__name__)
@@ -75,7 +74,6 @@ SYSTEM_PERMISSIONS = (
     PermissionSeed("system.role.create", "Create roles", "role", "create"),
     PermissionSeed("system.role.update", "Update roles", "role", "update"),
     PermissionSeed("system.role.delete", "Delete roles", "role", "delete"),
-    PermissionSeed("system.role.assign_permission", "Assign role permissions", "role", "assign_permission"),
     PermissionSeed("system.permission.read", "Read permissions", "permission", "read"),
     PermissionSeed("system.permission.create", "Create permissions", "permission", "create"),
     PermissionSeed("system.permission.update", "Update permissions", "permission", "update"),
@@ -97,10 +95,6 @@ SYSTEM_PERMISSIONS = (
     PermissionSeed("system.menu.update", "Update menus", "menu", "update"),
     PermissionSeed("system.menu.delete", "Delete menus", "menu", "delete"),
     PermissionSeed("system.menu.assign_permission", "Assign menu permissions", "menu", "assign_permission"),
-    PermissionSeed("system.session.read_own", "Read own sessions", "session", "read_own"),
-    PermissionSeed("system.session.revoke_own", "Revoke own sessions", "session", "revoke_own"),
-    PermissionSeed("system.profile.read_own", "Read own profile", "profile", "read_own"),
-    PermissionSeed("system.profile.update_own", "Update own profile", "profile", "update_own"),
 )
 
 
@@ -112,12 +106,6 @@ def validate_seed_definitions() -> None:
         raise ValueError("Duplicate role codes in seed definitions.")
     if len(permission_codes) != len(set(permission_codes)):
         raise ValueError("Duplicate permission codes in seed definitions.")
-
-    permissions_by_code = set(permission_codes)
-    missing_default_permissions = DEFAULT_USER_PERMISSION_CODES - permissions_by_code
-    if missing_default_permissions:
-        missing = ", ".join(sorted(missing_default_permissions))
-        raise ValueError(f"Default user permissions are missing from seed definitions: {missing}")
 
     super_admin = next(role for role in SYSTEM_ROLES if role.code == SUPER_ADMIN_ROLE_CODE)
     default_user = next(role for role in SYSTEM_ROLES if role.code == DEFAULT_USER_ROLE_CODE)
@@ -199,44 +187,12 @@ async def upsert_permission(session: AsyncSession, seed: PermissionSeed) -> str:
     return "skipped"
 
 
-async def ensure_role_permissions(session: AsyncSession, role_code: str, permission_codes: set[str]) -> dict[str, int]:
-    role = await session.scalar(select(Role).where(Role.code == role_code))
-    if role is None:
-        raise RuntimeError(f"Required role is missing: {role_code}")
-
-    permissions = (
-        await session.scalars(select(Permission).where(Permission.code.in_(permission_codes)))
-    ).all()
-    permissions_by_code = {permission.code: permission for permission in permissions}
-    missing_permissions = permission_codes - set(permissions_by_code)
-    if missing_permissions:
-        missing = ", ".join(sorted(missing_permissions))
-        raise RuntimeError(f"Required permissions are missing: {missing}")
-
-    created = 0
-    skipped = 0
-    for permission_code in sorted(permission_codes):
-        permission = permissions_by_code[permission_code]
-        existing = await session.get(RolePermission, (role.id, permission.id))
-        if existing is not None:
-            skipped += 1
-            continue
-        session.add(RolePermission(role_id=role.id, permission_id=permission.id))
-        created += 1
-
-    if created:
-        await session.flush()
-
-    return {"created": created, "skipped": skipped}
-
-
 async def ensure_core_seed(session: AsyncSession) -> dict[str, dict[str, int]]:
     validate_seed_definitions()
 
     summary = {
         "roles": {"created": 0, "updated": 0, "skipped": 0},
         "permissions": {"created": 0, "updated": 0, "skipped": 0},
-        "user_role_permissions": {"created": 0, "skipped": 0},
     }
 
     for role_seed in SYSTEM_ROLES:
@@ -247,12 +203,6 @@ async def ensure_core_seed(session: AsyncSession) -> dict[str, dict[str, int]]:
         result = await upsert_permission(session, permission_seed)
         summary["permissions"][result] += 1
 
-    mapping_summary = await ensure_role_permissions(
-        session,
-        DEFAULT_USER_ROLE_CODE,
-        DEFAULT_USER_PERMISSION_CODES,
-    )
-    summary["user_role_permissions"].update(mapping_summary)
     return summary
 
 
@@ -271,8 +221,7 @@ async def run(dry_run: bool = False) -> int:
     if dry_run:
         print(
             "Seed definitions ok: "
-            f"{len(SYSTEM_ROLES)} roles, {len(SYSTEM_PERMISSIONS)} permissions, "
-            f"{len(DEFAULT_USER_PERMISSION_CODES)} default user permission mappings."
+            f"{len(SYSTEM_ROLES)} roles, {len(SYSTEM_PERMISSIONS)} permissions."
         )
         return 0
 
@@ -283,8 +232,7 @@ async def run(dry_run: bool = False) -> int:
     print(
         "Core seed completed: "
         f"roles={summary['roles']}, "
-        f"permissions={summary['permissions']}, "
-        f"user_role_permissions={summary['user_role_permissions']}"
+        f"permissions={summary['permissions']}"
     )
     return 0
 

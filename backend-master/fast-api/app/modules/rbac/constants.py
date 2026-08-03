@@ -18,7 +18,6 @@ class CorePermissionCodes:
     ROLE_CREATE = "system.role.create"
     ROLE_UPDATE = "system.role.update"
     ROLE_DELETE = "system.role.delete"
-    ROLE_ASSIGN_PERMISSION = "system.role.assign_permission"
     PERMISSION_READ = "system.permission.read"
     PERMISSION_CREATE = "system.permission.create"
     PERMISSION_UPDATE = "system.permission.update"
@@ -40,23 +39,12 @@ class CorePermissionCodes:
     MENU_UPDATE = "system.menu.update"
     MENU_DELETE = "system.menu.delete"
     MENU_ASSIGN_PERMISSION = "system.menu.assign_permission"
-    SESSION_READ_OWN = "system.session.read_own"
-    SESSION_REVOKE_OWN = "system.session.revoke_own"
-    PROFILE_READ_OWN = "system.profile.read_own"
-    PROFILE_UPDATE_OWN = "system.profile.update_own"
 
 
 CORE_PERMISSION_CODES = {
     value
     for key, value in CorePermissionCodes.__dict__.items()
     if key.isupper() and isinstance(value, str)
-}
-
-DEFAULT_USER_PERMISSION_CODES = {
-    CorePermissionCodes.PROFILE_READ_OWN,
-    CorePermissionCodes.PROFILE_UPDATE_OWN,
-    CorePermissionCodes.SESSION_READ_OWN,
-    CorePermissionCodes.SESSION_REVOKE_OWN,
 }
 
 SYSTEM_ROLE_CODES = {
