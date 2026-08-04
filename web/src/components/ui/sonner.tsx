@@ -15,6 +15,7 @@ export function Toaster({ ...props }: ToasterProps) {
           '--normal-border': 'var(--border)',
         } as React.CSSProperties
       }
+      position='top-right'
       {...props}
     />
   )
