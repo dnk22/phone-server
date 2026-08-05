@@ -27,6 +27,7 @@ from app.core.security import (
     hash_refresh_token,
     verify_password,
 )
+from app.database.session import commit_or_rollback
 from app.integrations.email.factory import get_email_sender
 from app.modules.identity import repository
 from app.modules.identity.models import User, UserSession
@@ -153,7 +154,7 @@ async def register_user(
         )
 
     email = normalize_email(str(payload.email))
-    async with session.begin():
+    async with commit_or_rollback(session):
         existing_user = await repository.get_user_by_email(session, email)
         if existing_user is not None:
             raise ConflictException(
@@ -203,7 +204,7 @@ async def request_password_reset(
     raw_reset_token: str | None = None
     reset_token_id: UUID | None = None
 
-    async with session.begin():
+    async with commit_or_rollback(session):
         user = await repository.get_user_by_email(session, email)
         if user is None or not user.is_active:
             return PASSWORD_RESET_REQUEST_MESSAGE
@@ -236,7 +237,7 @@ async def request_password_reset(
         )
     except Exception:
         logger.exception("Password reset email sending failed; reset token was invalidated.")
-        async with session.begin():
+        async with commit_or_rollback(session):
             reset_token = await repository.get_password_reset_token_by_hash_for_update(
                 session,
                 hash_password_reset_token(raw_reset_token),
@@ -261,7 +262,7 @@ async def verify_password_reset_token(session: AsyncSession, raw_token: str) -> 
 
 async def reset_password(session: AsyncSession, payload: ResetPasswordRequest) -> str:
     now = _now()
-    async with session.begin():
+    async with commit_or_rollback(session):
         reset_token = await repository.get_password_reset_token_by_hash_for_update(
             session,
             hash_password_reset_token(payload.token),
@@ -303,14 +304,14 @@ async def login_user(
     payload: LoginRequest,
     client_info: ClientSessionInfo,
 ) -> LoginResult:
-    async with session.begin():
+    async with commit_or_rollback(session):
         user = await authenticate_user(session, payload)
         return await _create_authenticated_session(session, user=user, client_info=client_info)
 
 
 async def refresh_session(session: AsyncSession, raw_refresh_token: str) -> RefreshResult:
     now = _now()
-    async with session.begin():
+    async with commit_or_rollback(session):
         refresh_token_hash = hash_refresh_token(raw_refresh_token)
         user_session = await repository.get_session_by_refresh_token_hash(
             session,
@@ -351,7 +352,7 @@ async def refresh_session(session: AsyncSession, raw_refresh_token: str) -> Refr
 
 
 async def logout_current_session(session: AsyncSession, user_session: UserSession) -> None:
-    async with session.begin():
+    async with commit_or_rollback(session):
         managed_session = await repository.get_session_by_id(session, user_session.id)
         if managed_session is not None and managed_session.status != SessionStatus.REVOKED.value:
             await repository.revoke_session(
@@ -363,7 +364,7 @@ async def logout_current_session(session: AsyncSession, user_session: UserSessio
 
 
 async def logout_all_sessions(session: AsyncSession, user: User) -> int:
-    async with session.begin():
+    async with commit_or_rollback(session):
         return await repository.revoke_all_user_sessions(
             session,
             user_id=user.id,
@@ -377,7 +378,7 @@ async def list_current_user_sessions(
     *,
     user: User,
 ) -> list[UserSession]:
-    async with session.begin():
+    async with commit_or_rollback(session):
         sessions = await repository.list_user_sessions(session, user_id=user.id)
         now = _now()
         for user_session in sessions:
@@ -391,7 +392,7 @@ async def revoke_current_user_session(
     user: User,
     target_session_id: UUID,
 ) -> UserSession:
-    async with session.begin():
+    async with commit_or_rollback(session):
         user_session = await repository.get_session_by_id(session, target_session_id)
         if user_session is None or user_session.user_id != user.id:
             raise NotFoundException(

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException, ConflictException, NotFoundException
 from app.database.mixins import utc_now
+from app.database.session import commit_or_rollback
 from app.modules.catalog import repository as catalog_repository
 from app.modules.identity import repository as identity_repository
 from app.modules.rbac import repository
@@ -120,7 +121,7 @@ async def list_roles(
 
 async def create_role(session: AsyncSession, payload: RoleCreate) -> RolePublic:
     code = _normalize_code(payload.code)
-    async with session.begin():
+    async with commit_or_rollback(session):
         if await repository.get_role_by_code(session, code):
             raise ConflictException(
                 message="Role code already exists.",
@@ -150,7 +151,7 @@ async def update_role(session: AsyncSession, *, role_id: UUID, payload: RoleUpda
             message="Update payload cannot be empty.",
             status_code=status.HTTP_400_BAD_REQUEST,
         )
-    async with session.begin():
+    async with commit_or_rollback(session):
         role = await _get_role_or_raise(session, role_id)
         if role.is_system and changes.get("is_active") is False:
             raise ConflictException(
@@ -171,7 +172,7 @@ async def update_role(session: AsyncSession, *, role_id: UUID, payload: RoleUpda
 
 
 async def delete_role(session: AsyncSession, *, role_id: UUID) -> str:
-    async with session.begin():
+    async with commit_or_rollback(session):
         role = await _get_role_or_raise(session, role_id)
         if role.is_system:
             raise ConflictException(message="System roles cannot be deleted.", code=ErrorCode.SYSTEM_ROLE_PROTECTED)
@@ -265,7 +266,7 @@ async def create_permission(session: AsyncSession, payload: PermissionCreate) ->
     code = _normalize_code(payload.code)
     resource = _normalize_code(payload.resource)
     action = _normalize_code(payload.action)
-    async with session.begin():
+    async with commit_or_rollback(session):
         if await repository.get_permission_by_code(session, code):
             raise ConflictException(
                 message="Permission code already exists.",
@@ -309,7 +310,7 @@ async def update_permission(
             message="Update payload cannot be empty.",
             status_code=status.HTTP_400_BAD_REQUEST,
         )
-    async with session.begin():
+    async with commit_or_rollback(session):
         permission = await _get_permission_or_raise(session, permission_id)
         if permission.code in CORE_PERMISSION_CODES:
             protected_fields = {"resource", "action", "is_active", "product_id", "feature_id"} & set(changes)

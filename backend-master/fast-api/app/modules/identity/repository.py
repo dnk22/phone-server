@@ -32,6 +32,7 @@ def _user_filter_conditions(
     search: str | None,
     is_active: bool | None,
     role_code: str | None,
+    exclude_role_code: str | None = None,
 ) -> list[object]:
     conditions: list[object] = []
     if search:
@@ -54,6 +55,15 @@ def _user_filter_conditions(
             .exists()
         )
         conditions.append(role_exists)
+    if exclude_role_code:
+        excluded_role_exists = (
+            select(UserRole.user_id)
+            .select_from(UserRole)
+            .join(Role, Role.id == UserRole.role_id)
+            .where(UserRole.user_id == User.id, Role.code == exclude_role_code)
+            .exists()
+        )
+        conditions.append(~excluded_role_exists)
     return conditions
 
 
@@ -65,6 +75,7 @@ async def list_users(
     search: str | None,
     is_active: bool | None,
     role_code: str | None,
+    exclude_role_code: str | None = None,
     sort_by: str,
     sort_order: str,
 ) -> list[User]:
@@ -77,7 +88,14 @@ async def list_users(
     order_expr = asc(sort_column) if sort_order == "asc" else desc(sort_column)
     statement = (
         select(User)
-        .where(*_user_filter_conditions(search=search, is_active=is_active, role_code=role_code))
+        .where(
+            *_user_filter_conditions(
+                search=search,
+                is_active=is_active,
+                role_code=role_code,
+                exclude_role_code=exclude_role_code,
+            )
+        )
         .order_by(order_expr, desc(User.created_at), User.id)
         .offset((page - 1) * page_size)
         .limit(page_size)
@@ -91,9 +109,15 @@ async def count_users(
     search: str | None,
     is_active: bool | None,
     role_code: str | None,
+    exclude_role_code: str | None = None,
 ) -> int:
     statement = select(func.count(User.id)).where(
-        *_user_filter_conditions(search=search, is_active=is_active, role_code=role_code)
+        *_user_filter_conditions(
+            search=search,
+            is_active=is_active,
+            role_code=role_code,
+            exclude_role_code=exclude_role_code,
+        )
     )
     return int(await session.scalar(statement) or 0)
 

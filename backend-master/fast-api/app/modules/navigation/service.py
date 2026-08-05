@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException, ConflictException, NotFoundException
 from app.database.mixins import utc_now
+from app.database.session import commit_or_rollback
 from app.modules.catalog import repository as catalog_repository
 from app.modules.navigation import repository
 from app.modules.navigation.models import Menu
@@ -120,7 +121,7 @@ async def list_menus(
 
 async def create_menu(session: AsyncSession, payload: MenuCreate) -> MenuPublic:
     code = _normalize_code(payload.code)
-    async with session.begin():
+    async with commit_or_rollback(session):
         if await repository.get_menu_by_code(session, code):
             raise ConflictException(message="Menu code already exists.", code=ErrorCode.MENU_CODE_ALREADY_EXISTS, field="code")
         await _validate_product(session, payload.product_id)
@@ -152,7 +153,7 @@ async def update_menu(session: AsyncSession, *, menu_id: UUID, payload: MenuUpda
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         raise AppException(code=ErrorCode.EMPTY_MENU_UPDATE, message="Update payload cannot be empty.", status_code=status.HTTP_400_BAD_REQUEST)
-    async with session.begin():
+    async with commit_or_rollback(session):
         menu = await _get_menu_or_raise(session, menu_id)
         product_id = changes.get("product_id", menu.product_id)
         parent_id = changes.get("parent_id", menu.parent_id)
@@ -173,7 +174,7 @@ async def update_menu(session: AsyncSession, *, menu_id: UUID, payload: MenuUpda
 
 
 async def delete_menu(session: AsyncSession, *, menu_id: UUID) -> str:
-    async with session.begin():
+    async with commit_or_rollback(session):
         menu = await _get_menu_or_raise(session, menu_id)
         if await repository.menu_has_children(session, menu_id=menu.id):
             raise ConflictException(message="Menu has children.", code=ErrorCode.MENU_HAS_CHILDREN)
@@ -219,7 +220,7 @@ async def list_menu_permissions(session: AsyncSession, *, menu_id: UUID) -> list
 
 async def replace_menu_permissions(session: AsyncSession, *, menu_id: UUID, payload: MenuPermissionAssignmentRequest) -> list[MenuPermissionDetail]:
     permission_ids = set(payload.permission_ids)
-    async with session.begin():
+    async with commit_or_rollback(session):
         menu = await _get_menu_or_raise(session, menu_id)
         permissions = await rbac_repository.get_permissions_by_ids(session, permission_ids)
         if permission_ids - {permission.id for permission in permissions}:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -37,6 +38,16 @@ async def get_db_session() -> AsyncIterator[AsyncSession]:
         raise
     finally:
         await session.close()
+
+
+@asynccontextmanager
+async def commit_or_rollback(session: AsyncSession) -> AsyncIterator[None]:
+    try:
+        yield
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
 
 
 async def check_database_connection() -> bool:

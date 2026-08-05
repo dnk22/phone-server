@@ -8,9 +8,10 @@ from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.error_codes import ErrorCode
-from app.core.exceptions import AppException, ConflictException, NotFoundException
+from app.core.exceptions import AppException, ConflictException, ForbiddenException, NotFoundException
 from app.core.security import hash_password
 from app.database.mixins import utc_now
+from app.database.session import commit_or_rollback
 from app.modules.identity import repository
 from app.modules.identity.models import User, UserSession
 from app.modules.identity.schemas import (
@@ -23,7 +24,7 @@ from app.modules.identity.schemas import (
     UserUpdateRequest,
 )
 from app.modules.rbac import repository as rbac_repository
-from app.modules.rbac.constants import DEFAULT_USER_ROLE_CODE
+from app.modules.rbac.constants import DEFAULT_USER_ROLE_CODE, SUPER_ADMIN_ROLE_CODE
 from app.modules.rbac.schemas import EffectivePermissionsResponse, UserPermissionOverrideRequest, UserRoleAssignmentRequest
 from app.modules.rbac.service import get_current_user_effective_permissions_response
 from app.shared.enums import SessionStatus
@@ -59,6 +60,19 @@ async def _get_user_or_raise(session: AsyncSession, user_id: UUID) -> User:
     return user
 
 
+async def _ensure_not_super_admin_account(session: AsyncSession, *, user_id: UUID) -> None:
+    if await rbac_repository.user_has_active_role_code(
+        session,
+        user_id=user_id,
+        role_code=SUPER_ADMIN_ROLE_CODE,
+        now=utc_now(),
+    ):
+        raise ForbiddenException(
+            message="Super admin account is protected.",
+            code=ErrorCode.SUPER_ADMIN_ACCOUNT_PROTECTED,
+        )
+
+
 async def _ensure_active_grants_all_user_remains(session: AsyncSession) -> None:
     now = utc_now()
     await repository.lock_active_grants_all_assignments(session, now=now)
@@ -87,6 +101,7 @@ async def list_users(
         search=normalized_search,
         is_active=is_active,
         role_code=normalized_role_code,
+        exclude_role_code=SUPER_ADMIN_ROLE_CODE,
     )
     users = await repository.list_users(
         session,
@@ -95,6 +110,7 @@ async def list_users(
         search=normalized_search,
         is_active=is_active,
         role_code=normalized_role_code,
+        exclude_role_code=SUPER_ADMIN_ROLE_CODE,
         sort_by=sort_by,
         sort_order=sort_order,
     )
@@ -107,7 +123,7 @@ async def list_users(
 async def create_user_by_admin(session: AsyncSession, payload: UserAdminCreateRequest) -> UserDetail:
     email = _normalize_email(str(payload.email))
     username = _normalize_username(payload.username)
-    async with session.begin():
+    async with commit_or_rollback(session):
         if await repository.get_user_by_email(session, email):
             raise ConflictException(
                 message="Email already exists.",
@@ -141,6 +157,7 @@ async def create_user_by_admin(session: AsyncSession, payload: UserAdminCreateRe
 
 async def get_user_detail(session: AsyncSession, *, user_id: UUID) -> UserDetail:
     user = await _get_user_or_raise(session, user_id)
+    await _ensure_not_super_admin_account(session, user_id=user.id)
     return UserDetail.model_validate(user)
 
 
@@ -161,8 +178,9 @@ async def update_user_by_admin(session: AsyncSession, *, user_id: UUID, payload:
         )
     username = _normalize_username(changes.get("username"))
     full_name = changes.get("full_name")
-    async with session.begin():
+    async with commit_or_rollback(session):
         user = await _get_user_or_raise(session, user_id)
+        await _ensure_not_super_admin_account(session, user_id=user.id)
         if username:
             existing = await repository.get_user_by_username(session, username)
             if existing is not None and existing.id != user.id:
@@ -183,15 +201,17 @@ async def update_user_by_admin(session: AsyncSession, *, user_id: UUID, payload:
 
 
 async def activate_user(session: AsyncSession, *, user_id: UUID) -> UserDetail:
-    async with session.begin():
+    async with commit_or_rollback(session):
         user = await _get_user_or_raise(session, user_id)
+        await _ensure_not_super_admin_account(session, user_id=user.id)
         await repository.activate_user(session, user)
     return UserDetail.model_validate(user)
 
 
 async def deactivate_user(session: AsyncSession, *, user_id: UUID) -> UserDetail:
-    async with session.begin():
+    async with commit_or_rollback(session):
         user = await _get_user_or_raise(session, user_id)
+        await _ensure_not_super_admin_account(session, user_id=user.id)
         await repository.deactivate_user(session, user)
         await repository.revoke_all_user_sessions(
             session,
@@ -204,7 +224,8 @@ async def deactivate_user(session: AsyncSession, *, user_id: UUID) -> UserDetail
 
 
 async def get_user_roles(session: AsyncSession, *, user_id: UUID) -> list[UserRoleDetail]:
-    await _get_user_or_raise(session, user_id)
+    user = await _get_user_or_raise(session, user_id)
+    await _ensure_not_super_admin_account(session, user_id=user.id)
     rows = await repository.list_user_roles(session, user_id=user_id)
     return [
         UserRoleDetail(
@@ -229,8 +250,9 @@ async def replace_user_roles(
     assigned_by: UUID,
 ) -> list[UserRoleDetail]:
     role_ids = {item.role_id for item in payload.roles}
-    async with session.begin():
-        await _get_user_or_raise(session, user_id)
+    async with commit_or_rollback(session):
+        user = await _get_user_or_raise(session, user_id)
+        await _ensure_not_super_admin_account(session, user_id=user.id)
         roles = await rbac_repository.get_roles_by_ids(session, role_ids)
         roles_by_id = {role.id: role for role in roles}
         if role_ids - set(roles_by_id):
@@ -262,7 +284,8 @@ async def get_user_permission_overrides(
     *,
     user_id: UUID,
 ) -> list[UserPermissionOverrideDetail]:
-    await _get_user_or_raise(session, user_id)
+    user = await _get_user_or_raise(session, user_id)
+    await _ensure_not_super_admin_account(session, user_id=user.id)
     rows = await repository.list_user_permission_overrides(session, user_id=user_id)
     return [
         UserPermissionOverrideDetail(
@@ -290,8 +313,9 @@ async def replace_user_permission_overrides(
     assigned_by: UUID,
 ) -> list[UserPermissionOverrideDetail]:
     permission_ids = {item.permission_id for item in payload.permissions}
-    async with session.begin():
-        await _get_user_or_raise(session, user_id)
+    async with commit_or_rollback(session):
+        user = await _get_user_or_raise(session, user_id)
+        await _ensure_not_super_admin_account(session, user_id=user.id)
         permissions = await rbac_repository.get_permissions_by_ids(session, permission_ids)
         permissions_by_id = {permission.id: permission for permission in permissions}
         if permission_ids - set(permissions_by_id):
@@ -324,13 +348,15 @@ async def get_user_effective_permissions(
     *,
     user_id: UUID,
 ) -> EffectivePermissionsResponse:
-    await _get_user_or_raise(session, user_id)
+    user = await _get_user_or_raise(session, user_id)
+    await _ensure_not_super_admin_account(session, user_id=user.id)
     return await get_current_user_effective_permissions_response(session, user_id=user_id)
 
 
 async def list_user_sessions_by_admin(session: AsyncSession, *, user_id: UUID) -> list[SessionAdminPublic]:
-    async with session.begin():
-        await _get_user_or_raise(session, user_id)
+    async with commit_or_rollback(session):
+        user = await _get_user_or_raise(session, user_id)
+        await _ensure_not_super_admin_account(session, user_id=user.id)
         sessions = await repository.list_user_sessions_admin(session, user_id=user_id)
         now = utc_now()
         for user_session in sessions:
@@ -344,8 +370,9 @@ async def revoke_user_session_by_admin(
     user_id: UUID,
     session_id: UUID,
 ) -> SessionAdminPublic:
-    async with session.begin():
-        await _get_user_or_raise(session, user_id)
+    async with commit_or_rollback(session):
+        user = await _get_user_or_raise(session, user_id)
+        await _ensure_not_super_admin_account(session, user_id=user.id)
         user_session = await repository.get_session_by_id(session, session_id)
         if user_session is None or user_session.user_id != user_id:
             raise NotFoundException(message="Session not found.", code=ErrorCode.SESSION_NOT_FOUND)
@@ -360,8 +387,9 @@ async def revoke_user_session_by_admin(
 
 
 async def revoke_all_user_sessions_by_admin(session: AsyncSession, *, user_id: UUID) -> int:
-    async with session.begin():
-        await _get_user_or_raise(session, user_id)
+    async with commit_or_rollback(session):
+        user = await _get_user_or_raise(session, user_id)
+        await _ensure_not_super_admin_account(session, user_id=user.id)
         return await repository.revoke_all_user_sessions(
             session,
             user_id=user_id,

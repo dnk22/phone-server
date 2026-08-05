@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException, ConflictException, NotFoundException
+from app.database.session import commit_or_rollback
 from app.modules.catalog import repository
 from app.modules.catalog.models import Feature, Plan, Product
 from app.modules.catalog.schemas import (
@@ -77,7 +78,7 @@ async def list_products(session: AsyncSession, *, page: int, page_size: int, sea
 
 async def create_product(session: AsyncSession, payload: ProductCreate) -> ProductPublic:
     code = _normalize_code(payload.code)
-    async with session.begin():
+    async with commit_or_rollback(session):
         if await repository.get_product_by_code(session, code):
             raise ConflictException(message="Product code already exists.", code=ErrorCode.PRODUCT_CODE_ALREADY_EXISTS, field="code")
         product = await repository.create_product(session, Product(code=code, name=payload.name, description=payload.description, is_active=payload.is_active, is_registration_enabled=payload.is_registration_enabled, sort_order=payload.sort_order))
@@ -96,7 +97,7 @@ async def update_product(session: AsyncSession, *, product_id: UUID, payload: Pr
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         raise AppException(code=ErrorCode.VALIDATION_ERROR, message="Update payload cannot be empty.", status_code=status.HTTP_400_BAD_REQUEST)
-    async with session.begin():
+    async with commit_or_rollback(session):
         product = await repository.get_product_by_id(session, product_id)
         if product is None:
             raise _product_not_found()
@@ -117,7 +118,7 @@ async def list_features(session: AsyncSession, *, page: int, page_size: int, sea
 
 async def create_feature(session: AsyncSession, payload: FeatureCreate) -> FeaturePublic:
     code = _normalize_code(payload.code)
-    async with session.begin():
+    async with commit_or_rollback(session):
         product = await repository.get_product_by_id(session, payload.product_id)
         if product is None:
             raise _product_not_found()
@@ -138,7 +139,7 @@ async def update_feature(session: AsyncSession, *, feature_id: UUID, payload: Fe
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         raise AppException(code=ErrorCode.VALIDATION_ERROR, message="Update payload cannot be empty.", status_code=status.HTTP_400_BAD_REQUEST)
-    async with session.begin():
+    async with commit_or_rollback(session):
         feature = await repository.get_feature_by_id(session, feature_id)
         if feature is None:
             raise _feature_not_found()
@@ -156,7 +157,7 @@ async def list_plans(session: AsyncSession, *, page: int, page_size: int, search
 async def create_plan(session: AsyncSession, payload: PlanCreate) -> PlanPublic:
     code = _normalize_code(payload.code)
     _validate_duration(payload.duration_value, payload.duration_unit)
-    async with session.begin():
+    async with commit_or_rollback(session):
         product = await repository.get_product_by_id(session, payload.product_id)
         if product is None:
             raise _product_not_found()
@@ -182,7 +183,7 @@ async def update_plan(session: AsyncSession, *, plan_id: UUID, payload: PlanUpda
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         raise AppException(code=ErrorCode.VALIDATION_ERROR, message="Update payload cannot be empty.", status_code=status.HTTP_400_BAD_REQUEST)
-    async with session.begin():
+    async with commit_or_rollback(session):
         plan = await repository.get_plan_by_id(session, plan_id)
         if plan is None:
             raise _plan_not_found()
@@ -215,7 +216,7 @@ async def list_plan_permissions(session: AsyncSession, *, plan_id: UUID) -> list
 
 async def replace_plan_permissions(session: AsyncSession, *, plan_id: UUID, payload: PlanPermissionAssignmentRequest) -> list[PlanPermissionDetail]:
     permission_ids = set(payload.permission_ids)
-    async with session.begin():
+    async with commit_or_rollback(session):
         plan = await repository.get_plan_by_id(session, plan_id)
         if plan is None:
             raise _plan_not_found()

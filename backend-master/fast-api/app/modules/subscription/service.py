@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from math import ceil
 from typing import Literal
@@ -13,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException, ConflictException, NotFoundException
 from app.database.mixins import utc_now
+from app.database.session import commit_or_rollback
 from app.modules.catalog import repository as catalog_repository
 from app.modules.catalog.models import Plan, Product
 from app.modules.identity import repository as identity_repository
@@ -40,16 +40,6 @@ VALID_TRANSITIONS = {
     SubscriptionStatus.EXPIRED: set(),
     SubscriptionStatus.CANCELLED: set(),
 }
-
-
-@asynccontextmanager
-async def _transaction(session: AsyncSession):
-    if session.in_transaction():
-        async with session.begin_nested():
-            yield
-    else:
-        async with session.begin():
-            yield
 
 
 def calculate_plan_expiry(
@@ -171,7 +161,7 @@ def _ensure_no_effective_overlap(subscriptions: list[UserSubscription], *, start
 
 async def reconcile_user_subscription_states(session: AsyncSession, *, user_id: UUID, now: datetime | None = None) -> None:
     effective_at = now or utc_now()
-    async with _transaction(session):
+    async with commit_or_rollback(session):
         await repository.mark_expired_active_subscriptions_for_user(session, user_id=user_id, now=effective_at)
         rows = await repository.list_user_subscriptions(session, user_id=user_id)
         product_ids = {product.id for _, product, _ in rows}
@@ -214,7 +204,7 @@ async def list_subscriptions_admin(session: AsyncSession, *, page: int, page_siz
 
 async def create_subscription_admin(session: AsyncSession, payload: AdminSubscriptionCreateRequest, *, created_by: UUID) -> SubscriptionPublic:
     starts_at = payload.starts_at or utc_now()
-    async with session.begin():
+    async with commit_or_rollback(session):
         _, product, plan = await _validate_user_product_plan(session, user_id=payload.user_id, product_id=payload.product_id, plan_id=payload.plan_id)
         await repository.lock_user_product_subscriptions(session, user_id=payload.user_id, product_id=product.id)
         expires_at = payload.expires_at if payload.expires_at is not None else calculate_plan_expiry(starts_at, plan.duration_value, plan.duration_unit)
@@ -233,7 +223,7 @@ async def update_subscription_admin(session: AsyncSession, *, subscription_id: U
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         raise AppException(code=ErrorCode.VALIDATION_ERROR, message="Update payload cannot be empty.", status_code=status.HTTP_400_BAD_REQUEST)
-    async with session.begin():
+    async with commit_or_rollback(session):
         subscription = await repository.get_subscription_by_id(session, subscription_id)
         if subscription is None:
             raise _not_found()
@@ -255,7 +245,7 @@ async def update_subscription_admin(session: AsyncSession, *, subscription_id: U
 
 async def change_subscription_plan_admin(session: AsyncSession, *, subscription_id: UUID, payload: ChangeSubscriptionPlanRequest, created_by: UUID) -> SubscriptionPublic:
     starts_at = payload.starts_at or utc_now()
-    async with session.begin():
+    async with commit_or_rollback(session):
         current = await repository.get_subscription_by_id(session, subscription_id)
         if current is None:
             raise _not_found()
@@ -284,7 +274,7 @@ async def suspend_subscription_admin(session: AsyncSession, *, subscription_id: 
 
 
 async def resume_subscription_admin(session: AsyncSession, *, subscription_id: UUID) -> SubscriptionPublic:
-    async with session.begin():
+    async with commit_or_rollback(session):
         subscription = await repository.get_subscription_by_id(session, subscription_id)
         if subscription is None:
             raise _not_found()
@@ -300,7 +290,7 @@ async def resume_subscription_admin(session: AsyncSession, *, subscription_id: U
 
 
 async def _set_status(session: AsyncSession, *, subscription_id: UUID, status_value: SubscriptionStatus, values: dict[str, object]) -> SubscriptionPublic:
-    async with session.begin():
+    async with commit_or_rollback(session):
         subscription = await repository.get_subscription_by_id(session, subscription_id)
         if subscription is None:
             raise _not_found()
@@ -311,7 +301,7 @@ async def _set_status(session: AsyncSession, *, subscription_id: UUID, status_va
 
 async def register_current_user_for_product(session: AsyncSession, *, user_id: UUID, product_code: str) -> MySubscriptionDetail:
     now = utc_now()
-    async with session.begin():
+    async with commit_or_rollback(session):
         user = await identity_repository.get_user_by_id(session, user_id)
         product = await catalog_repository.get_product_by_code(session, product_code.strip().lower())
         if user is None or not user.is_active:
@@ -355,7 +345,7 @@ async def get_current_user_subscription(session: AsyncSession, *, user_id: UUID,
 
 async def cancel_current_user_subscription(session: AsyncSession, *, user_id: UUID, product_code: str) -> MySubscriptionDetail:
     now = utc_now()
-    async with session.begin():
+    async with commit_or_rollback(session):
         product = await catalog_repository.get_product_by_code(session, product_code.strip().lower())
         if product is None:
             raise NotFoundException(message="Product not found.", code=ErrorCode.PRODUCT_NOT_FOUND)

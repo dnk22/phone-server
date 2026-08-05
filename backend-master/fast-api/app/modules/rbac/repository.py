@@ -240,6 +240,29 @@ async def user_has_grants_all_role(
     return bool(await session.scalar(statement))
 
 
+async def user_has_active_role_code(
+    session: AsyncSession,
+    *,
+    user_id: UUID,
+    role_code: str,
+    now: datetime,
+) -> bool:
+    role_exists = (
+        select(UserRole.user_id)
+        .select_from(UserRole)
+        .join(Role, UserRole.role_id == Role.id)
+        .where(
+            UserRole.user_id == user_id,
+            Role.code == role_code,
+            Role.is_active.is_(True),
+            _active_window(UserRole.starts_at, UserRole.expires_at, now),
+        )
+        .exists()
+    )
+    statement = select(role_exists)
+    return bool(await session.scalar(statement))
+
+
 async def get_all_active_permission_codes(session: AsyncSession) -> set[str]:
     statement = select(Permission.code).where(Permission.is_active.is_(True))
     return set(await session.scalars(statement))
