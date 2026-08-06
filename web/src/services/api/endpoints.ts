@@ -1,4 +1,11 @@
 export const API_ENDPOINTS = {
+  admin: {
+    subscriptions: '/admin/subscriptions',
+    users: '/admin/users',
+    user: (userId: string) => `/admin/users/${userId}`,
+    activateUser: (userId: string) => `/admin/users/${userId}/activate`,
+    deactivateUser: (userId: string) => `/admin/users/${userId}/deactivate`,
+  },
   auth: {
     forgotPassword: '/auth/forgot-password',
     login: '/auth/login',

@@ -1,33 +1,39 @@
 import { getRouteApi } from '@tanstack/react-router'
 import { Main } from '@/components/layout/Main'
-import { UsersDialogs } from './components/users-dialogs'
 import { UsersPrimaryButtons } from './components/users-primary-buttons'
-import { UsersProvider } from './components/users-provider'
-import { UsersTable } from './components/users-table'
-import { users } from './data/users'
+import { UsersTable } from './components/table/users-table'
+import { useUsers } from './hooks/use-users'
+import { toListUsersParams } from './utils/user-query-params'
 
-const route = getRouteApi('/_authenticated/users/')
+const route = getRouteApi('/_authenticated/admin/users/')
 
 export function Users() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
+  const params = toListUsersParams(search)
+  const usersQuery = useUsers(params)
+  const data = usersQuery.data?.items ?? []
+  const meta = usersQuery.data?.meta
 
   return (
-    <UsersProvider>
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div className='flex flex-wrap items-end justify-between gap-2'>
-          <div>
-            <h2 className='text-2xl font-bold tracking-tight'>User List</h2>
-            <p className='text-muted-foreground'>
-              Manage your users and their roles here.
-            </p>
-          </div>
-          <UsersPrimaryButtons />
+    <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <div className='flex flex-wrap items-end justify-between gap-2'>
+        <div>
+          <h2 className='text-2xl font-bold tracking-tight'>User List</h2>
+          <p className='text-muted-foreground'>
+            Manage your users and their roles here.
+          </p>
         </div>
-        <UsersTable data={users} search={search} navigate={navigate} />
-      </Main>
-
-      <UsersDialogs />
-    </UsersProvider>
+        <UsersPrimaryButtons />
+      </div>
+      <UsersTable
+        data={data}
+        meta={meta}
+        search={search}
+        navigate={navigate}
+        isLoading={usersQuery.isLoading}
+        isError={usersQuery.isError}
+      />
+    </Main>
   )
 }
