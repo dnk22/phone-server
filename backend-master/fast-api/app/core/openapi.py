@@ -13,7 +13,6 @@ OPENAPI_TAGS = [
     {"name": "Auth", "description": "Authentication, session, and password reset APIs."},
     {"name": "RBAC", "description": "Current-user authorization views."},
     {"name": "Admin Users", "description": "Administrative user management."},
-    {"name": "Admin Roles", "description": "Administrative role management."},
     {"name": "Admin Permissions", "description": "Administrative permission management."},
     {"name": "Admin Products", "description": "Administrative product management."},
     {"name": "Admin Features", "description": "Administrative feature management."},
