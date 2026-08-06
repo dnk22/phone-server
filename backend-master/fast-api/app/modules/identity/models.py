@@ -28,6 +28,7 @@ class User(SQLModel, table=True):
         UniqueConstraint("email", name="uq_users_email"),
         UniqueConstraint("username", name="uq_users_username"),
         Index("ix_users_is_active", "is_active"),
+        Index("ix_users_is_system_admin", "is_system_admin"),
     )
 
     id: uuid.UUID = uuid_pk_field()
@@ -38,6 +39,10 @@ class User(SQLModel, table=True):
     is_active: bool = Field(
         default=True,
         sa_column=Column(Boolean, nullable=False, default=True, server_default=text("true")),
+    )
+    is_system_admin: bool = Field(
+        default=False,
+        sa_column=Column(Boolean, nullable=False, default=False, server_default=text("false")),
     )
     email_verified_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
     last_login_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))

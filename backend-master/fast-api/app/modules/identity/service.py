@@ -32,8 +32,6 @@ from app.integrations.email.factory import get_email_sender
 from app.modules.identity import repository
 from app.modules.identity.models import User, UserSession
 from app.modules.identity.schemas import ForgotPasswordRequest, LoginRequest, ResetPasswordRequest, UserRegisterRequest
-from app.modules.rbac.constants import DEFAULT_USER_ROLE_CODE
-from app.modules.rbac.repository import assign_role_to_user, get_role_by_code
 from app.shared.enums import SessionStatus
 
 logger = logging.getLogger(__name__)
@@ -163,21 +161,12 @@ async def register_user(
                 field="email",
             )
 
-        default_role = await get_role_by_code(session, DEFAULT_USER_ROLE_CODE)
-        if default_role is None:
-            raise AppException(
-                code=ErrorCode.DEFAULT_ROLE_NOT_FOUND,
-                message="Default user role is missing. Run core seed first.",
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
-
         user = await repository.create_user(
             session,
             email=email,
             password_hash=hash_password(payload.password),
             full_name=payload.full_name,
         )
-        await assign_role_to_user(session, user_id=user.id, role_id=default_role.id)
         return await _create_authenticated_session(session, user=user, client_info=client_info)
 
 

@@ -65,6 +65,7 @@ class UserPublic(ORMModel):
     username: str | None
     full_name: str | None
     is_active: bool
+    is_system_admin: bool
     email_verified_at: datetime | None
     last_login_at: datetime | None
     created_at: datetime
@@ -82,6 +83,7 @@ class UserListItem(ORMModel):
     username: str | None
     full_name: str | None
     is_active: bool
+    is_system_admin: bool
     last_login_at: datetime | None
     created_at: datetime
 
@@ -93,41 +95,6 @@ class UserListItem(ORMModel):
 
 class UserDetail(UserPublic):
     pass
-
-
-class UserRoleDetail(APIModel):
-    user_id: UUID
-    role_id: UUID
-    role_code: str
-    role_name: str
-    starts_at: datetime | None
-    expires_at: datetime | None
-    assigned_by: UUID | None
-    created_at: datetime
-
-    @field_validator("starts_at", "expires_at", "created_at")
-    @classmethod
-    def validate_datetimes(cls, value: datetime | None) -> datetime | None:
-        return require_timezone(value)
-
-
-class UserPermissionOverrideDetail(APIModel):
-    user_id: UUID
-    permission_id: UUID
-    permission_code: str
-    permission_name: str
-    effect: str
-    starts_at: datetime | None
-    expires_at: datetime | None
-    assigned_by: UUID | None
-    reason: str | None
-    created_at: datetime
-    updated_at: datetime
-
-    @field_validator("starts_at", "expires_at", "created_at", "updated_at")
-    @classmethod
-    def validate_datetimes(cls, value: datetime | None) -> datetime | None:
-        return require_timezone(value)
 
 
 class SessionPublic(ORMModel):
