@@ -6,20 +6,16 @@ import getpass
 import logging
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
 from app.modules.identity.models import User
-from app.modules.rbac.constants import SUPER_ADMIN_ROLE_CODE
-from app.modules.rbac.models import Role, UserRole
 from app.scripts.common import cli_session, mask_email, normalize_email, validate_password
-from app.scripts.seed_core import ensure_core_seed
 
 logger = logging.getLogger(__name__)
 
 
 def _prompt_email() -> str:
-    return input("Super admin email: ")
+    return input("System admin email: ")
 
 
 def _prompt_password() -> str:
@@ -29,15 +25,6 @@ def _prompt_password() -> str:
         raise ValueError("Password confirmation does not match.")
     validate_password(password)
     return password
-
-
-async def _load_super_admin_role(session: AsyncSession) -> Role:
-    role = await session.scalar(select(Role).where(Role.code == SUPER_ADMIN_ROLE_CODE))
-    if role is None:
-        raise RuntimeError("super_admin role is missing after core seed.")
-    if not role.is_system or not role.grants_all_permissions or not role.is_active:
-        raise RuntimeError("super_admin role is not configured correctly after core seed.")
-    return role
 
 
 async def create_or_update_super_admin(
@@ -54,8 +41,6 @@ async def create_or_update_super_admin(
 
     async with cli_session() as session:
         async with session.begin():
-            await ensure_core_seed(session)
-            super_admin_role = await _load_super_admin_role(session)
             user = await session.scalar(select(User).where(User.email == normalized_email))
 
             password: str | None = None
@@ -65,22 +50,26 @@ async def create_or_update_super_admin(
             created_user = False
             reset_existing_password = False
             activated_existing_user = False
-            created_mapping = False
+            promoted_existing_user = False
 
             if user is None:
                 if password is None:
-                    raise RuntimeError("Password is required when creating a super admin user.")
+                    raise RuntimeError("Password is required when creating a system admin user.")
                 user = User(
                     email=normalized_email,
                     username=None,
                     password_hash=hash_password(password),
                     full_name=full_name,
                     is_active=True,
+                    is_system_admin=True,
                 )
                 session.add(user)
                 await session.flush()
                 created_user = True
             else:
+                if not user.is_system_admin:
+                    user.is_system_admin = True
+                    promoted_existing_user = True
                 if reset_password and password is not None:
                     user.password_hash = hash_password(password)
                     reset_existing_password = True
@@ -88,26 +77,12 @@ async def create_or_update_super_admin(
                     user.is_active = True
                     activated_existing_user = True
 
-            existing_mapping = await session.get(UserRole, (user.id, super_admin_role.id))
-            if existing_mapping is None:
-                session.add(
-                    UserRole(
-                        user_id=user.id,
-                        role_id=super_admin_role.id,
-                        assigned_by=None,
-                        starts_at=None,
-                        expires_at=None,
-                    )
-                )
-                created_mapping = True
-
     masked_email = mask_email(normalized_email)
     if created_user:
-        return f"Created super admin user {masked_email} and assigned role."
-    if created_mapping:
-        message = f"Assigned super_admin role to existing user {masked_email}."
-    else:
-        message = f"User {masked_email} is already a super admin."
+        return f"Created system admin user {masked_email}."
+    message = f"User {masked_email} is already a system admin."
+    if promoted_existing_user:
+        message = f"Promoted existing user {masked_email} to system admin."
     if reset_existing_password:
         message += " Password was reset."
     if activated_existing_user:
@@ -116,8 +91,8 @@ async def create_or_update_super_admin(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Create or grant the first super admin account.")
-    parser.add_argument("--email", help="Super admin email. Password is still entered interactively.")
+    parser = argparse.ArgumentParser(description="Create or promote a system admin account.")
+    parser.add_argument("--email", help="System admin email. Password is still entered interactively.")
     parser.add_argument("--full-name", help="Full name for a newly created user.")
     parser.add_argument(
         "--reset-password",
@@ -127,7 +102,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--activate-existing",
         action="store_true",
-        help="Activate an existing inactive user while assigning the role.",
+        help="Activate an existing inactive user while promoting it.",
     )
     return parser
 
@@ -151,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return asyncio.run(run(args))
     except Exception as exc:
-        logger.error("Create super admin failed: %s", exc)
+        logger.error("Create system admin failed: %s", exc)
         return 1
 
 

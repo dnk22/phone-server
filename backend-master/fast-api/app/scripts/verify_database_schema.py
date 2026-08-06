@@ -11,10 +11,7 @@ CORE_TABLES = {
     "users",
     "user_sessions",
     "password_reset_tokens",
-    "roles",
     "permissions",
-    "user_roles",
-    "user_permissions",
     "products",
     "features",
     "plans",
@@ -26,15 +23,14 @@ CORE_TABLES = {
 
 REQUIRED_CONSTRAINTS = {
     "users": {"uq_users_email", "uq_users_username"},
-    "roles": {"uq_roles_code"},
     "plans": {"ck_plans_duration_unit", "ck_plans_price_amount_non_negative"},
     "user_sessions": {"ck_user_sessions_status", "uq_user_sessions_refresh_token_hash"},
-    "user_permissions": {"ck_user_permissions_effect"},
     "user_subscriptions": {"ck_user_subscriptions_status"},
     "menus": {"ck_menus_permission_mode", "uq_menus_code"},
 }
 
 REQUIRED_INDEXES = {
+    "users": {"ix_users_is_system_admin"},
     "plans": {"uq_plans_one_default_per_product"},
     "user_subscriptions": {"ix_user_subscriptions_user_product_status"},
 }

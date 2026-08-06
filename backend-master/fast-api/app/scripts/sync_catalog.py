@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+import argparse
+import asyncio
+import logging
+
+from app.core.catalog_registry.collector import collect_catalog_definitions
+from app.core.catalog_registry.validator import validate_catalog_definitions
+from app.database.metadata import import_all_models
+from app.modules.catalog.sync_service import preview_catalog_sync, sync_catalog_definitions
+from app.scripts.common import cli_session
+
+import_all_models()
+
+logger = logging.getLogger(__name__)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Sync catalog products and permissions from route definitions.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Collect and validate definitions without opening DB.")
+    mode.add_argument("--dry-run", action="store_true", help="Calculate DB diff and roll back.")
+    return parser
+
+
+def _print_definition_summary(products: int, permissions: int) -> None:
+    print("Catalog definitions:")
+    print(f"- Products: {products}")
+    print(f"- Permissions: {permissions}")
+
+
+def _print_result(
+    *,
+    products_created: int,
+    products_existing: int,
+    permissions_created: int,
+    permissions_updated: int,
+    permissions_unchanged: int,
+    orphaned_permissions: tuple[str, ...],
+) -> None:
+    print("")
+    print("Sync result:")
+    print(f"- Products created: {products_created}")
+    print(f"- Products existing: {products_existing}")
+    print(f"- Permissions created: {permissions_created}")
+    print(f"- Permissions updated: {permissions_updated}")
+    print(f"- Permissions unchanged: {permissions_unchanged}")
+    print(f"- Orphaned permissions: {len(orphaned_permissions)}")
+    if orphaned_permissions:
+        print("- Orphaned permission codes:")
+        for code in orphaned_permissions:
+            print(f"  - {code}")
+
+
+async def run(*, check: bool = False, dry_run: bool = False) -> int:
+    from app.main import app
+
+    definitions = collect_catalog_definitions(app)
+    validate_catalog_definitions(definitions)
+    _print_definition_summary(len(definitions.products), len(definitions.permissions))
+
+    if check:
+        return 0
+
+    async with cli_session() as session:
+        async with session.begin():
+            if dry_run:
+                diff = await preview_catalog_sync(session, definitions)
+                _print_result(
+                    products_created=len(diff.products_to_create),
+                    products_existing=len(definitions.products) - len(diff.products_to_create),
+                    permissions_created=len(diff.permissions_to_create),
+                    permissions_updated=len(diff.permissions_to_update),
+                    permissions_unchanged=len(diff.permissions_unchanged),
+                    orphaned_permissions=diff.orphaned_permissions,
+                )
+                await session.rollback()
+                return 0
+
+            result = await sync_catalog_definitions(session, definitions)
+            _print_result(
+                products_created=result.products_created,
+                products_existing=result.products_existing,
+                permissions_created=result.permissions_created,
+                permissions_updated=result.permissions_updated,
+                permissions_unchanged=result.permissions_unchanged,
+                orphaned_permissions=result.orphaned_permissions,
+            )
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return asyncio.run(run(check=args.check, dry_run=args.dry_run))
+    except Exception as exc:
+        logger.error("Catalog sync failed: %s", exc)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
