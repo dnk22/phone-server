@@ -9,8 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.session import get_db_session
 from app.modules.identity.dependencies import AuthContext
-from app.modules.rbac.constants import CorePermissionCodes
-from app.modules.rbac.dependencies import require_permission
+from app.core.authorization import require_system_admin
 from app.modules.subscription import service
 from app.modules.subscription.schemas import (
     AdminSubscriptionCreateRequest,
@@ -28,7 +27,7 @@ router = APIRouter(prefix="/admin/subscriptions", tags=["Admin Subscriptions"])
 
 @router.get("", response_model=PageResponse[SubscriptionListItem], operation_id="listSubscriptions")
 async def list_subscriptions(
-    auth: Annotated[AuthContext, Depends(require_permission(CorePermissionCodes.SUBSCRIPTION_READ))],
+    auth: Annotated[AuthContext, Depends(require_system_admin())],
     db: Annotated[AsyncSession, Depends(get_db_session)],
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
@@ -46,35 +45,35 @@ async def list_subscriptions(
 
 
 @router.post("", response_model=SubscriptionPublic, status_code=status.HTTP_201_CREATED, operation_id="createSubscription", responses={409: {"model": ErrorResponse}})
-async def create_subscription(payload: AdminSubscriptionCreateRequest, auth: Annotated[AuthContext, Depends(require_permission(CorePermissionCodes.SUBSCRIPTION_CREATE))], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
+async def create_subscription(payload: AdminSubscriptionCreateRequest, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
     return await service.create_subscription_admin(db, payload, created_by=auth.user_id)
 
 
 @router.get("/{subscription_id}", response_model=SubscriptionDetail, operation_id="getSubscription")
-async def get_subscription(subscription_id: UUID, auth: Annotated[AuthContext, Depends(require_permission(CorePermissionCodes.SUBSCRIPTION_READ))], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionDetail:
+async def get_subscription(subscription_id: UUID, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionDetail:
     return await service.get_subscription_detail_admin(db, subscription_id=subscription_id)
 
 
 @router.patch("/{subscription_id}", response_model=SubscriptionPublic, operation_id="updateSubscription")
-async def update_subscription(subscription_id: UUID, payload: SubscriptionUpdateRequest, auth: Annotated[AuthContext, Depends(require_permission(CorePermissionCodes.SUBSCRIPTION_UPDATE))], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
+async def update_subscription(subscription_id: UUID, payload: SubscriptionUpdateRequest, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
     return await service.update_subscription_admin(db, subscription_id=subscription_id, payload=payload)
 
 
 @router.post("/{subscription_id}/change-plan", response_model=SubscriptionPublic, operation_id="changeSubscriptionPlan")
-async def change_subscription_plan(subscription_id: UUID, payload: ChangeSubscriptionPlanRequest, auth: Annotated[AuthContext, Depends(require_permission(CorePermissionCodes.SUBSCRIPTION_UPDATE))], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
+async def change_subscription_plan(subscription_id: UUID, payload: ChangeSubscriptionPlanRequest, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
     return await service.change_subscription_plan_admin(db, subscription_id=subscription_id, payload=payload, created_by=auth.user_id)
 
 
 @router.post("/{subscription_id}/cancel", response_model=SubscriptionPublic, operation_id="cancelSubscription")
-async def cancel_subscription(subscription_id: UUID, auth: Annotated[AuthContext, Depends(require_permission(CorePermissionCodes.SUBSCRIPTION_UPDATE))], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
+async def cancel_subscription(subscription_id: UUID, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
     return await service.cancel_subscription_admin(db, subscription_id=subscription_id)
 
 
 @router.post("/{subscription_id}/suspend", response_model=SubscriptionPublic, operation_id="suspendSubscription")
-async def suspend_subscription(subscription_id: UUID, auth: Annotated[AuthContext, Depends(require_permission(CorePermissionCodes.SUBSCRIPTION_UPDATE))], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
+async def suspend_subscription(subscription_id: UUID, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
     return await service.suspend_subscription_admin(db, subscription_id=subscription_id)
 
 
 @router.post("/{subscription_id}/resume", response_model=SubscriptionPublic, operation_id="resumeSubscription")
-async def resume_subscription(subscription_id: UUID, auth: Annotated[AuthContext, Depends(require_permission(CorePermissionCodes.SUBSCRIPTION_UPDATE))], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
+async def resume_subscription(subscription_id: UUID, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> SubscriptionPublic:
     return await service.resume_subscription_admin(db, subscription_id=subscription_id)
