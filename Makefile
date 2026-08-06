@@ -86,7 +86,9 @@ run-device-stream:
 	cd device-agent/stream-node && npm run dev
 
 migrate-master-backend:
-	cd $(MASTER_BACKEND_DIR) && .venv/bin/alembic upgrade head && .venv/bin/python -m app.scripts.seed_core
+	cd $(MASTER_BACKEND_DIR) && .venv/bin/python -m app.scripts.sync_catalog --check
+	cd $(MASTER_BACKEND_DIR) && .venv/bin/alembic upgrade head
+	cd $(MASTER_BACKEND_DIR) && .venv/bin/python -m app.scripts.sync_catalog
 
 build-dashboard:
 	cd web && npm run build
