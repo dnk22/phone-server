@@ -27,4 +27,5 @@ async def get_current_user_effective_permissions(
     return await service.get_current_user_effective_permissions_response(
         db_session,
         user_id=auth_context.user_id,
+        is_system_admin=auth_context.user.is_system_admin,
     )

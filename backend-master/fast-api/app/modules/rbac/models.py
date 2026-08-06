@@ -3,50 +3,11 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import (
-    Boolean,
-    CheckConstraint,
-    Column,
-    DateTime,
-    ForeignKey,
-    Index,
-    String,
-    Text,
-    UniqueConstraint,
-    text,
-)
+from sqlalchemy import Boolean, Column, ForeignKey, Index, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlmodel import Field, SQLModel
 
-from app.database.mixins import created_at_field, updated_at_field, utc_now, uuid_pk_field
-from app.shared.enums import PermissionEffect
-
-
-class Role(SQLModel, table=True):
-    __tablename__ = "roles"
-    __table_args__ = (
-        UniqueConstraint("code", name="uq_roles_code"),
-        Index("ix_roles_is_active", "is_active"),
-    )
-
-    id: uuid.UUID = uuid_pk_field()
-    code: str = Field(sa_column=Column(String(100), nullable=False))
-    name: str = Field(sa_column=Column(String(150), nullable=False))
-    description: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
-    is_system: bool = Field(
-        default=False,
-        sa_column=Column(Boolean, nullable=False, default=False, server_default=text("false")),
-    )
-    grants_all_permissions: bool = Field(
-        default=False,
-        sa_column=Column(Boolean, nullable=False, default=False, server_default=text("false")),
-    )
-    is_active: bool = Field(
-        default=True,
-        sa_column=Column(Boolean, nullable=False, default=True, server_default=text("true")),
-    )
-    created_at: datetime = created_at_field()
-    updated_at: datetime = updated_at_field()
+from app.database.mixins import created_at_field, updated_at_field, uuid_pk_field
 
 
 class Permission(SQLModel, table=True):
@@ -57,83 +18,15 @@ class Permission(SQLModel, table=True):
     )
 
     id: uuid.UUID = uuid_pk_field()
-    product_id: uuid.UUID | None = Field(
-        default=None,
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("products.id", ondelete="SET NULL"), nullable=True, index=True),
-    )
-    feature_id: uuid.UUID | None = Field(
-        default=None,
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("features.id", ondelete="SET NULL"), nullable=True, index=True),
+    product_id: uuid.UUID = Field(
+        sa_column=Column(UUID(as_uuid=True), ForeignKey("products.id", ondelete="RESTRICT"), nullable=False, index=True),
     )
     code: str = Field(sa_column=Column(String(150), nullable=False))
     name: str = Field(sa_column=Column(String(150), nullable=False))
     description: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
-    resource: str = Field(sa_column=Column(String(100), nullable=False))
-    action: str = Field(sa_column=Column(String(50), nullable=False))
     is_active: bool = Field(
         default=True,
         sa_column=Column(Boolean, nullable=False, default=True, server_default=text("true")),
     )
     created_at: datetime = created_at_field()
     updated_at: datetime = updated_at_field()
-
-
-class UserRole(SQLModel, table=True):
-    __tablename__ = "user_roles"
-    __table_args__ = (
-        CheckConstraint(
-            "expires_at IS NULL OR starts_at IS NULL OR expires_at > starts_at",
-            name="valid_period",
-        ),
-    )
-
-    user_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    )
-    role_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True)
-    )
-    assigned_by: uuid.UUID | None = Field(
-        default=None,
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
-    )
-    starts_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
-    expires_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
-    created_at: datetime = Field(
-        default_factory=utc_now,
-        sa_column=Column(DateTime(timezone=True), nullable=False, default=utc_now),
-    )
-
-
-class UserPermission(SQLModel, table=True):
-    __tablename__ = "user_permissions"
-    __table_args__ = (
-        CheckConstraint("effect IN ('allow', 'deny')", name="effect"),
-        CheckConstraint(
-            "expires_at IS NULL OR starts_at IS NULL OR expires_at > starts_at",
-            name="valid_period",
-        ),
-    )
-
-    user_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    )
-    permission_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True)
-    )
-    effect: str = Field(default=PermissionEffect.ALLOW.value, sa_column=Column(String(10), nullable=False))
-    starts_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
-    expires_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
-    assigned_by: uuid.UUID | None = Field(
-        default=None,
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
-    )
-    reason: str | None = Field(default=None, sa_column=Column(String(255), nullable=True))
-    created_at: datetime = Field(
-        default_factory=utc_now,
-        sa_column=Column(DateTime(timezone=True), nullable=False, default=utc_now),
-    )
-    updated_at: datetime = Field(
-        default_factory=utc_now,
-        sa_column=Column(DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now),
-    )
