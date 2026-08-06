@@ -18,4 +18,8 @@ async def get_current_user_navigation(
     auth_context: Annotated[AuthContext, Depends(get_auth_context)],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> list[NavigationMenuItem]:
-    return await service.get_current_user_navigation(db_session, user_id=auth_context.user_id)
+    return await service.get_current_user_navigation(
+        db_session,
+        user_id=auth_context.user_id,
+        is_system_admin=auth_context.user.is_system_admin,
+    )

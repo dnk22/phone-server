@@ -138,7 +138,7 @@ async def get_menu_detail(session: AsyncSession, *, menu_id: UUID) -> MenuDetail
     children = await repository.list_menu_children(session, menu_id=menu.id)
     permission_rows = await repository.list_menu_permissions(session, menu_id=menu.id)
     permissions = [
-        PermissionSummary(id=permission.id, code=permission.code, name=permission.name, resource=permission.resource, action=permission.action)
+        PermissionSummary(id=permission.id, code=permission.code, name=permission.name)
         for _, permission in permission_rows
     ]
     return MenuDetail(
@@ -213,7 +213,13 @@ async def list_menu_permissions(session: AsyncSession, *, menu_id: UUID) -> list
     await _get_menu_or_raise(session, menu_id)
     rows = await repository.list_menu_permissions(session, menu_id=menu_id)
     return [
-        MenuPermissionDetail(menu_id=row.menu_id, permission_id=row.permission_id, permission_code=permission.code, permission_name=permission.name, resource=permission.resource, action=permission.action, created_at=row.created_at)
+        MenuPermissionDetail(
+            menu_id=row.menu_id,
+            permission_id=row.permission_id,
+            permission_code=permission.code,
+            permission_name=permission.name,
+            created_at=row.created_at,
+        )
         for row, permission in rows
     ]
 
@@ -228,9 +234,7 @@ async def replace_menu_permissions(session: AsyncSession, *, menu_id: UUID, payl
         for permission in permissions:
             if not permission.is_active:
                 raise AppException(code=ErrorCode.INVALID_MENU_PERMISSION_ASSIGNMENT, message="Cannot assign inactive permissions.", status_code=status.HTTP_400_BAD_REQUEST)
-            if menu.product_id is None and permission.product_id is not None:
-                raise AppException(code=ErrorCode.MENU_PERMISSION_PRODUCT_MISMATCH, message="Global menus can only use system permissions.", status_code=status.HTTP_400_BAD_REQUEST)
-            if menu.product_id is not None and permission.product_id not in {None, menu.product_id}:
+            if menu.product_id is not None and permission.product_id != menu.product_id:
                 raise AppException(code=ErrorCode.MENU_PERMISSION_PRODUCT_MISMATCH, message="Menu permission belongs to another product.", status_code=status.HTTP_400_BAD_REQUEST)
         await repository.replace_menu_permissions(session, menu_id=menu.id, permission_ids=permission_ids)
     return await list_menu_permissions(session, menu_id=menu_id)
@@ -282,11 +286,18 @@ def build_navigation_tree(
     return result
 
 
-async def get_current_user_navigation(session: AsyncSession, *, user_id: UUID, now: datetime | None = None) -> list[NavigationMenuItem]:
+async def get_current_user_navigation(session: AsyncSession, *, user_id: UUID, is_system_admin: bool = False, now: datetime | None = None) -> list[NavigationMenuItem]:
     effective_at = now or utc_now()
+    menus = await repository.get_candidate_navigation_menus(session)
+    if is_system_admin:
+        return build_navigation_tree(
+            menus=menus,
+            permissions_by_menu={},
+            user_permissions=frozenset(),
+            effective_product_ids={menu.product_id for menu in menus if menu.product_id is not None},
+        )
     permissions = await get_effective_permissions(session, user_id=user_id, now=effective_at)
     effective_product_ids = await get_effective_product_ids_for_user(session, user_id=user_id, now=effective_at)
-    menus = await repository.get_candidate_navigation_menus(session)
     permissions_by_menu = await repository.load_menu_permission_codes(session, menu_ids={menu.id for menu in menus})
     return build_navigation_tree(
         menus=menus,
