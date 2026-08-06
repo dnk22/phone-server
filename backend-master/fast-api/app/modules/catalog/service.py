@@ -26,7 +26,6 @@ from app.modules.catalog.schemas import (
     PlanPermissionDetail,
     PlanPublic,
     PlanUpdate,
-    ProductCreate,
     ProductDetail,
     ProductListItem,
     ProductPublic,
@@ -74,15 +73,6 @@ async def list_products(session: AsyncSession, *, page: int, page_size: int, sea
     total = await repository.count_products(session, search=normalized_search, is_active=is_active, is_registration_enabled=is_registration_enabled)
     products = await repository.list_products(session, page=page, page_size=page_size, search=normalized_search, is_active=is_active, is_registration_enabled=is_registration_enabled, sort_by=sort_by, sort_order=sort_order)
     return PageResponse(items=[ProductListItem.model_validate(item) for item in products], meta=_page_meta(page=page, page_size=page_size, total=total))
-
-
-async def create_product(session: AsyncSession, payload: ProductCreate) -> ProductPublic:
-    code = _normalize_code(payload.code)
-    async with commit_or_rollback(session):
-        if await repository.get_product_by_code(session, code):
-            raise ConflictException(message="Product code already exists.", code=ErrorCode.PRODUCT_CODE_ALREADY_EXISTS, field="code")
-        product = await repository.create_product(session, Product(code=code, name=payload.name, description=payload.description, is_active=payload.is_active, is_registration_enabled=payload.is_registration_enabled, sort_order=payload.sort_order))
-    return ProductPublic.model_validate(product)
 
 
 async def get_product_detail(session: AsyncSession, *, product_id: UUID) -> ProductDetail:
@@ -211,7 +201,16 @@ async def list_plan_permissions(session: AsyncSession, *, plan_id: UUID) -> list
     if plan is None:
         raise _plan_not_found()
     rows = await repository.list_plan_permissions(session, plan_id=plan.id)
-    return [PlanPermissionDetail(plan_id=row.plan_id, permission_id=row.permission_id, permission_code=permission.code, permission_name=permission.name, resource=permission.resource, action=permission.action, created_at=row.created_at) for row, permission in rows]
+    return [
+        PlanPermissionDetail(
+            plan_id=row.plan_id,
+            permission_id=row.permission_id,
+            permission_code=permission.code,
+            permission_name=permission.name,
+            created_at=row.created_at,
+        )
+        for row, permission in rows
+    ]
 
 
 async def replace_plan_permissions(session: AsyncSession, *, plan_id: UUID, payload: PlanPermissionAssignmentRequest) -> list[PlanPermissionDetail]:
@@ -226,10 +225,6 @@ async def replace_plan_permissions(session: AsyncSession, *, plan_id: UUID, payl
         for permission in permissions:
             if not permission.is_active or permission.product_id != plan.product_id:
                 raise AppException(code=ErrorCode.INVALID_PLAN_PERMISSION, message="Plan permissions must be active and belong to the same product.", status_code=status.HTTP_400_BAD_REQUEST)
-            if permission.feature_id:
-                feature = await repository.get_feature_by_id(session, permission.feature_id)
-                if feature is None or feature.product_id != plan.product_id or not feature.is_active:
-                    raise AppException(code=ErrorCode.INVALID_PLAN_PERMISSION, message="Feature-scoped permissions require an active feature in the same product.", status_code=status.HTTP_400_BAD_REQUEST)
         await repository.replace_plan_permissions(session, plan_id=plan.id, permission_ids=permission_ids)
     return await list_plan_permissions(session, plan_id=plan_id)
 
