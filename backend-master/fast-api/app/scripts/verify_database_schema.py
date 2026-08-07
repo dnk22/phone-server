@@ -18,7 +18,6 @@ CORE_TABLES = {
     "plan_permissions",
     "user_subscriptions",
     "menus",
-    "menu_permissions",
 }
 
 REQUIRED_CONSTRAINTS = {
@@ -26,12 +25,16 @@ REQUIRED_CONSTRAINTS = {
     "plans": {"ck_plans_duration_unit", "ck_plans_price_amount_non_negative"},
     "user_sessions": {"ck_user_sessions_status", "uq_user_sessions_refresh_token_hash"},
     "user_subscriptions": {"ck_user_subscriptions_status"},
-    "menus": {"ck_menus_permission_mode", "uq_menus_code"},
+    "features": {"uq_features_code"},
+    "menus": {"uq_menus_code"},
 }
 
 REQUIRED_INDEXES = {
     "users": {"ix_users_is_system_admin"},
     "plans": {"uq_plans_one_default_per_product"},
+    "features": {"ix_features_product_code"},
+    "permissions": {"ix_permissions_feature_code"},
+    "menus": {"ix_menus_product_code", "ix_menus_feature_code"},
     "user_subscriptions": {"ix_user_subscriptions_user_product_status"},
 }
 
