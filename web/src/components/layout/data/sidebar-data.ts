@@ -22,6 +22,7 @@ import {
   Command,
   GalleryVerticalEnd,
   Boxes,
+  Layers3,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -87,6 +88,11 @@ export const sidebarData: SidebarData = {
           title: 'Permissions',
           url: '/admin/permissions',
           icon: ShieldCheck,
+        },
+        {
+          title: 'Plans',
+          url: '/admin/plans',
+          icon: Layers3,
         },
       ],
     },

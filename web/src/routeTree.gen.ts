@@ -35,13 +35,17 @@ import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_auth
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
 import { Route as AuthenticatedAdminUsersIndexRouteImport } from './routes/_authenticated/admin/users/index'
 import { Route as AuthenticatedAdminProductsIndexRouteImport } from './routes/_authenticated/admin/products/index'
+import { Route as AuthenticatedAdminPlansIndexRouteImport } from './routes/_authenticated/admin/plans/index'
 import { Route as AuthenticatedAdminPermissionsIndexRouteImport } from './routes/_authenticated/admin/permissions/index'
 import { Route as AuthenticatedAdminUsersNewRouteImport } from './routes/_authenticated/admin/users/new'
 import { Route as AuthenticatedAdminUsersUserIdRouteImport } from './routes/_authenticated/admin/users/$userId'
 import { Route as AuthenticatedAdminProductsProductIdRouteImport } from './routes/_authenticated/admin/products/$productId'
+import { Route as AuthenticatedAdminPlansNewRouteImport } from './routes/_authenticated/admin/plans/new'
+import { Route as AuthenticatedAdminPlansPlanIdRouteImport } from './routes/_authenticated/admin/plans/$planId'
 import { Route as AuthenticatedAdminPermissionsPermissionIdRouteImport } from './routes/_authenticated/admin/permissions/$permissionId'
 import { Route as AuthenticatedAdminUsersUserIdEditRouteImport } from './routes/_authenticated/admin/users/$userId/edit'
 import { Route as AuthenticatedAdminProductsProductIdEditRouteImport } from './routes/_authenticated/admin/products/$productId/edit'
+import { Route as AuthenticatedAdminPlansPlanIdEditRouteImport } from './routes/_authenticated/admin/plans/$planId/edit'
 import { Route as AuthenticatedAdminPermissionsPermissionIdEditRouteImport } from './routes/_authenticated/admin/permissions/$permissionId/edit'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -183,6 +187,12 @@ const AuthenticatedAdminProductsIndexRoute =
     path: '/admin/products/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminPlansIndexRoute =
+  AuthenticatedAdminPlansIndexRouteImport.update({
+    id: '/admin/plans/',
+    path: '/admin/plans/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminPermissionsIndexRoute =
   AuthenticatedAdminPermissionsIndexRouteImport.update({
     id: '/admin/permissions/',
@@ -207,6 +217,18 @@ const AuthenticatedAdminProductsProductIdRoute =
     path: '/admin/products/$productId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminPlansNewRoute =
+  AuthenticatedAdminPlansNewRouteImport.update({
+    id: '/admin/plans/new',
+    path: '/admin/plans/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminPlansPlanIdRoute =
+  AuthenticatedAdminPlansPlanIdRouteImport.update({
+    id: '/admin/plans/$planId',
+    path: '/admin/plans/$planId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminPermissionsPermissionIdRoute =
   AuthenticatedAdminPermissionsPermissionIdRouteImport.update({
     id: '/admin/permissions/$permissionId',
@@ -224,6 +246,12 @@ const AuthenticatedAdminProductsProductIdEditRoute =
     id: '/edit',
     path: '/edit',
     getParentRoute: () => AuthenticatedAdminProductsProductIdRoute,
+  } as any)
+const AuthenticatedAdminPlansPlanIdEditRoute =
+  AuthenticatedAdminPlansPlanIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedAdminPlansPlanIdRoute,
   } as any)
 const AuthenticatedAdminPermissionsPermissionIdEditRoute =
   AuthenticatedAdminPermissionsPermissionIdEditRouteImport.update({
@@ -257,13 +285,17 @@ export interface FileRoutesByFullPath {
   '/tasks/': typeof AuthenticatedTasksIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
   '/admin/permissions/$permissionId': typeof AuthenticatedAdminPermissionsPermissionIdRouteWithChildren
+  '/admin/plans/$planId': typeof AuthenticatedAdminPlansPlanIdRouteWithChildren
+  '/admin/plans/new': typeof AuthenticatedAdminPlansNewRoute
   '/admin/products/$productId': typeof AuthenticatedAdminProductsProductIdRouteWithChildren
   '/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRouteWithChildren
   '/admin/users/new': typeof AuthenticatedAdminUsersNewRoute
   '/admin/permissions/': typeof AuthenticatedAdminPermissionsIndexRoute
+  '/admin/plans/': typeof AuthenticatedAdminPlansIndexRoute
   '/admin/products/': typeof AuthenticatedAdminProductsIndexRoute
   '/admin/users/': typeof AuthenticatedAdminUsersIndexRoute
   '/admin/permissions/$permissionId/edit': typeof AuthenticatedAdminPermissionsPermissionIdEditRoute
+  '/admin/plans/$planId/edit': typeof AuthenticatedAdminPlansPlanIdEditRoute
   '/admin/products/$productId/edit': typeof AuthenticatedAdminProductsProductIdEditRoute
   '/admin/users/$userId/edit': typeof AuthenticatedAdminUsersUserIdEditRoute
 }
@@ -291,13 +323,17 @@ export interface FileRoutesByTo {
   '/tasks': typeof AuthenticatedTasksIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/admin/permissions/$permissionId': typeof AuthenticatedAdminPermissionsPermissionIdRouteWithChildren
+  '/admin/plans/$planId': typeof AuthenticatedAdminPlansPlanIdRouteWithChildren
+  '/admin/plans/new': typeof AuthenticatedAdminPlansNewRoute
   '/admin/products/$productId': typeof AuthenticatedAdminProductsProductIdRouteWithChildren
   '/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRouteWithChildren
   '/admin/users/new': typeof AuthenticatedAdminUsersNewRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsIndexRoute
+  '/admin/plans': typeof AuthenticatedAdminPlansIndexRoute
   '/admin/products': typeof AuthenticatedAdminProductsIndexRoute
   '/admin/users': typeof AuthenticatedAdminUsersIndexRoute
   '/admin/permissions/$permissionId/edit': typeof AuthenticatedAdminPermissionsPermissionIdEditRoute
+  '/admin/plans/$planId/edit': typeof AuthenticatedAdminPlansPlanIdEditRoute
   '/admin/products/$productId/edit': typeof AuthenticatedAdminProductsProductIdEditRoute
   '/admin/users/$userId/edit': typeof AuthenticatedAdminUsersUserIdEditRoute
 }
@@ -328,13 +364,17 @@ export interface FileRoutesById {
   '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/admin/permissions/$permissionId': typeof AuthenticatedAdminPermissionsPermissionIdRouteWithChildren
+  '/_authenticated/admin/plans/$planId': typeof AuthenticatedAdminPlansPlanIdRouteWithChildren
+  '/_authenticated/admin/plans/new': typeof AuthenticatedAdminPlansNewRoute
   '/_authenticated/admin/products/$productId': typeof AuthenticatedAdminProductsProductIdRouteWithChildren
   '/_authenticated/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRouteWithChildren
   '/_authenticated/admin/users/new': typeof AuthenticatedAdminUsersNewRoute
   '/_authenticated/admin/permissions/': typeof AuthenticatedAdminPermissionsIndexRoute
+  '/_authenticated/admin/plans/': typeof AuthenticatedAdminPlansIndexRoute
   '/_authenticated/admin/products/': typeof AuthenticatedAdminProductsIndexRoute
   '/_authenticated/admin/users/': typeof AuthenticatedAdminUsersIndexRoute
   '/_authenticated/admin/permissions/$permissionId/edit': typeof AuthenticatedAdminPermissionsPermissionIdEditRoute
+  '/_authenticated/admin/plans/$planId/edit': typeof AuthenticatedAdminPlansPlanIdEditRoute
   '/_authenticated/admin/products/$productId/edit': typeof AuthenticatedAdminProductsProductIdEditRoute
   '/_authenticated/admin/users/$userId/edit': typeof AuthenticatedAdminUsersUserIdEditRoute
 }
@@ -365,13 +405,17 @@ export interface FileRouteTypes {
     | '/tasks/'
     | '/users/'
     | '/admin/permissions/$permissionId'
+    | '/admin/plans/$planId'
+    | '/admin/plans/new'
     | '/admin/products/$productId'
     | '/admin/users/$userId'
     | '/admin/users/new'
     | '/admin/permissions/'
+    | '/admin/plans/'
     | '/admin/products/'
     | '/admin/users/'
     | '/admin/permissions/$permissionId/edit'
+    | '/admin/plans/$planId/edit'
     | '/admin/products/$productId/edit'
     | '/admin/users/$userId/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -399,13 +443,17 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/users'
     | '/admin/permissions/$permissionId'
+    | '/admin/plans/$planId'
+    | '/admin/plans/new'
     | '/admin/products/$productId'
     | '/admin/users/$userId'
     | '/admin/users/new'
     | '/admin/permissions'
+    | '/admin/plans'
     | '/admin/products'
     | '/admin/users'
     | '/admin/permissions/$permissionId/edit'
+    | '/admin/plans/$planId/edit'
     | '/admin/products/$productId/edit'
     | '/admin/users/$userId/edit'
   id:
@@ -435,13 +483,17 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks/'
     | '/_authenticated/users/'
     | '/_authenticated/admin/permissions/$permissionId'
+    | '/_authenticated/admin/plans/$planId'
+    | '/_authenticated/admin/plans/new'
     | '/_authenticated/admin/products/$productId'
     | '/_authenticated/admin/users/$userId'
     | '/_authenticated/admin/users/new'
     | '/_authenticated/admin/permissions/'
+    | '/_authenticated/admin/plans/'
     | '/_authenticated/admin/products/'
     | '/_authenticated/admin/users/'
     | '/_authenticated/admin/permissions/$permissionId/edit'
+    | '/_authenticated/admin/plans/$planId/edit'
     | '/_authenticated/admin/products/$productId/edit'
     | '/_authenticated/admin/users/$userId/edit'
   fileRoutesById: FileRoutesById
@@ -644,6 +696,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminProductsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/plans/': {
+      id: '/_authenticated/admin/plans/'
+      path: '/admin/plans'
+      fullPath: '/admin/plans/'
+      preLoaderRoute: typeof AuthenticatedAdminPlansIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/permissions/': {
       id: '/_authenticated/admin/permissions/'
       path: '/admin/permissions'
@@ -672,6 +731,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminProductsProductIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/plans/new': {
+      id: '/_authenticated/admin/plans/new'
+      path: '/admin/plans/new'
+      fullPath: '/admin/plans/new'
+      preLoaderRoute: typeof AuthenticatedAdminPlansNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/plans/$planId': {
+      id: '/_authenticated/admin/plans/$planId'
+      path: '/admin/plans/$planId'
+      fullPath: '/admin/plans/$planId'
+      preLoaderRoute: typeof AuthenticatedAdminPlansPlanIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/permissions/$permissionId': {
       id: '/_authenticated/admin/permissions/$permissionId'
       path: '/admin/permissions/$permissionId'
@@ -692,6 +765,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/products/$productId/edit'
       preLoaderRoute: typeof AuthenticatedAdminProductsProductIdEditRouteImport
       parentRoute: typeof AuthenticatedAdminProductsProductIdRoute
+    }
+    '/_authenticated/admin/plans/$planId/edit': {
+      id: '/_authenticated/admin/plans/$planId/edit'
+      path: '/edit'
+      fullPath: '/admin/plans/$planId/edit'
+      preLoaderRoute: typeof AuthenticatedAdminPlansPlanIdEditRouteImport
+      parentRoute: typeof AuthenticatedAdminPlansPlanIdRoute
     }
     '/_authenticated/admin/permissions/$permissionId/edit': {
       id: '/_authenticated/admin/permissions/$permissionId/edit'
@@ -741,6 +821,21 @@ const AuthenticatedAdminPermissionsPermissionIdRouteWithChildren =
     AuthenticatedAdminPermissionsPermissionIdRouteChildren,
   )
 
+interface AuthenticatedAdminPlansPlanIdRouteChildren {
+  AuthenticatedAdminPlansPlanIdEditRoute: typeof AuthenticatedAdminPlansPlanIdEditRoute
+}
+
+const AuthenticatedAdminPlansPlanIdRouteChildren: AuthenticatedAdminPlansPlanIdRouteChildren =
+  {
+    AuthenticatedAdminPlansPlanIdEditRoute:
+      AuthenticatedAdminPlansPlanIdEditRoute,
+  }
+
+const AuthenticatedAdminPlansPlanIdRouteWithChildren =
+  AuthenticatedAdminPlansPlanIdRoute._addFileChildren(
+    AuthenticatedAdminPlansPlanIdRouteChildren,
+  )
+
 interface AuthenticatedAdminProductsProductIdRouteChildren {
   AuthenticatedAdminProductsProductIdEditRoute: typeof AuthenticatedAdminProductsProductIdEditRoute
 }
@@ -781,10 +876,13 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedAdminPermissionsPermissionIdRoute: typeof AuthenticatedAdminPermissionsPermissionIdRouteWithChildren
+  AuthenticatedAdminPlansPlanIdRoute: typeof AuthenticatedAdminPlansPlanIdRouteWithChildren
+  AuthenticatedAdminPlansNewRoute: typeof AuthenticatedAdminPlansNewRoute
   AuthenticatedAdminProductsProductIdRoute: typeof AuthenticatedAdminProductsProductIdRouteWithChildren
   AuthenticatedAdminUsersUserIdRoute: typeof AuthenticatedAdminUsersUserIdRouteWithChildren
   AuthenticatedAdminUsersNewRoute: typeof AuthenticatedAdminUsersNewRoute
   AuthenticatedAdminPermissionsIndexRoute: typeof AuthenticatedAdminPermissionsIndexRoute
+  AuthenticatedAdminPlansIndexRoute: typeof AuthenticatedAdminPlansIndexRoute
   AuthenticatedAdminProductsIndexRoute: typeof AuthenticatedAdminProductsIndexRoute
   AuthenticatedAdminUsersIndexRoute: typeof AuthenticatedAdminUsersIndexRoute
 }
@@ -800,6 +898,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedAdminPermissionsPermissionIdRoute:
     AuthenticatedAdminPermissionsPermissionIdRouteWithChildren,
+  AuthenticatedAdminPlansPlanIdRoute:
+    AuthenticatedAdminPlansPlanIdRouteWithChildren,
+  AuthenticatedAdminPlansNewRoute: AuthenticatedAdminPlansNewRoute,
   AuthenticatedAdminProductsProductIdRoute:
     AuthenticatedAdminProductsProductIdRouteWithChildren,
   AuthenticatedAdminUsersUserIdRoute:
@@ -807,6 +908,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminUsersNewRoute: AuthenticatedAdminUsersNewRoute,
   AuthenticatedAdminPermissionsIndexRoute:
     AuthenticatedAdminPermissionsIndexRoute,
+  AuthenticatedAdminPlansIndexRoute: AuthenticatedAdminPlansIndexRoute,
   AuthenticatedAdminProductsIndexRoute: AuthenticatedAdminProductsIndexRoute,
   AuthenticatedAdminUsersIndexRoute: AuthenticatedAdminUsersIndexRoute,
 }
