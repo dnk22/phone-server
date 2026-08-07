@@ -1,12 +1,44 @@
 {
   "components": {
     "schemas": {
-      "AdminSubscriptionCreateRequest": {
+      "AdminUserSubscriptionItem": {
         "additionalProperties": false,
         "properties": {
           "auto_renew": {
-            "default": false,
             "title": "Auto Renew",
+            "type": "boolean"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "effective_now": {
+            "title": "Effective Now",
             "type": "boolean"
           },
           "expires_at": {
@@ -21,9 +53,22 @@
             ],
             "title": "Expires At"
           },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_paid": {
+            "title": "Is Paid",
+            "type": "boolean"
+          },
           "plan_id": {
             "format": "uuid",
             "title": "Plan Id",
+            "type": "string"
+          },
+          "plan_name": {
+            "title": "Plan Name",
             "type": "string"
           },
           "product_id": {
@@ -31,21 +76,22 @@
             "title": "Product Id",
             "type": "string"
           },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
           "starts_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts At"
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
           },
           "status": {
-            "$ref": "#/components/schemas/SubscriptionStatus",
-            "default": "active"
+            "$ref": "#/components/schemas/SubscriptionStatus"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
           },
           "user_id": {
             "format": "uuid",
@@ -54,61 +100,44 @@
           }
         },
         "required": [
+          "id",
           "user_id",
           "product_id",
-          "plan_id"
+          "plan_id",
+          "status",
+          "starts_at",
+          "expires_at",
+          "auto_renew",
+          "cancelled_at",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "product_name",
+          "plan_name",
+          "is_paid",
+          "effective_now"
         ],
-        "title": "AdminSubscriptionCreateRequest",
+        "title": "AdminUserSubscriptionItem",
         "type": "object"
       },
-      "ChangeSubscriptionPlanRequest": {
+      "AdminUserSubscriptionsDetail": {
         "additionalProperties": false,
         "properties": {
-          "auto_renew": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Auto Renew"
+          "subscriptions": {
+            "items": {
+              "$ref": "#/components/schemas/AdminUserSubscriptionItem"
+            },
+            "title": "Subscriptions",
+            "type": "array"
           },
-          "expires_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expires At"
-          },
-          "plan_id": {
-            "format": "uuid",
-            "title": "Plan Id",
-            "type": "string"
-          },
-          "starts_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts At"
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
           }
         },
         "required": [
-          "plan_id"
+          "user"
         ],
-        "title": "ChangeSubscriptionPlanRequest",
+        "title": "AdminUserSubscriptionsDetail",
         "type": "object"
       },
       "DurationUnit": {
@@ -1510,12 +1539,12 @@
         "title": "PageResponse[ProductListItem]",
         "type": "object"
       },
-      "PageResponse_SubscriptionListItem_": {
+      "PageResponse_SubscriptionUserListItem_": {
         "additionalProperties": false,
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/SubscriptionListItem"
+              "$ref": "#/components/schemas/SubscriptionUserListItem"
             },
             "title": "Items",
             "type": "array"
@@ -1528,7 +1557,7 @@
           "items",
           "meta"
         ],
-        "title": "PageResponse[SubscriptionListItem]",
+        "title": "PageResponse[SubscriptionUserListItem]",
         "type": "object"
       },
       "PageResponse_UserListItem_": {
@@ -3211,183 +3240,6 @@
         "title": "SessionStatus",
         "type": "string"
       },
-      "SubscriptionDetail": {
-        "additionalProperties": false,
-        "properties": {
-          "auto_renew": {
-            "title": "Auto Renew",
-            "type": "boolean"
-          },
-          "cancelled_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cancelled At"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "created_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By"
-          },
-          "effective_now": {
-            "title": "Effective Now",
-            "type": "boolean"
-          },
-          "expires_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expires At"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "plan": {
-            "$ref": "#/components/schemas/PlanSummary"
-          },
-          "plan_id": {
-            "format": "uuid",
-            "title": "Plan Id",
-            "type": "string"
-          },
-          "product": {
-            "$ref": "#/components/schemas/ProductSummary"
-          },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
-            "type": "string"
-          },
-          "starts_at": {
-            "format": "date-time",
-            "title": "Starts At",
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/SubscriptionStatus"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          },
-          "user": {
-            "$ref": "#/components/schemas/UserSummary"
-          },
-          "user_id": {
-            "format": "uuid",
-            "title": "User Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "user_id",
-          "product_id",
-          "plan_id",
-          "status",
-          "starts_at",
-          "expires_at",
-          "auto_renew",
-          "cancelled_at",
-          "created_by",
-          "created_at",
-          "updated_at",
-          "user",
-          "product",
-          "plan",
-          "effective_now"
-        ],
-        "title": "SubscriptionDetail",
-        "type": "object"
-      },
-      "SubscriptionListItem": {
-        "additionalProperties": false,
-        "properties": {
-          "auto_renew": {
-            "title": "Auto Renew",
-            "type": "boolean"
-          },
-          "expires_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expires At"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "plan_id": {
-            "format": "uuid",
-            "title": "Plan Id",
-            "type": "string"
-          },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
-            "type": "string"
-          },
-          "starts_at": {
-            "format": "date-time",
-            "title": "Starts At",
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/SubscriptionStatus"
-          },
-          "user_id": {
-            "format": "uuid",
-            "title": "User Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "user_id",
-          "product_id",
-          "plan_id",
-          "status",
-          "starts_at",
-          "expires_at",
-          "auto_renew"
-        ],
-        "title": "SubscriptionListItem",
-        "type": "object"
-      },
       "SubscriptionPublic": {
         "additionalProperties": false,
         "properties": {
@@ -3498,56 +3350,66 @@
         "title": "SubscriptionStatus",
         "type": "string"
       },
-      "SubscriptionUpdateRequest": {
+      "SubscriptionUserListItem": {
         "additionalProperties": false,
         "properties": {
-          "auto_renew": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Auto Renew"
+          "active_subscription_count": {
+            "minimum": 0.0,
+            "title": "Active Subscription Count",
+            "type": "integer"
           },
-          "expires_at": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
             "anyOf": [
               {
-                "format": "date-time",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Expires At"
+            "title": "Full Name"
           },
-          "starts_at": {
+          "paid_subscription_count": {
+            "minimum": 0.0,
+            "title": "Paid Subscription Count",
+            "type": "integer"
+          },
+          "product_count": {
+            "minimum": 0.0,
+            "title": "Product Count",
+            "type": "integer"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "username": {
             "anyOf": [
               {
-                "format": "date-time",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Starts At"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SubscriptionStatus"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "title": "Username"
           }
         },
-        "title": "SubscriptionUpdateRequest",
+        "required": [
+          "user_id",
+          "email",
+          "username",
+          "full_name",
+          "product_count",
+          "active_subscription_count",
+          "paid_subscription_count"
+        ],
+        "title": "SubscriptionUserListItem",
         "type": "object"
       },
       "UserAdminCreateRequest": {
@@ -3918,11 +3780,23 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
           }
         },
         "required": [
           "id",
           "email",
+          "username",
           "full_name"
         ],
         "title": "UserSummary",
@@ -7002,7 +6876,7 @@
     },
     "/api/v1/admin/subscriptions": {
       "get": {
-        "operationId": "listSubscriptions",
+        "operationId": "listSubscriptionUsers",
         "parameters": [
           {
             "in": "query",
@@ -7029,119 +6903,18 @@
           },
           {
             "in": "query",
-            "name": "user_id",
+            "name": "search",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "format": "uuid",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "User Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "product_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Product Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "plan_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Plan Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/SubscriptionStatus"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          },
-          {
-            "in": "query",
-            "name": "active_now",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Active Now"
-            }
-          },
-          {
-            "in": "query",
-            "name": "expires_before",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date-time",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Expires Before"
-            }
-          },
-          {
-            "in": "query",
-            "name": "expires_after",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date-time",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Expires After"
+              "title": "Search"
             }
           },
           {
@@ -7149,11 +6922,10 @@
             "name": "sort_by",
             "required": false,
             "schema": {
-              "default": "created_at",
+              "default": "full_name",
               "enum": [
-                "created_at",
-                "starts_at",
-                "expires_at"
+                "full_name",
+                "email"
               ],
               "title": "Sort By",
               "type": "string"
@@ -7164,7 +6936,7 @@
             "name": "sort_order",
             "required": false,
             "schema": {
-              "default": "desc",
+              "default": "asc",
               "enum": [
                 "asc",
                 "desc"
@@ -7179,7 +6951,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageResponse_SubscriptionListItem_"
+                  "$ref": "#/components/schemas/PageResponse_SubscriptionUserListItem_"
                 }
               }
             },
@@ -7255,113 +7027,19 @@
         "tags": [
           "Admin Subscriptions"
         ]
-      },
-      "post": {
-        "operationId": "createSubscription",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminSubscriptionCreateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubscriptionPublic"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "AccessTokenCookie": []
-          }
-        ],
-        "summary": "Create Subscription",
-        "tags": [
-          "Admin Subscriptions"
-        ]
       }
     },
-    "/api/v1/admin/subscriptions/{subscription_id}": {
+    "/api/v1/admin/subscriptions/users/{user_id}": {
       "get": {
-        "operationId": "getSubscription",
+        "operationId": "getUserSubscriptionsAdmin",
         "parameters": [
           {
             "in": "path",
-            "name": "subscription_id",
+            "name": "user_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Subscription Id",
+              "title": "User Id",
               "type": "string"
             }
           }
@@ -7371,7 +7049,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SubscriptionDetail"
+                  "$ref": "#/components/schemas/AdminUserSubscriptionsDetail"
                 }
               }
             },
@@ -7443,113 +7121,7 @@
             "AccessTokenCookie": []
           }
         ],
-        "summary": "Get Subscription",
-        "tags": [
-          "Admin Subscriptions"
-        ]
-      },
-      "patch": {
-        "operationId": "updateSubscription",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "subscription_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Subscription Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubscriptionUpdateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubscriptionPublic"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "AccessTokenCookie": []
-          }
-        ],
-        "summary": "Update Subscription",
+        "summary": "Get User Subscriptions",
         "tags": [
           "Admin Subscriptions"
         ]
@@ -7648,114 +7220,6 @@
           }
         ],
         "summary": "Cancel Subscription",
-        "tags": [
-          "Admin Subscriptions"
-        ]
-      }
-    },
-    "/api/v1/admin/subscriptions/{subscription_id}/change-plan": {
-      "post": {
-        "operationId": "changeSubscriptionPlan",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "subscription_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Subscription Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeSubscriptionPlanRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubscriptionPublic"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "AccessTokenCookie": []
-          }
-        ],
-        "summary": "Change Subscription Plan",
         "tags": [
           "Admin Subscriptions"
         ]

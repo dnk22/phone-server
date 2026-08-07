@@ -3,80 +3,11 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, field_validator
 
 from app.modules.catalog.schemas import ProductSummary
 from app.shared.enums import SubscriptionStatus
 from app.shared.schemas import APIModel, ORMModel, require_timezone
-
-
-class SubscriptionBase(APIModel):
-    status: SubscriptionStatus
-    starts_at: datetime
-    expires_at: datetime | None = None
-    auto_renew: bool = False
-
-    @field_validator("starts_at", "expires_at")
-    @classmethod
-    def validate_datetimes(cls, value: datetime | None) -> datetime | None:
-        return require_timezone(value)
-
-    @model_validator(mode="after")
-    def validate_period(self) -> SubscriptionBase:
-        if self.expires_at and self.expires_at <= self.starts_at:
-            raise ValueError("expires_at must be greater than starts_at")
-        return self
-
-
-class AdminSubscriptionCreateRequest(APIModel):
-    user_id: UUID
-    product_id: UUID
-    plan_id: UUID
-    starts_at: datetime | None = None
-    expires_at: datetime | None = None
-    auto_renew: bool = False
-    status: SubscriptionStatus = SubscriptionStatus.ACTIVE
-
-    @field_validator("starts_at", "expires_at")
-    @classmethod
-    def validate_datetimes(cls, value: datetime | None) -> datetime | None:
-        return require_timezone(value)
-
-    @model_validator(mode="after")
-    def validate_period(self) -> AdminSubscriptionCreateRequest:
-        if self.starts_at and self.expires_at and self.expires_at <= self.starts_at:
-            raise ValueError("expires_at must be greater than starts_at")
-        return self
-
-
-class SubscriptionUpdateRequest(APIModel):
-    status: SubscriptionStatus | None = None
-    starts_at: datetime | None = None
-    expires_at: datetime | None = None
-    auto_renew: bool | None = None
-
-    @field_validator("starts_at", "expires_at")
-    @classmethod
-    def validate_datetimes(cls, value: datetime | None) -> datetime | None:
-        return require_timezone(value)
-
-
-class ChangeSubscriptionPlanRequest(APIModel):
-    plan_id: UUID
-    starts_at: datetime | None = None
-    expires_at: datetime | None = None
-    auto_renew: bool | None = None
-
-    @field_validator("starts_at", "expires_at")
-    @classmethod
-    def validate_datetimes(cls, value: datetime | None) -> datetime | None:
-        return require_timezone(value)
-
-    @model_validator(mode="after")
-    def validate_period(self) -> ChangeSubscriptionPlanRequest:
-        if self.starts_at and self.expires_at and self.expires_at <= self.starts_at:
-            raise ValueError("expires_at must be greater than starts_at")
-        return self
 
 
 class SubscriptionPublic(ORMModel):
@@ -116,25 +47,20 @@ class MySubscriptionPublic(ORMModel):
         return require_timezone(value)
 
 
-class SubscriptionListItem(ORMModel):
-    id: UUID
+class SubscriptionUserListItem(APIModel):
     user_id: UUID
-    product_id: UUID
-    plan_id: UUID
-    status: SubscriptionStatus
-    starts_at: datetime
-    expires_at: datetime | None
-    auto_renew: bool
-
-    @field_validator("starts_at", "expires_at")
-    @classmethod
-    def validate_datetimes(cls, value: datetime | None) -> datetime | None:
-        return require_timezone(value)
+    email: str
+    username: str | None
+    full_name: str | None
+    product_count: int = Field(ge=0)
+    active_subscription_count: int = Field(ge=0)
+    paid_subscription_count: int = Field(ge=0)
 
 
 class UserSummary(APIModel):
     id: UUID
     email: str
+    username: str | None
     full_name: str | None
 
 
@@ -146,11 +72,16 @@ class PlanSummary(APIModel):
     is_paid: bool
 
 
-class SubscriptionDetail(SubscriptionPublic):
-    user: UserSummary
-    product: ProductSummary
-    plan: PlanSummary
+class AdminUserSubscriptionItem(SubscriptionPublic):
+    product_name: str
+    plan_name: str
+    is_paid: bool
     effective_now: bool
+
+
+class AdminUserSubscriptionsDetail(APIModel):
+    user: UserSummary
+    subscriptions: list[AdminUserSubscriptionItem] = Field(default_factory=list)
 
 
 class MySubscriptionDetail(MySubscriptionPublic):
