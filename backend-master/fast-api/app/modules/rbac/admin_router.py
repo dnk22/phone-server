@@ -10,7 +10,7 @@ from app.core.authorization import require_system_admin
 from app.database.session import get_db_session
 from app.modules.identity.dependencies import AuthContext
 from app.modules.rbac import admin_service
-from app.modules.rbac.schemas import PermissionDetail, PermissionListItem
+from app.modules.rbac.schemas import PermissionDetail, PermissionListItem, PermissionUpdate
 from app.shared.schemas import ErrorResponse, PageResponse
 
 permissions_router = APIRouter(prefix="/admin/permissions", tags=["Admin Permissions"])
@@ -53,3 +53,27 @@ async def get_permission(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> PermissionDetail:
     return await admin_service.get_permission_detail(db_session, permission_id=permission_id)
+
+
+@permissions_router.patch(
+    "/{permission_id}",
+    response_model=PermissionDetail,
+    operation_id="updatePermission",
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+    },
+)
+async def update_permission(
+    permission_id: UUID,
+    payload: PermissionUpdate,
+    auth_context: Annotated[AuthContext, Depends(require_system_admin())],
+    db_session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> PermissionDetail:
+    return await admin_service.update_permission(
+        db_session,
+        permission_id=permission_id,
+        payload=payload,
+    )

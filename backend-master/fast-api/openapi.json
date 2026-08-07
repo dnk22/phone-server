@@ -1588,6 +1588,9 @@
             "title": "Name",
             "type": "string"
           },
+          "product": {
+            "$ref": "#/components/schemas/ProductSummary"
+          },
           "product_id": {
             "format": "uuid",
             "title": "Product Id",
@@ -1607,7 +1610,8 @@
           "description",
           "is_active",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "product"
         ],
         "title": "PermissionDetail",
         "type": "object"
@@ -1618,6 +1622,22 @@
           "code": {
             "title": "Code",
             "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
           },
           "id": {
             "format": "uuid",
@@ -1632,9 +1652,17 @@
             "title": "Name",
             "type": "string"
           },
+          "product": {
+            "$ref": "#/components/schemas/ProductSummary"
+          },
           "product_id": {
             "format": "uuid",
             "title": "Product Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
             "type": "string"
           }
         },
@@ -1643,7 +1671,11 @@
           "product_id",
           "code",
           "name",
-          "is_active"
+          "description",
+          "is_active",
+          "created_at",
+          "updated_at",
+          "product"
         ],
         "title": "PermissionListItem",
         "type": "object"
@@ -1671,6 +1703,61 @@
           "name"
         ],
         "title": "PermissionSummary",
+        "type": "object"
+      },
+      "PermissionUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          }
+        },
+        "title": "PermissionUpdate",
         "type": "object"
       },
       "PlanCreate": {
@@ -5581,6 +5668,112 @@
           }
         ],
         "summary": "Get Permission",
+        "tags": [
+          "Admin Permissions"
+        ]
+      },
+      "patch": {
+        "operationId": "updatePermission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "permission_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Permission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Update Permission",
         "tags": [
           "Admin Permissions"
         ]

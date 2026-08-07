@@ -17,6 +17,19 @@ async def get_permission_by_id(session: AsyncSession, permission_id: UUID) -> Pe
     return await session.get(Permission, permission_id)
 
 
+async def get_permission_with_product_by_id(
+    session: AsyncSession,
+    permission_id: UUID,
+) -> tuple[Permission, Product] | None:
+    statement = (
+        select(Permission, Product)
+        .join(Product, Product.id == Permission.product_id)
+        .where(Permission.id == permission_id)
+    )
+    row = (await session.execute(statement)).one_or_none()
+    return (row[0], row[1]) if row is not None else None
+
+
 async def get_permissions_by_ids(session: AsyncSession, permission_ids: set[UUID]) -> list[Permission]:
     if not permission_ids:
         return []
@@ -26,6 +39,17 @@ async def get_permissions_by_ids(session: AsyncSession, permission_ids: set[UUID
 
 async def list_all_permissions(session: AsyncSession) -> list[Permission]:
     return list(await session.scalars(select(Permission).order_by(asc(Permission.code))))
+
+
+async def list_all_permissions_with_products(
+    session: AsyncSession,
+) -> list[tuple[Permission, Product]]:
+    statement = (
+        select(Permission, Product)
+        .join(Product, Product.id == Permission.product_id)
+        .order_by(asc(Permission.code))
+    )
+    return [(row[0], row[1]) for row in (await session.execute(statement)).all()]
 
 
 async def permission_code_exists_and_active(session: AsyncSession, code: str) -> bool:
@@ -72,9 +96,10 @@ async def list_permissions(
     search: str | None,
     is_active: bool | None,
     product_id: UUID | None,
-) -> list[Permission]:
+) -> list[tuple[Permission, Product]]:
     statement = (
-        select(Permission)
+        select(Permission, Product)
+        .join(Product, Product.id == Permission.product_id)
         .where(
             *_permission_filter_conditions(
                 search=search,
@@ -86,7 +111,7 @@ async def list_permissions(
         .offset((page - 1) * page_size)
         .limit(page_size)
     )
-    return list(await session.scalars(statement))
+    return [(row[0], row[1]) for row in (await session.execute(statement)).all()]
 
 
 async def count_permissions(
@@ -130,19 +155,10 @@ async def create_permission(
 async def update_permission(
     session: AsyncSession,
     permission: Permission,
-    *,
-    name: str | None = None,
-    description: str | None = None,
-    product_id: UUID | None = None,
-    update_product_id: bool = False,
-    update_description: bool = False,
+    values: dict[str, object],
 ) -> Permission:
-    if name is not None:
-        permission.name = name
-    if update_description:
-        permission.description = description
-    if update_product_id:
-        permission.product_id = product_id
+    for key, value in values.items():
+        setattr(permission, key, value)
     await session.flush()
     return permission
 

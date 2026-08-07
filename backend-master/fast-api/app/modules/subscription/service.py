@@ -15,6 +15,7 @@ from app.database.mixins import utc_now
 from app.database.session import commit_or_rollback
 from app.modules.catalog import repository as catalog_repository
 from app.modules.catalog.models import Plan, Product
+from app.modules.catalog.schemas import ProductSummary
 from app.modules.identity import repository as identity_repository
 from app.modules.subscription import repository
 from app.modules.subscription.models import UserSubscription
@@ -23,7 +24,6 @@ from app.modules.subscription.schemas import (
     ChangeSubscriptionPlanRequest,
     MySubscriptionDetail,
     PlanSummary,
-    ProductSummary,
     SubscriptionDetail,
     SubscriptionListItem,
     SubscriptionPublic,

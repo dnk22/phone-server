@@ -136,8 +136,12 @@ Ownership rules:
 - Product code is owned by code.
 - `ProductDefinition.name` is used only when a product is first created.
 - Existing product metadata is not overwritten by sync.
-- Permission code, name, description, and product mapping are owned by code.
-- Permission `is_active` is not overwritten by sync.
+- Permission code is owned by code and is immutable.
+- Permission name, description, product mapping, and active state use definition
+  values only when the permission is first created.
+- Existing permission metadata is admin/database controlled and is never
+  overwritten by sync.
+- Metadata differences are reported deterministically as permission drift.
 - Orphan permissions are reported but not deleted automatically.
 - If no Product API route uses `require_permission`, `sync_catalog --check`
   returning `0` products and `0` permissions is valid.
@@ -193,7 +197,8 @@ authentication plus `users.is_system_admin=true`.
 Available admin areas:
 
 - Users and user sessions.
-- Permissions read/list only.
+- Permissions read/list and metadata update. Permission code is immutable;
+  create and delete remain catalog-sync-owned operations.
 - Products read/update metadata only.
 - Features.
 - Plans and plan permissions.
@@ -205,7 +210,7 @@ Removed admin areas:
 - Role CRUD.
 - User role assignment.
 - User permission override assignment.
-- Permission create/update/delete.
+- Permission create/delete.
 - Product create.
 
 ## OpenAPI Contract

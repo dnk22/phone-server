@@ -9,6 +9,12 @@ from app.shared.enums import DurationUnit
 from app.shared.schemas import APIModel, ORMModel, ensure_unique_uuids, require_timezone, trim_string
 
 
+class ProductSummary(APIModel):
+    id: UUID
+    code: str
+    name: str
+
+
 class ProductUpdate(APIModel):
     name: str | None = Field(default=None, min_length=1, max_length=150)
     description: str | None = Field(default=None, max_length=2000)

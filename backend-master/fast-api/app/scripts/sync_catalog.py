@@ -5,6 +5,7 @@ import asyncio
 import logging
 
 from app.core.catalog_registry.collector import collect_catalog_definitions
+from app.core.catalog_registry.types import PermissionMetadataDrift
 from app.core.catalog_registry.validator import validate_catalog_definitions
 from app.database.metadata import import_all_models
 from app.modules.catalog.sync_service import preview_catalog_sync, sync_catalog_definitions
@@ -34,8 +35,8 @@ def _print_result(
     products_created: int,
     products_existing: int,
     permissions_created: int,
-    permissions_updated: int,
-    permissions_unchanged: int,
+    permissions_existing: int,
+    permission_metadata_drift: tuple[PermissionMetadataDrift, ...],
     orphaned_permissions: tuple[str, ...],
 ) -> None:
     print("")
@@ -43,8 +44,17 @@ def _print_result(
     print(f"- Products created: {products_created}")
     print(f"- Products existing: {products_existing}")
     print(f"- Permissions created: {permissions_created}")
-    print(f"- Permissions updated: {permissions_updated}")
-    print(f"- Permissions unchanged: {permissions_unchanged}")
+    print(f"- Permissions existing: {permissions_existing}")
+    print(f"- Permission metadata drift: {len(permission_metadata_drift)}")
+    if permission_metadata_drift:
+        print("- Permission metadata drift details:")
+        for drift in permission_metadata_drift:
+            print(f"  - {drift.permission_code}")
+            for field in drift.fields:
+                print(
+                    f"    - {field.field}: "
+                    f"source={field.source_value!r}, db={field.database_value!r}"
+                )
     print(f"- Orphaned permissions: {len(orphaned_permissions)}")
     if orphaned_permissions:
         print("- Orphaned permission codes:")
@@ -70,8 +80,8 @@ async def run(*, check: bool = False, dry_run: bool = False) -> int:
                     products_created=len(diff.products_to_create),
                     products_existing=len(definitions.products) - len(diff.products_to_create),
                     permissions_created=len(diff.permissions_to_create),
-                    permissions_updated=len(diff.permissions_to_update),
-                    permissions_unchanged=len(diff.permissions_unchanged),
+                    permissions_existing=len(diff.permissions_existing),
+                    permission_metadata_drift=diff.permission_metadata_drift,
                     orphaned_permissions=diff.orphaned_permissions,
                 )
                 await session.rollback()
@@ -82,8 +92,8 @@ async def run(*, check: bool = False, dry_run: bool = False) -> int:
                 products_created=result.products_created,
                 products_existing=result.products_existing,
                 permissions_created=result.permissions_created,
-                permissions_updated=result.permissions_updated,
-                permissions_unchanged=result.permissions_unchanged,
+                permissions_existing=result.permissions_existing,
+                permission_metadata_drift=result.permission_metadata_drift,
                 orphaned_permissions=result.orphaned_permissions,
             )
     return 0

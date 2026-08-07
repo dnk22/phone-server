@@ -5,7 +5,20 @@ from uuid import UUID
 
 from pydantic import Field, field_validator
 
-from app.shared.schemas import APIModel, ORMModel, require_timezone
+from app.modules.catalog.schemas import ProductSummary
+from app.shared.schemas import APIModel, ORMModel, require_timezone, trim_string
+
+
+class PermissionUpdate(APIModel):
+    name: str | None = Field(default=None, min_length=1, max_length=150)
+    description: str | None = Field(default=None, max_length=2000)
+    product_id: UUID | None = None
+    is_active: bool | None = None
+
+    @field_validator("name", "description")
+    @classmethod
+    def trim_strings(cls, value: str | None) -> str | None:
+        return trim_string(value)
 
 
 class PermissionPublic(ORMModel):
@@ -24,15 +37,11 @@ class PermissionPublic(ORMModel):
         return require_timezone(value)
 
 
-class PermissionListItem(ORMModel):
-    id: UUID
-    product_id: UUID
-    code: str
-    name: str
-    is_active: bool
+class PermissionListItem(PermissionPublic):
+    product: ProductSummary
 
 
-class PermissionDetail(PermissionPublic):
+class PermissionDetail(PermissionListItem):
     pass
 
 

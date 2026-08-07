@@ -2,13 +2,53 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.catalog_registry.types import CatalogDefinitions, CatalogSyncDiff, CatalogSyncResult
+from app.core.catalog_registry.definitions import PermissionDefinition
+from app.core.catalog_registry.types import (
+    CatalogDefinitions,
+    CatalogSyncDiff,
+    CatalogSyncResult,
+    PermissionMetadataDrift,
+    PermissionMetadataDriftField,
+)
 from app.core.catalog_registry.validator import validate_catalog_definitions
 from app.database.mixins import utc_now
 from app.modules.catalog import repository as catalog_repository
 from app.modules.catalog.models import Product
 from app.modules.rbac import repository as rbac_repository
 from app.modules.rbac.models import Permission
+
+
+def _drift_value(value: object) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return str(value).lower()
+    return str(value)
+
+
+def _permission_metadata_drift(
+    definition: PermissionDefinition,
+    permission: Permission,
+    product: Product,
+) -> PermissionMetadataDrift | None:
+    comparisons = (
+        ("name", definition.name, permission.name),
+        ("description", definition.description, permission.description),
+        ("product", definition.product.code, product.code),
+        ("is_active", True, permission.is_active),
+    )
+    fields = tuple(
+        PermissionMetadataDriftField(
+            field=field,
+            source_value=_drift_value(source_value),
+            database_value=_drift_value(database_value),
+        )
+        for field, source_value, database_value in comparisons
+        if source_value != database_value
+    )
+    if not fields:
+        return None
+    return PermissionMetadataDrift(permission_code=definition.code, fields=fields)
 
 
 async def preview_catalog_sync(
@@ -18,8 +58,8 @@ async def preview_catalog_sync(
     validate_catalog_definitions(definitions)
     product_codes_to_create: list[str] = []
     permission_codes_to_create: list[str] = []
-    permission_codes_to_update: list[str] = []
-    permission_codes_unchanged: list[str] = []
+    permission_codes_existing: list[str] = []
+    permission_metadata_drift: list[PermissionMetadataDrift] = []
 
     products_by_code = {
         product.code: product
@@ -33,31 +73,35 @@ async def preview_catalog_sync(
         if definition.code not in products_by_code:
             product_codes_to_create.append(definition.code)
 
-    db_permissions = {permission.code: permission for permission in await rbac_repository.list_all_permissions(session)}
-    product_ids_by_code = {code: product.id for code, product in products_by_code.items()}
+    permission_rows = await rbac_repository.list_all_permissions_with_products(
+        session
+    )
+    db_permissions = {
+        permission.code: (permission, product)
+        for permission, product in permission_rows
+    }
 
     for definition in definitions.permissions:
-        permission = db_permissions.get(definition.code)
-        product_id = product_ids_by_code.get(definition.product.code)
-        if permission is None:
+        row = db_permissions.get(definition.code)
+        if row is None:
             permission_codes_to_create.append(definition.code)
             continue
-        if (
-            permission.name != definition.name
-            or permission.description != definition.description
-            or (product_id is not None and permission.product_id != product_id)
-        ):
-            permission_codes_to_update.append(definition.code)
-        else:
-            permission_codes_unchanged.append(definition.code)
+        permission_codes_existing.append(definition.code)
+        drift = _permission_metadata_drift(definition, *row)
+        if drift is not None:
+            permission_metadata_drift.append(drift)
 
-    definition_permission_codes = {definition.code for definition in definitions.permissions}
+    definition_permission_codes = {
+        definition.code for definition in definitions.permissions
+    }
     orphaned = sorted(code for code in db_permissions if code not in definition_permission_codes)
     return CatalogSyncDiff(
         products_to_create=tuple(sorted(product_codes_to_create)),
         permissions_to_create=tuple(sorted(permission_codes_to_create)),
-        permissions_to_update=tuple(sorted(permission_codes_to_update)),
-        permissions_unchanged=tuple(sorted(permission_codes_unchanged)),
+        permissions_existing=tuple(sorted(permission_codes_existing)),
+        permission_metadata_drift=tuple(
+            sorted(permission_metadata_drift, key=lambda item: item.permission_code)
+        ),
         orphaned_permissions=tuple(orphaned),
     )
 
@@ -93,14 +137,20 @@ async def sync_catalog_definitions(
         products_by_code[definition.code] = product
 
     permissions_created = 0
-    permissions_updated = 0
-    permissions_unchanged = 0
-    db_permissions = {permission.code: permission for permission in await rbac_repository.list_all_permissions(session)}
+    permissions_existing = 0
+    permission_metadata_drift: list[PermissionMetadataDrift] = []
+    permission_rows = await rbac_repository.list_all_permissions_with_products(
+        session
+    )
+    db_permissions = {
+        permission.code: (permission, product)
+        for permission, product in permission_rows
+    }
 
     for definition in definitions.permissions:
         product = products_by_code[definition.product.code]
-        permission = db_permissions.get(definition.code)
-        if permission is None:
+        row = db_permissions.get(definition.code)
+        if row is None:
             await rbac_repository.create_permission(
                 session,
                 code=definition.code,
@@ -111,32 +161,22 @@ async def sync_catalog_definitions(
             )
             permissions_created += 1
             continue
-        changes = {
-            "name": permission.name != definition.name,
-            "description": permission.description != definition.description,
-            "product_id": permission.product_id != product.id,
-        }
-        if any(changes.values()):
-            await rbac_repository.update_permission(
-                session,
-                permission,
-                name=definition.name,
-                description=definition.description,
-                update_description=True,
-                product_id=product.id,
-                update_product_id=True,
-            )
-            permissions_updated += 1
-        else:
-            permissions_unchanged += 1
+        permissions_existing += 1
+        drift = _permission_metadata_drift(definition, *row)
+        if drift is not None:
+            permission_metadata_drift.append(drift)
 
-    definition_permission_codes = {definition.code for definition in definitions.permissions}
+    definition_permission_codes = {
+        definition.code for definition in definitions.permissions
+    }
     orphaned = sorted(code for code in db_permissions if code not in definition_permission_codes)
     return CatalogSyncResult(
         products_created=products_created,
         products_existing=products_existing,
         permissions_created=permissions_created,
-        permissions_updated=permissions_updated,
-        permissions_unchanged=permissions_unchanged,
+        permissions_existing=permissions_existing,
+        permission_metadata_drift=tuple(
+            sorted(permission_metadata_drift, key=lambda item: item.permission_code)
+        ),
         orphaned_permissions=tuple(orphaned),
     )

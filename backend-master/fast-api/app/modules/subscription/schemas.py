@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
 
+from app.modules.catalog.schemas import ProductSummary
 from app.shared.enums import SubscriptionStatus
 from app.shared.schemas import APIModel, ORMModel, require_timezone
 
@@ -135,12 +136,6 @@ class UserSummary(APIModel):
     id: UUID
     email: str
     full_name: str | None
-
-
-class ProductSummary(APIModel):
-    id: UUID
-    code: str
-    name: str
 
 
 class PlanSummary(APIModel):
