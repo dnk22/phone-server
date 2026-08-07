@@ -1,5 +1,7 @@
 export const API_ENDPOINTS = {
   admin: {
+    products: '/admin/products',
+    product: (productId: string) => `/admin/products/${productId}`,
     subscriptions: '/admin/subscriptions',
     users: '/admin/users',
     user: (userId: string) => `/admin/users/${userId}`,

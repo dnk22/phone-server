@@ -74,3 +74,7 @@ export function normalizeApiError(error: unknown): ApiError {
     details: apiError.details ?? null,
   }
 }
+
+export function getApiErrorMessage(error: unknown): string {
+  return normalizeApiError(error).message
+}

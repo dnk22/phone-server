@@ -21,6 +21,7 @@ import {
   AudioWaveform,
   Command,
   GalleryVerticalEnd,
+  Boxes,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -76,6 +77,11 @@ export const sidebarData: SidebarData = {
           title: 'Users',
           url: '/users',
           icon: Users,
+        },
+        {
+          title: 'Products',
+          url: '/admin/products',
+          icon: Boxes,
         },
       ],
     },
