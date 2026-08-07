@@ -84,6 +84,12 @@ class Plan(SQLModel, table=True):
             name="duration_pair",
         ),
         CheckConstraint("price_amount >= 0", name="price_amount_non_negative"),
+        Index(
+            "uq_plans_one_default_per_product",
+            "product_id",
+            unique=True,
+            postgresql_where=text("is_default = true"),
+        ),
     )
 
     id: uuid.UUID = uuid_pk_field()

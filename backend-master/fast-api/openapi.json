@@ -1930,6 +1930,13 @@
             "title": "Permission Count",
             "type": "integer"
           },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPermissionSummary"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
           "price_amount": {
             "title": "Price Amount",
             "type": "integer"
@@ -1981,6 +1988,17 @@
             "title": "Currency",
             "type": "string"
           },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
           "duration_unit": {
             "anyOf": [
               {
@@ -2023,6 +2041,13 @@
             "title": "Name",
             "type": "string"
           },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanListPermissionSummary"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
           "price_amount": {
             "title": "Price Amount",
             "type": "integer"
@@ -2031,6 +2056,14 @@
             "format": "uuid",
             "title": "Product Id",
             "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
           }
         },
         "required": [
@@ -2038,15 +2071,37 @@
           "product_id",
           "code",
           "name",
+          "product_name",
+          "description",
           "is_default",
           "is_paid",
           "duration_value",
           "duration_unit",
           "price_amount",
           "currency",
-          "is_active"
+          "is_active",
+          "sort_order"
         ],
         "title": "PlanListItem",
+        "type": "object"
+      },
+      "PlanListPermissionSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "is_active"
+        ],
+        "title": "PlanListPermissionSummary",
         "type": "object"
       },
       "PlanPermissionAssignmentRequest": {
@@ -2102,6 +2157,48 @@
           "created_at"
         ],
         "title": "PlanPermissionDetail",
+        "type": "object"
+      },
+      "PlanPermissionSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "is_active"
+        ],
+        "title": "PlanPermissionSummary",
         "type": "object"
       },
       "PlanPublic": {

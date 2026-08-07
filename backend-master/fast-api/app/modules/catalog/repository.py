@@ -163,15 +163,19 @@ async def get_default_plan_for_product(session: AsyncSession, *, product_id: UUI
     return await session.scalar(statement)
 
 
-async def lock_product_plans(session: AsyncSession, *, product_id: UUID) -> None:
-    await session.execute(select(Plan.id).where(Plan.product_id == product_id).with_for_update())
-
-
-async def unset_other_default_plans(session: AsyncSession, *, product_id: UUID, keep_plan_id: UUID | None = None) -> None:
-    statement = update(Plan).where(Plan.product_id == product_id, Plan.is_default.is_(True)).values(is_default=False)
-    if keep_plan_id is not None:
-        statement = statement.where(Plan.id != keep_plan_id)
-    await session.execute(statement)
+async def get_other_default_plan(
+    session: AsyncSession,
+    *,
+    product_id: UUID,
+    exclude_plan_id: UUID | None = None,
+) -> Plan | None:
+    statement = select(Plan).where(
+        Plan.product_id == product_id,
+        Plan.is_default.is_(True),
+    )
+    if exclude_plan_id is not None:
+        statement = statement.where(Plan.id != exclude_plan_id)
+    return await session.scalar(statement.limit(1))
 
 
 async def list_plans(
@@ -186,7 +190,7 @@ async def list_plans(
     is_paid: bool | None,
     sort_by: str,
     sort_order: str,
-) -> list[Plan]:
+) -> list[tuple[Plan, Product]]:
     conditions = []
     if search:
         pattern = _search_pattern(search)
@@ -201,8 +205,15 @@ async def list_plans(
         conditions.append(Plan.is_paid.is_(is_paid))
     columns = {"sort_order": Plan.sort_order, "price_amount": Plan.price_amount, "created_at": Plan.created_at, "name": Plan.name}
     primary = asc(columns[sort_by]) if sort_order == "asc" else desc(columns[sort_by])
-    statement = select(Plan).where(*conditions).order_by(primary, asc(Plan.name)).offset((page - 1) * page_size).limit(page_size)
-    return list(await session.scalars(statement))
+    statement = (
+        select(Plan, Product)
+        .join(Product, Product.id == Plan.product_id)
+        .where(*conditions)
+        .order_by(primary, asc(Plan.name))
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+    return [(row[0], row[1]) for row in (await session.execute(statement)).all()]
 
 
 async def count_plans(session: AsyncSession, **filters: object) -> int:
@@ -232,13 +243,25 @@ async def update_plan(session: AsyncSession, plan: Plan, values: dict[str, objec
     return plan
 
 
-async def count_plan_permissions(session: AsyncSession, *, plan_id: UUID) -> int:
-    return int(await session.scalar(select(func.count(PlanPermission.permission_id)).where(PlanPermission.plan_id == plan_id)) or 0)
-
-
 async def list_plan_permissions(session: AsyncSession, *, plan_id: UUID) -> list[tuple[PlanPermission, Permission]]:
     statement = select(PlanPermission, Permission).join(Permission, Permission.id == PlanPermission.permission_id).where(PlanPermission.plan_id == plan_id).order_by(Permission.code)
     return list((await session.execute(statement)).all())
+
+
+async def list_plan_permissions_by_plan_ids(
+    session: AsyncSession,
+    *,
+    plan_ids: set[UUID],
+) -> list[tuple[PlanPermission, Permission]]:
+    if not plan_ids:
+        return []
+    statement = (
+        select(PlanPermission, Permission)
+        .join(Permission, Permission.id == PlanPermission.permission_id)
+        .where(PlanPermission.plan_id.in_(plan_ids))
+        .order_by(PlanPermission.plan_id, Permission.code)
+    )
+    return [(row[0], row[1]) for row in (await session.execute(statement)).all()]
 
 
 async def replace_plan_permissions(session: AsyncSession, *, plan_id: UUID, permission_ids: set[UUID]) -> None:

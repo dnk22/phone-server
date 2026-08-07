@@ -228,11 +228,26 @@ class PlanPublic(ORMModel):
         return require_timezone(value)
 
 
+class PlanListPermissionSummary(APIModel):
+    name: str
+    is_active: bool
+
+
+class PlanPermissionSummary(APIModel):
+    id: UUID
+    code: str
+    name: str
+    description: str | None
+    is_active: bool
+
+
 class PlanListItem(ORMModel):
     id: UUID
     product_id: UUID
     code: str
     name: str
+    product_name: str
+    description: str | None
     is_default: bool
     is_paid: bool
     duration_value: int | None
@@ -240,10 +255,13 @@ class PlanListItem(ORMModel):
     price_amount: int
     currency: str
     is_active: bool
+    sort_order: int
+    permissions: list[PlanListPermissionSummary] = Field(default_factory=list)
 
 
 class PlanDetail(PlanPublic):
     permission_count: int = Field(ge=0)
+    permissions: list[PlanPermissionSummary] = Field(default_factory=list)
 
 
 class PlanPermissionAssignmentRequest(APIModel):
