@@ -27,8 +27,3 @@ class DurationUnit(StrEnum):
     WEEK = "week"
     MONTH = "month"
     YEAR = "year"
-
-
-class MenuPermissionMode(StrEnum):
-    ANY = "any"
-    ALL = "all"

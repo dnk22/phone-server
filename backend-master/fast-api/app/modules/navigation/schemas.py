@@ -5,8 +5,7 @@ from uuid import UUID
 
 from pydantic import Field, field_validator
 
-from app.shared.enums import MenuPermissionMode
-from app.shared.schemas import APIModel, ORMModel, ensure_unique_uuids, require_timezone, trim_string
+from app.shared.schemas import APIModel, ORMModel, require_timezone, trim_string
 
 
 class MenuBase(APIModel):
@@ -15,7 +14,6 @@ class MenuBase(APIModel):
     path: str | None = Field(default=None, max_length=255)
     icon: str | None = Field(default=None, max_length=100)
     sort_order: int = 0
-    permission_mode: MenuPermissionMode = MenuPermissionMode.ANY
     is_visible: bool = True
     is_active: bool = True
 
@@ -26,18 +24,19 @@ class MenuBase(APIModel):
 
 
 class MenuCreate(MenuBase):
-    product_id: UUID | None = None
+    product_code: str | None = Field(default=None, max_length=100)
+    feature_code: str | None = Field(default=None, max_length=100)
     parent_id: UUID | None = None
 
 
 class MenuUpdate(APIModel):
-    product_id: UUID | None = None
+    product_code: str | None = Field(default=None, max_length=100)
+    feature_code: str | None = Field(default=None, max_length=100)
     parent_id: UUID | None = None
     name: str | None = Field(default=None, min_length=1, max_length=150)
     path: str | None = Field(default=None, max_length=255)
     icon: str | None = Field(default=None, max_length=100)
     sort_order: int | None = None
-    permission_mode: MenuPermissionMode | None = None
     is_visible: bool | None = None
     is_active: bool | None = None
 
@@ -49,14 +48,14 @@ class MenuUpdate(APIModel):
 
 class MenuPublic(ORMModel):
     id: UUID
-    product_id: UUID | None
+    product_code: str | None
+    feature_code: str | None
     parent_id: UUID | None
     code: str
     name: str
     path: str | None
     icon: str | None
     sort_order: int
-    permission_mode: MenuPermissionMode
     is_visible: bool
     is_active: bool
     created_at: datetime
@@ -70,40 +69,34 @@ class MenuPublic(ORMModel):
 
 class MenuListItem(ORMModel):
     id: UUID
-    product_id: UUID | None
+    product_code: str | None
+    feature_code: str | None
     parent_id: UUID | None
     code: str
     name: str
     path: str | None
     icon: str | None
     sort_order: int
-    permission_mode: MenuPermissionMode
     is_visible: bool
     is_active: bool
 
 
-class PermissionSummary(APIModel):
-    id: UUID
-    code: str
-    name: str
-
-
 class MenuDetail(MenuPublic):
     child_count: int = Field(ge=0)
-    permission_count: int = Field(ge=0)
-    permissions: list[PermissionSummary] = Field(default_factory=list)
 
 
 class MenuTreeItem(ORMModel):
     id: UUID
-    product_id: UUID | None
+    product_code: str | None
+    feature_code: str | None
     parent_id: UUID | None
     code: str
     name: str
     path: str | None
     icon: str | None
     sort_order: int
-    permission_mode: MenuPermissionMode
+    is_visible: bool
+    is_active: bool
     children: list[MenuTreeItem] = Field(default_factory=list)
 
 
@@ -115,39 +108,6 @@ class NavigationMenuItem(ORMModel):
     icon: str | None
     sort_order: int
     children: list[NavigationMenuItem] = Field(default_factory=list)
-
-
-class MenuPermissionAssignmentRequest(APIModel):
-    permission_ids: list[UUID]
-
-    @field_validator("permission_ids")
-    @classmethod
-    def validate_unique_permissions(cls, value: list[UUID]) -> list[UUID]:
-        return ensure_unique_uuids(value)
-
-
-class MenuPermissionPublic(ORMModel):
-    menu_id: UUID
-    permission_id: UUID
-    created_at: datetime
-
-    @field_validator("created_at")
-    @classmethod
-    def validate_created_at(cls, value: datetime) -> datetime:
-        return require_timezone(value)
-
-
-class MenuPermissionDetail(APIModel):
-    menu_id: UUID
-    permission_id: UUID
-    permission_code: str
-    permission_name: str
-    created_at: datetime
-
-    @field_validator("created_at")
-    @classmethod
-    def validate_created_at(cls, value: datetime) -> datetime:
-        return require_timezone(value)
 
 
 MenuTreeItem.model_rebuild()

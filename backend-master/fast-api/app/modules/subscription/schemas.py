@@ -13,7 +13,7 @@ from app.shared.schemas import APIModel, ORMModel, require_timezone
 class SubscriptionPublic(ORMModel):
     id: UUID
     user_id: UUID
-    product_id: UUID
+    product_code: str
     plan_id: UUID
     status: SubscriptionStatus
     starts_at: datetime
@@ -32,7 +32,7 @@ class SubscriptionPublic(ORMModel):
 
 class MySubscriptionPublic(ORMModel):
     id: UUID
-    product_id: UUID
+    product_code: str
     plan_id: UUID
     status: SubscriptionStatus
     starts_at: datetime

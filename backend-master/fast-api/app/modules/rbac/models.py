@@ -4,7 +4,6 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, Column, ForeignKey, Index, String, Text, UniqueConstraint, text
-from sqlalchemy.dialects.postgresql import UUID
 from sqlmodel import Field, SQLModel
 
 from app.database.mixins import created_at_field, updated_at_field, uuid_pk_field
@@ -18,8 +17,13 @@ class Permission(SQLModel, table=True):
     )
 
     id: uuid.UUID = uuid_pk_field()
-    product_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("products.id", ondelete="RESTRICT"), nullable=False, index=True),
+    feature_code: str = Field(
+        sa_column=Column(
+            String(100),
+            ForeignKey("features.code", ondelete="RESTRICT", onupdate="RESTRICT"),
+            nullable=False,
+            index=True,
+        ),
     )
     code: str = Field(sa_column=Column(String(150), nullable=False))
     name: str = Field(sa_column=Column(String(150), nullable=False))

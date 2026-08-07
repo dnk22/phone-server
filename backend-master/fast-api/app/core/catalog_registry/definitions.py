@@ -10,8 +10,16 @@ class ProductDefinition:
 
 
 @dataclass(frozen=True, slots=True)
+class FeatureDefinition:
+    code: str
+    name: str
+    description: str | None
+    product: ProductDefinition
+
+
+@dataclass(frozen=True, slots=True)
 class PermissionDefinition:
     code: str
     name: str
     description: str
-    product: ProductDefinition
+    feature: FeatureDefinition

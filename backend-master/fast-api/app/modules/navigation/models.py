@@ -7,7 +7,6 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
-    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -18,24 +17,36 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlmodel import Field, SQLModel
 
-from app.database.mixins import created_at_field, updated_at_field, utc_now, uuid_pk_field
-from app.shared.enums import MenuPermissionMode
+from app.database.mixins import created_at_field, updated_at_field, uuid_pk_field
 
 
 class Menu(SQLModel, table=True):
     __tablename__ = "menus"
     __table_args__ = (
         UniqueConstraint("code", name="uq_menus_code"),
-        CheckConstraint("permission_mode IN ('any', 'all')", name="permission_mode"),
         CheckConstraint("parent_id IS NULL OR id != parent_id", name="not_own_parent"),
         Index("ix_menus_is_active", "is_active"),
         Index("ix_menus_is_visible", "is_visible"),
     )
 
     id: uuid.UUID = uuid_pk_field()
-    product_id: uuid.UUID | None = Field(
+    product_code: str | None = Field(
         default=None,
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("products.id", ondelete="SET NULL"), nullable=True, index=True),
+        sa_column=Column(
+            String(100),
+            ForeignKey("products.code", ondelete="RESTRICT", onupdate="RESTRICT"),
+            nullable=True,
+            index=True,
+        ),
+    )
+    feature_code: str | None = Field(
+        default=None,
+        sa_column=Column(
+            String(100),
+            ForeignKey("features.code", ondelete="RESTRICT", onupdate="RESTRICT"),
+            nullable=True,
+            index=True,
+        ),
     )
     parent_id: uuid.UUID | None = Field(
         default=None,
@@ -49,15 +60,6 @@ class Menu(SQLModel, table=True):
         default=0,
         sa_column=Column(Integer, nullable=False, default=0, server_default=text("0")),
     )
-    permission_mode: str = Field(
-        default=MenuPermissionMode.ANY.value,
-        sa_column=Column(
-            String(10),
-            nullable=False,
-            default=MenuPermissionMode.ANY.value,
-            server_default=text("'any'"),
-        ),
-    )
     is_visible: bool = Field(
         default=True,
         sa_column=Column(Boolean, nullable=False, default=True, server_default=text("true")),
@@ -68,18 +70,3 @@ class Menu(SQLModel, table=True):
     )
     created_at: datetime = created_at_field()
     updated_at: datetime = updated_at_field()
-
-
-class MenuPermission(SQLModel, table=True):
-    __tablename__ = "menu_permissions"
-
-    menu_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("menus.id", ondelete="CASCADE"), primary_key=True)
-    )
-    permission_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True)
-    )
-    created_at: datetime = Field(
-        default_factory=utc_now,
-        sa_column=Column(DateTime(timezone=True), nullable=False, default=utc_now),
-    )

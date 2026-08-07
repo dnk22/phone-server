@@ -77,8 +77,9 @@ def require_system_admin():
 
 
 def _attach_permission_metadata(dependency: object, permissions: tuple[PermissionDefinition, ...]) -> None:
-    if len(permissions) == 1:
-        setattr(dependency, PERMISSION_DEFINITION_ATTR, permissions[0])
+    metadata: PermissionDefinition | tuple[PermissionDefinition, ...]
+    metadata = permissions[0] if len(permissions) == 1 else permissions
+    setattr(dependency, PERMISSION_DEFINITION_ATTR, metadata)
 
 
 def require_permission(permission: PermissionDefinition):
@@ -118,6 +119,7 @@ def require_any_permission(*permissions: PermissionDefinition):
             _deny(auth_context, permission_codes=required_codes, mode="any")
         return auth_context
 
+    _attach_permission_metadata(dependency, required_permissions)
     return dependency
 
 
@@ -139,6 +141,7 @@ def require_all_permissions(*permissions: PermissionDefinition):
             _deny(auth_context, permission_codes=required_codes, mode="all")
         return auth_context
 
+    _attach_permission_metadata(dependency, required_permissions)
     return dependency
 
 

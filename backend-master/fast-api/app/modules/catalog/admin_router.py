@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.session import get_db_session
 from app.modules.catalog import service
 from app.modules.catalog.schemas import (
-    FeatureCreate, FeatureDetail, FeatureListItem, FeaturePublic, FeatureUpdate,
+    FeatureDetail, FeatureListItem, FeatureUpdate,
     PlanCreate, PlanDetail, PlanListItem, PlanPermissionAssignmentRequest, PlanPermissionDetail, PlanPublic, PlanUpdate,
     ProductDetail, ProductListItem, ProductPublic, ProductUpdate,
 )
@@ -48,28 +48,23 @@ async def update_product(product_id: UUID, payload: ProductUpdate, auth: Annotat
 
 
 @features_router.get("", response_model=PageResponse[FeatureListItem], operation_id="listFeatures")
-async def list_features(auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)], page: Annotated[int, Query(ge=1)] = 1, page_size: Annotated[int, Query(ge=1, le=100)] = 20, search: str | None = None, product_id: UUID | None = None, is_active: bool | None = None, sort_by: Literal["name", "created_at"] = "name", sort_order: Literal["asc", "desc"] = "asc") -> PageResponse[FeatureListItem]:
-    return await service.list_features(db, page=page, page_size=page_size, search=search, product_id=product_id, is_active=is_active, sort_by=sort_by, sort_order=sort_order)
+async def list_features(auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)], page: Annotated[int, Query(ge=1)] = 1, page_size: Annotated[int, Query(ge=1, le=100)] = 20, search: str | None = None, product_code: str | None = None, is_active: bool | None = None, sort_by: Literal["name", "created_at"] = "name", sort_order: Literal["asc", "desc"] = "asc") -> PageResponse[FeatureListItem]:
+    return await service.list_features(db, page=page, page_size=page_size, search=search, product_code=product_code, is_active=is_active, sort_by=sort_by, sort_order=sort_order)
 
 
-@features_router.post("", response_model=FeaturePublic, status_code=status.HTTP_201_CREATED, operation_id="createFeature")
-async def create_feature(payload: FeatureCreate, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> FeaturePublic:
-    return await service.create_feature(db, payload)
+@features_router.get("/{feature_code}", response_model=FeatureDetail, operation_id="getFeature")
+async def get_feature(feature_code: str, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> FeatureDetail:
+    return await service.get_feature_detail(db, feature_code=feature_code)
 
 
-@features_router.get("/{feature_id}", response_model=FeatureDetail, operation_id="getFeature")
-async def get_feature(feature_id: UUID, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> FeatureDetail:
-    return await service.get_feature_detail(db, feature_id=feature_id)
-
-
-@features_router.patch("/{feature_id}", response_model=FeaturePublic, operation_id="updateFeature")
-async def update_feature(feature_id: UUID, payload: FeatureUpdate, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> FeaturePublic:
-    return await service.update_feature(db, feature_id=feature_id, payload=payload)
+@features_router.patch("/{feature_code}", response_model=FeatureDetail, operation_id="updateFeature")
+async def update_feature(feature_code: str, payload: FeatureUpdate, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> FeatureDetail:
+    return await service.update_feature(db, feature_code=feature_code, payload=payload)
 
 
 @plans_router.get("", response_model=PageResponse[PlanListItem], operation_id="listPlans")
-async def list_plans(auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)], page: Annotated[int, Query(ge=1)] = 1, page_size: Annotated[int, Query(ge=1, le=100)] = 20, search: str | None = None, product_id: UUID | None = None, is_active: bool | None = None, is_default: bool | None = None, is_paid: bool | None = None, sort_by: Literal["sort_order", "price_amount", "created_at", "name"] = "sort_order", sort_order: Literal["asc", "desc"] = "asc") -> PageResponse[PlanListItem]:
-    return await service.list_plans(db, page=page, page_size=page_size, search=search, product_id=product_id, is_active=is_active, is_default=is_default, is_paid=is_paid, sort_by=sort_by, sort_order=sort_order)
+async def list_plans(auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)], page: Annotated[int, Query(ge=1)] = 1, page_size: Annotated[int, Query(ge=1, le=100)] = 20, search: str | None = None, product_code: str | None = None, is_active: bool | None = None, is_default: bool | None = None, is_paid: bool | None = None, sort_by: Literal["sort_order", "price_amount", "created_at", "name"] = "sort_order", sort_order: Literal["asc", "desc"] = "asc") -> PageResponse[PlanListItem]:
+    return await service.list_plans(db, page=page, page_size=page_size, search=search, product_code=product_code, is_active=is_active, is_default=is_default, is_paid=is_paid, sort_by=sort_by, sort_order=sort_order)
 
 
 @plans_router.post("", response_model=PlanPublic, status_code=status.HTTP_201_CREATED, operation_id="createPlan")

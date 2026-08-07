@@ -49,11 +49,16 @@ class Product(SQLModel, table=True):
 
 class Feature(SQLModel, table=True):
     __tablename__ = "features"
-    __table_args__ = (UniqueConstraint("product_id", "code", name="uq_features_product_id_code"),)
+    __table_args__ = (UniqueConstraint("code", name="uq_features_code"),)
 
     id: uuid.UUID = uuid_pk_field()
-    product_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_code: str = Field(
+        sa_column=Column(
+            String(100),
+            ForeignKey("products.code", ondelete="RESTRICT", onupdate="RESTRICT"),
+            nullable=False,
+            index=True,
+        )
     )
     code: str = Field(sa_column=Column(String(100), nullable=False))
     name: str = Field(sa_column=Column(String(150), nullable=False))
@@ -69,7 +74,7 @@ class Feature(SQLModel, table=True):
 class Plan(SQLModel, table=True):
     __tablename__ = "plans"
     __table_args__ = (
-        UniqueConstraint("product_id", "code", name="uq_plans_product_id_code"),
+        UniqueConstraint("product_code", "code", name="uq_plans_product_code_code"),
         CheckConstraint(
             "duration_value IS NULL OR duration_value > 0",
             name="duration_value_positive",
@@ -86,15 +91,20 @@ class Plan(SQLModel, table=True):
         CheckConstraint("price_amount >= 0", name="price_amount_non_negative"),
         Index(
             "uq_plans_one_default_per_product",
-            "product_id",
+            "product_code",
             unique=True,
             postgresql_where=text("is_default = true"),
         ),
     )
 
     id: uuid.UUID = uuid_pk_field()
-    product_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("products.id", ondelete="RESTRICT"), nullable=False, index=True)
+    product_code: str = Field(
+        sa_column=Column(
+            String(100),
+            ForeignKey("products.code", ondelete="RESTRICT", onupdate="RESTRICT"),
+            nullable=False,
+            index=True,
+        )
     )
     code: str = Field(sa_column=Column(String(100), nullable=False))
     name: str = Field(sa_column=Column(String(150), nullable=False))
@@ -135,8 +145,13 @@ class PlanPermission(SQLModel, table=True):
     plan_id: uuid.UUID = Field(
         sa_column=Column(UUID(as_uuid=True), ForeignKey("plans.id", ondelete="CASCADE"), primary_key=True)
     )
-    permission_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True)
+    permission_code: str = Field(
+        sa_column=Column(
+            String(150),
+            ForeignKey("permissions.code", ondelete="RESTRICT", onupdate="RESTRICT"),
+            primary_key=True,
+            index=True,
+        )
     )
     created_at: datetime = Field(
         default_factory=utc_now,

@@ -37,10 +37,13 @@ def collect_catalog_definitions(app: FastAPI) -> CatalogDefinitions:
     for route in _walk_routes(app.routes):
         for dependant in _walk_dependants(route.dependant):
             call = dependant.call
-            permission = getattr(call, PERMISSION_DEFINITION_ATTR, None)
-            if permission is not None:
-                permissions.append(permission)
+            metadata = getattr(call, PERMISSION_DEFINITION_ATTR, None)
+            if isinstance(metadata, PermissionDefinition):
+                permissions.append(metadata)
+            elif isinstance(metadata, tuple):
+                permissions.extend(metadata)
     return normalize_catalog_definitions(
-        products=(permission.product for permission in permissions),
+        products=(permission.feature.product for permission in permissions),
+        features=(permission.feature for permission in permissions),
         permissions=permissions,
     )

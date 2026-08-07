@@ -125,22 +125,22 @@ async def reconcile_user_subscription_states(session: AsyncSession, *, user_id: 
     async with commit_or_rollback(session):
         await repository.mark_expired_active_subscriptions_for_user(session, user_id=user_id, now=effective_at)
         rows = await repository.list_user_subscriptions(session, user_id=user_id)
-        product_ids = {product.id for _, product, _ in rows}
-        for product_id in product_ids:
-            subscriptions = await repository.lock_user_product_subscriptions(session, user_id=user_id, product_id=product_id)
+        product_codes = {product.code for _, product, _ in rows}
+        for product_code in product_codes:
+            subscriptions = await repository.lock_user_product_subscriptions(session, user_id=user_id, product_code=product_code)
             if any(is_subscription_effective(item, effective_at) for item in subscriptions):
                 continue
             if not any(item.status == SubscriptionStatus.EXPIRED.value for item in subscriptions):
                 continue
-            product = await catalog_repository.get_product_by_id(session, product_id)
-            default_plan = await catalog_repository.get_default_plan_for_product(session, product_id=product_id, active_only=True)
+            product = await catalog_repository.get_product_by_code(session, product_code)
+            default_plan = await catalog_repository.get_default_plan_for_product(session, product_code=product_code, active_only=True)
             if product is None or not product.is_active or default_plan is None:
                 continue
             starts_at = effective_at
             expires_at = calculate_plan_expiry(starts_at, default_plan.duration_value, default_plan.duration_unit)
             await repository.create_subscription(
                 session,
-                UserSubscription(user_id=user_id, product_id=product_id, plan_id=default_plan.id, status=SubscriptionStatus.ACTIVE.value, starts_at=starts_at, expires_at=expires_at, created_by=None),
+                UserSubscription(user_id=user_id, product_code=product_code, plan_id=default_plan.id, status=SubscriptionStatus.ACTIVE.value, starts_at=starts_at, expires_at=expires_at, created_by=None),
             )
 
 
@@ -150,10 +150,10 @@ async def get_effective_plan_ids_for_user(session: AsyncSession, *, user_id: UUI
     return await repository.get_effective_plan_ids_for_user(session, user_id=user_id, now=effective_at)
 
 
-async def get_effective_product_ids_for_user(session: AsyncSession, *, user_id: UUID, now: datetime | None = None) -> set[UUID]:
+async def get_effective_product_codes_for_user(session: AsyncSession, *, user_id: UUID, now: datetime | None = None) -> set[str]:
     effective_at = now or utc_now()
     await reconcile_user_subscription_states(session, user_id=user_id, now=effective_at)
-    return await repository.get_effective_product_ids_for_user(session, user_id=user_id, now=effective_at)
+    return await repository.get_effective_product_codes_for_user(session, user_id=user_id, now=effective_at)
 
 
 async def list_subscription_users_admin(
@@ -242,7 +242,7 @@ async def resume_subscription_admin(session: AsyncSession, *, subscription_id: U
         if subscription.expires_at is not None and subscription.expires_at <= now:
             await repository.update_subscription(session, subscription, {"status": SubscriptionStatus.EXPIRED.value})
             raise ConflictException(message="Subscription has expired.", code=ErrorCode.SUBSCRIPTION_EXPIRED)
-        locked = await repository.lock_user_product_subscriptions(session, user_id=subscription.user_id, product_id=subscription.product_id)
+        locked = await repository.lock_user_product_subscriptions(session, user_id=subscription.user_id, product_code=subscription.product_code)
         _ensure_no_effective_overlap(locked, starts_at=subscription.starts_at, expires_at=subscription.expires_at, exclude_id=subscription.id, now=now)
         subscription = await repository.update_subscription(session, subscription, {"status": SubscriptionStatus.ACTIVE.value})
     return SubscriptionPublic.model_validate(subscription)
@@ -271,15 +271,15 @@ async def register_current_user_for_product(session: AsyncSession, *, user_id: U
             raise ConflictException(message="Product is inactive.", code=ErrorCode.PRODUCT_INACTIVE)
         if not product.is_registration_enabled:
             raise ConflictException(message="Product registration is disabled.", code=ErrorCode.PRODUCT_REGISTRATION_DISABLED)
-        default_plan = await catalog_repository.get_default_plan_for_product(session, product_id=product.id, active_only=True)
+        default_plan = await catalog_repository.get_default_plan_for_product(session, product_code=product.code, active_only=True)
         if default_plan is None:
             raise ConflictException(message="No default plan is available.", code=ErrorCode.NO_DEFAULT_PLAN_AVAILABLE)
-        locked = await repository.lock_user_product_subscriptions(session, user_id=user_id, product_id=product.id)
+        locked = await repository.lock_user_product_subscriptions(session, user_id=user_id, product_code=product.code)
         expires_at = calculate_plan_expiry(now, default_plan.duration_value, default_plan.duration_unit)
         if any(is_subscription_effective(item, now) for item in locked):
             raise ConflictException(message="Subscription is already active.", code=ErrorCode.SUBSCRIPTION_ALREADY_ACTIVE)
         _ensure_no_effective_overlap(locked, starts_at=now, expires_at=expires_at, exclude_id=None, now=now)
-        subscription = await repository.create_subscription(session, UserSubscription(user_id=user_id, product_id=product.id, plan_id=default_plan.id, status=SubscriptionStatus.ACTIVE.value, starts_at=now, expires_at=expires_at, created_by=user_id))
+        subscription = await repository.create_subscription(session, UserSubscription(user_id=user_id, product_code=product.code, plan_id=default_plan.id, status=SubscriptionStatus.ACTIVE.value, starts_at=now, expires_at=expires_at, created_by=user_id))
     return _my_detail((subscription, product, default_plan), now)
 
 
@@ -296,7 +296,7 @@ async def get_current_user_subscription(session: AsyncSession, *, user_id: UUID,
     product = await catalog_repository.get_product_by_code(session, product_code.strip().lower())
     if product is None:
         raise NotFoundException(message="Product not found.", code=ErrorCode.PRODUCT_NOT_FOUND)
-    row = await repository.get_latest_subscription_for_user_product(session, user_id=user_id, product_id=product.id)
+    row = await repository.get_latest_subscription_for_user_product(session, user_id=user_id, product_code=product.code)
     if row is None:
         raise NotFoundException(message="Product is not registered.", code=ErrorCode.PRODUCT_NOT_REGISTERED)
     return _my_detail(row, now)
@@ -308,7 +308,7 @@ async def cancel_current_user_subscription(session: AsyncSession, *, user_id: UU
         product = await catalog_repository.get_product_by_code(session, product_code.strip().lower())
         if product is None:
             raise NotFoundException(message="Product not found.", code=ErrorCode.PRODUCT_NOT_FOUND)
-        row = await repository.get_latest_subscription_for_user_product(session, user_id=user_id, product_id=product.id)
+        row = await repository.get_latest_subscription_for_user_product(session, user_id=user_id, product_code=product.code)
         if row is None:
             raise NotFoundException(message="Product is not registered.", code=ErrorCode.PRODUCT_NOT_REGISTERED)
         subscription, row_product, plan = row

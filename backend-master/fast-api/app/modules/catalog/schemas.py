@@ -6,7 +6,7 @@ from uuid import UUID
 from pydantic import Field, field_validator, model_validator
 
 from app.shared.enums import DurationUnit
-from app.shared.schemas import APIModel, ORMModel, ensure_unique_uuids, require_timezone, trim_string
+from app.shared.schemas import APIModel, ORMModel, require_timezone, trim_string
 
 
 class ProductSummary(APIModel):
@@ -89,23 +89,8 @@ class PublicProductDetail(APIModel):
     plans: list[PublicPlanSummary]
 
 
-class FeatureBase(APIModel):
-    code: str = Field(min_length=2, max_length=100)
-    name: str = Field(min_length=1, max_length=150)
-    description: str | None = Field(default=None, max_length=2000)
-    is_active: bool = True
-
-    @field_validator("code", "name", "description")
-    @classmethod
-    def trim_strings(cls, value: str | None) -> str | None:
-        return trim_string(value)
-
-
-class FeatureCreate(FeatureBase):
-    product_id: UUID
-
-
-class FeatureUpdate(APIModel):
+class PermissionMetadataUpdate(APIModel):
+    code: str = Field(min_length=3, max_length=150)
     name: str | None = Field(default=None, min_length=1, max_length=150)
     description: str | None = Field(default=None, max_length=2000)
     is_active: bool | None = None
@@ -115,11 +100,48 @@ class FeatureUpdate(APIModel):
     def trim_strings(cls, value: str | None) -> str | None:
         return trim_string(value)
 
+    @field_validator("code")
+    @classmethod
+    def normalize_code(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class FeatureUpdate(APIModel):
+    name: str | None = Field(default=None, min_length=1, max_length=150)
+    description: str | None = Field(default=None, max_length=2000)
+    is_active: bool | None = None
+    permissions: list[PermissionMetadataUpdate] | None = None
+
+    @field_validator("name", "description")
+    @classmethod
+    def trim_strings(cls, value: str | None) -> str | None:
+        return trim_string(value)
+
+    @field_validator("permissions")
+    @classmethod
+    def validate_unique_permission_codes(
+        cls,
+        value: list[PermissionMetadataUpdate] | None,
+    ) -> list[PermissionMetadataUpdate] | None:
+        if value is None:
+            return None
+        codes = [item.code for item in value]
+        if len(codes) != len(set(codes)):
+            raise ValueError("permission codes must be unique")
+        return value
+
+
+class FeaturePermissionItem(APIModel):
+    code: str
+    name: str
+    description: str | None
+    is_active: bool
+
 
 class FeaturePublic(ORMModel):
-    id: UUID
-    product_id: UUID
     code: str
+    product_code: str
+    product_name: str
     name: str
     description: str | None
     is_active: bool
@@ -131,13 +153,11 @@ class FeaturePublic(ORMModel):
     def validate_datetimes(cls, value: datetime) -> datetime:
         return require_timezone(value)
 
+    permissions: list[FeaturePermissionItem] = Field(default_factory=list)
 
-class FeatureListItem(ORMModel):
-    id: UUID
-    product_id: UUID
-    code: str
-    name: str
-    is_active: bool
+
+class FeatureListItem(FeaturePublic):
+    pass
 
 
 class FeatureDetail(FeaturePublic):
@@ -177,7 +197,12 @@ class PlanBase(APIModel):
 
 
 class PlanCreate(PlanBase):
-    product_id: UUID
+    product_code: str = Field(min_length=1, max_length=100)
+
+    @field_validator("product_code")
+    @classmethod
+    def trim_product_code(cls, value: str) -> str:
+        return value.strip().lower()
 
 
 class PlanUpdate(APIModel):
@@ -207,7 +232,7 @@ class PlanUpdate(APIModel):
 
 class PlanPublic(ORMModel):
     id: UUID
-    product_id: UUID
+    product_code: str
     code: str
     name: str
     description: str | None
@@ -234,7 +259,6 @@ class PlanListPermissionSummary(APIModel):
 
 
 class PlanPermissionSummary(APIModel):
-    id: UUID
     code: str
     name: str
     description: str | None
@@ -243,7 +267,7 @@ class PlanPermissionSummary(APIModel):
 
 class PlanListItem(ORMModel):
     id: UUID
-    product_id: UUID
+    product_code: str
     code: str
     name: str
     product_name: str
@@ -265,17 +289,22 @@ class PlanDetail(PlanPublic):
 
 
 class PlanPermissionAssignmentRequest(APIModel):
-    permission_ids: list[UUID]
+    permission_codes: list[str]
 
-    @field_validator("permission_ids")
+    @field_validator("permission_codes")
     @classmethod
-    def validate_unique_permissions(cls, value: list[UUID]) -> list[UUID]:
-        return ensure_unique_uuids(value)
+    def validate_unique_permissions(cls, value: list[str]) -> list[str]:
+        normalized = [code.strip().lower() for code in value]
+        if any(not code for code in normalized):
+            raise ValueError("permission codes cannot be empty")
+        if len(normalized) != len(set(normalized)):
+            raise ValueError("permission codes must be unique")
+        return normalized
 
 
 class PlanPermissionPublic(ORMModel):
     plan_id: UUID
-    permission_id: UUID
+    permission_code: str
     created_at: datetime
 
     @field_validator("created_at")
@@ -286,7 +315,6 @@ class PlanPermissionPublic(ORMModel):
 
 class PlanPermissionDetail(APIModel):
     plan_id: UUID
-    permission_id: UUID
     permission_code: str
     permission_name: str
     created_at: datetime

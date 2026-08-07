@@ -1,48 +1,35 @@
 from __future__ import annotations
 
-from datetime import datetime
-from uuid import UUID
-
 from pydantic import Field, field_validator
 
-from app.modules.catalog.schemas import ProductSummary
-from app.shared.schemas import APIModel, ORMModel, require_timezone, trim_string
+from app.shared.schemas import APIModel
 
 
-class PermissionUpdate(APIModel):
-    name: str | None = Field(default=None, min_length=1, max_length=150)
-    description: str | None = Field(default=None, max_length=2000)
-    product_id: UUID | None = None
-    is_active: bool | None = None
+class PermissionResolveRequest(APIModel):
+    permission_codes: list[str]
 
-    @field_validator("name", "description")
+    @field_validator("permission_codes")
     @classmethod
-    def trim_strings(cls, value: str | None) -> str | None:
-        return trim_string(value)
+    def validate_permission_codes(cls, value: list[str]) -> list[str]:
+        normalized = [code.strip().lower() for code in value]
+        if any(not code for code in normalized):
+            raise ValueError("permission codes cannot be empty")
+        if len(normalized) != len(set(normalized)):
+            raise ValueError("permission codes must be unique")
+        return normalized
 
 
-class PermissionPublic(ORMModel):
-    id: UUID
-    product_id: UUID
+class ResolvedPermissionItem(APIModel):
     code: str
     name: str
     description: str | None
     is_active: bool
-    created_at: datetime
-    updated_at: datetime
-
-    @field_validator("created_at", "updated_at")
-    @classmethod
-    def validate_datetimes(cls, value: datetime) -> datetime:
-        return require_timezone(value)
+    feature_code: str
+    feature_name: str
 
 
-class PermissionListItem(PermissionPublic):
-    product: ProductSummary
-
-
-class PermissionDetail(PermissionListItem):
-    pass
+class PermissionResolveResponse(APIModel):
+    items: list[ResolvedPermissionItem] = Field(default_factory=list)
 
 
 class EffectivePermissionsResponse(APIModel):

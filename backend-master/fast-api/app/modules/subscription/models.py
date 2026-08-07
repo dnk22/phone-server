@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, String, text
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, Index, String, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlmodel import Field, SQLModel
 
@@ -26,14 +26,25 @@ class UserSubscription(SQLModel, table=True):
             "cancelled_at IS NULL OR cancelled_at >= starts_at",
             name="cancelled_after_start",
         ),
+        Index(
+            "ix_user_subscriptions_user_product_status",
+            "user_id",
+            "product_code",
+            "status",
+        ),
     )
 
     id: uuid.UUID = uuid_pk_field()
     user_id: uuid.UUID = Field(
         sa_column=Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True)
     )
-    product_id: uuid.UUID = Field(
-        sa_column=Column(UUID(as_uuid=True), ForeignKey("products.id", ondelete="RESTRICT"), nullable=False, index=True)
+    product_code: str = Field(
+        sa_column=Column(
+            String(100),
+            ForeignKey("products.code", ondelete="RESTRICT", onupdate="RESTRICT"),
+            nullable=False,
+            index=True,
+        )
     )
     plan_id: uuid.UUID = Field(
         sa_column=Column(UUID(as_uuid=True), ForeignKey("plans.id", ondelete="RESTRICT"), nullable=False, index=True)
