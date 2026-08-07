@@ -71,9 +71,8 @@
             "title": "Plan Name",
             "type": "string"
           },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
+          "product_code": {
+            "title": "Product Code",
             "type": "string"
           },
           "product_name": {
@@ -102,7 +101,7 @@
         "required": [
           "id",
           "user_id",
-          "product_id",
+          "product_code",
           "plan_id",
           "status",
           "starts_at",
@@ -224,52 +223,6 @@
         "title": "ErrorResponse",
         "type": "object"
       },
-      "FeatureCreate": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "maxLength": 100,
-            "minLength": 2,
-            "title": "Code",
-            "type": "string"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "is_active": {
-            "default": true,
-            "title": "Is Active",
-            "type": "boolean"
-          },
-          "name": {
-            "maxLength": 150,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "name",
-          "product_id"
-        ],
-        "title": "FeatureCreate",
-        "type": "object"
-      },
       "FeatureDetail": {
         "additionalProperties": false,
         "properties": {
@@ -293,11 +246,6 @@
             ],
             "title": "Description"
           },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
           "is_active": {
             "title": "Is Active",
             "type": "boolean"
@@ -306,9 +254,19 @@
             "title": "Name",
             "type": "string"
           },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/FeaturePermissionItem"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "product_code": {
+            "title": "Product Code",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
             "type": "string"
           },
           "updated_at": {
@@ -318,9 +276,9 @@
           }
         },
         "required": [
-          "id",
-          "product_id",
           "code",
+          "product_code",
+          "product_name",
           "name",
           "description",
           "is_active",
@@ -331,42 +289,6 @@
         "type": "object"
       },
       "FeatureListItem": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "is_active": {
-            "title": "Is Active",
-            "type": "boolean"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "product_id",
-          "code",
-          "name",
-          "is_active"
-        ],
-        "title": "FeatureListItem",
-        "type": "object"
-      },
-      "FeaturePublic": {
         "additionalProperties": false,
         "properties": {
           "code": {
@@ -389,11 +311,6 @@
             ],
             "title": "Description"
           },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
           "is_active": {
             "title": "Is Active",
             "type": "boolean"
@@ -402,9 +319,19 @@
             "title": "Name",
             "type": "string"
           },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/FeaturePermissionItem"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "product_code": {
+            "title": "Product Code",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
             "type": "string"
           },
           "updated_at": {
@@ -414,16 +341,52 @@
           }
         },
         "required": [
-          "id",
-          "product_id",
           "code",
+          "product_code",
+          "product_name",
           "name",
           "description",
           "is_active",
           "created_at",
           "updated_at"
         ],
-        "title": "FeaturePublic",
+        "title": "FeatureListItem",
+        "type": "object"
+      },
+      "FeaturePermissionItem": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "is_active"
+        ],
+        "title": "FeaturePermissionItem",
         "type": "object"
       },
       "FeatureUpdate": {
@@ -464,6 +427,20 @@
               }
             ],
             "title": "Name"
+          },
+          "permissions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PermissionMetadataUpdate"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permissions"
           }
         },
         "title": "FeatureUpdate",
@@ -575,6 +552,18 @@
             "title": "Code",
             "type": "string"
           },
+          "feature_code": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Code"
+          },
           "icon": {
             "anyOf": [
               {
@@ -627,21 +616,17 @@
             ],
             "title": "Path"
           },
-          "permission_mode": {
-            "$ref": "#/components/schemas/MenuPermissionMode",
-            "default": "any"
-          },
-          "product_id": {
+          "product_code": {
             "anyOf": [
               {
-                "format": "uuid",
+                "maxLength": 100,
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Id"
+            "title": "Product Code"
           },
           "sort_order": {
             "default": 0,
@@ -673,6 +658,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "feature_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Code"
+          },
           "icon": {
             "anyOf": [
               {
@@ -724,32 +720,16 @@
             ],
             "title": "Path"
           },
-          "permission_count": {
-            "minimum": 0.0,
-            "title": "Permission Count",
-            "type": "integer"
-          },
-          "permission_mode": {
-            "$ref": "#/components/schemas/MenuPermissionMode"
-          },
-          "permissions": {
-            "items": {
-              "$ref": "#/components/schemas/PermissionSummary"
-            },
-            "title": "Permissions",
-            "type": "array"
-          },
-          "product_id": {
+          "product_code": {
             "anyOf": [
               {
-                "format": "uuid",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Id"
+            "title": "Product Code"
           },
           "sort_order": {
             "title": "Sort Order",
@@ -763,20 +743,19 @@
         },
         "required": [
           "id",
-          "product_id",
+          "product_code",
+          "feature_code",
           "parent_id",
           "code",
           "name",
           "path",
           "icon",
           "sort_order",
-          "permission_mode",
           "is_visible",
           "is_active",
           "created_at",
           "updated_at",
-          "child_count",
-          "permission_count"
+          "child_count"
         ],
         "title": "MenuDetail",
         "type": "object"
@@ -787,6 +766,17 @@
           "code": {
             "title": "Code",
             "type": "string"
+          },
+          "feature_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Code"
           },
           "icon": {
             "anyOf": [
@@ -839,20 +829,16 @@
             ],
             "title": "Path"
           },
-          "permission_mode": {
-            "$ref": "#/components/schemas/MenuPermissionMode"
-          },
-          "product_id": {
+          "product_code": {
             "anyOf": [
               {
-                "format": "uuid",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Id"
+            "title": "Product Code"
           },
           "sort_order": {
             "title": "Sort Order",
@@ -861,82 +847,19 @@
         },
         "required": [
           "id",
-          "product_id",
+          "product_code",
+          "feature_code",
           "parent_id",
           "code",
           "name",
           "path",
           "icon",
           "sort_order",
-          "permission_mode",
           "is_visible",
           "is_active"
         ],
         "title": "MenuListItem",
         "type": "object"
-      },
-      "MenuPermissionAssignmentRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "permission_ids": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "title": "Permission Ids",
-            "type": "array"
-          }
-        },
-        "required": [
-          "permission_ids"
-        ],
-        "title": "MenuPermissionAssignmentRequest",
-        "type": "object"
-      },
-      "MenuPermissionDetail": {
-        "additionalProperties": false,
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "menu_id": {
-            "format": "uuid",
-            "title": "Menu Id",
-            "type": "string"
-          },
-          "permission_code": {
-            "title": "Permission Code",
-            "type": "string"
-          },
-          "permission_id": {
-            "format": "uuid",
-            "title": "Permission Id",
-            "type": "string"
-          },
-          "permission_name": {
-            "title": "Permission Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "menu_id",
-          "permission_id",
-          "permission_code",
-          "permission_name",
-          "created_at"
-        ],
-        "title": "MenuPermissionDetail",
-        "type": "object"
-      },
-      "MenuPermissionMode": {
-        "enum": [
-          "any",
-          "all"
-        ],
-        "title": "MenuPermissionMode",
-        "type": "string"
       },
       "MenuPublic": {
         "additionalProperties": false,
@@ -950,6 +873,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "feature_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Code"
+          },
           "icon": {
             "anyOf": [
               {
@@ -1001,20 +935,16 @@
             ],
             "title": "Path"
           },
-          "permission_mode": {
-            "$ref": "#/components/schemas/MenuPermissionMode"
-          },
-          "product_id": {
+          "product_code": {
             "anyOf": [
               {
-                "format": "uuid",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Id"
+            "title": "Product Code"
           },
           "sort_order": {
             "title": "Sort Order",
@@ -1028,14 +958,14 @@
         },
         "required": [
           "id",
-          "product_id",
+          "product_code",
+          "feature_code",
           "parent_id",
           "code",
           "name",
           "path",
           "icon",
           "sort_order",
-          "permission_mode",
           "is_visible",
           "is_active",
           "created_at",
@@ -1058,6 +988,17 @@
             "title": "Code",
             "type": "string"
           },
+          "feature_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Code"
+          },
           "icon": {
             "anyOf": [
               {
@@ -1073,6 +1014,14 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "is_visible": {
+            "title": "Is Visible",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -1101,20 +1050,16 @@
             ],
             "title": "Path"
           },
-          "permission_mode": {
-            "$ref": "#/components/schemas/MenuPermissionMode"
-          },
-          "product_id": {
+          "product_code": {
             "anyOf": [
               {
-                "format": "uuid",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Id"
+            "title": "Product Code"
           },
           "sort_order": {
             "title": "Sort Order",
@@ -1123,14 +1068,16 @@
         },
         "required": [
           "id",
-          "product_id",
+          "product_code",
+          "feature_code",
           "parent_id",
           "code",
           "name",
           "path",
           "icon",
           "sort_order",
-          "permission_mode"
+          "is_visible",
+          "is_active"
         ],
         "title": "MenuTreeItem",
         "type": "object"
@@ -1138,6 +1085,18 @@
       "MenuUpdate": {
         "additionalProperties": false,
         "properties": {
+          "feature_code": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Code"
+          },
           "icon": {
             "anyOf": [
               {
@@ -1209,27 +1168,17 @@
             ],
             "title": "Path"
           },
-          "permission_mode": {
+          "product_code": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/MenuPermissionMode"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "product_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
+                "maxLength": 100,
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Id"
+            "title": "Product Code"
           },
           "sort_order": {
             "anyOf": [
@@ -1304,9 +1253,8 @@
           "product": {
             "$ref": "#/components/schemas/ProductSummary"
           },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
+          "product_code": {
+            "title": "Product Code",
             "type": "string"
           },
           "starts_at": {
@@ -1325,7 +1273,7 @@
         },
         "required": [
           "id",
-          "product_id",
+          "product_code",
           "plan_id",
           "status",
           "starts_at",
@@ -1476,27 +1424,6 @@
         "title": "PageResponse[MenuListItem]",
         "type": "object"
       },
-      "PageResponse_PermissionListItem_": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/PermissionListItem"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/PageMeta"
-          }
-        },
-        "required": [
-          "items",
-          "meta"
-        ],
-        "title": "PageResponse[PermissionListItem]",
-        "type": "object"
-      },
       "PageResponse_PlanListItem_": {
         "additionalProperties": false,
         "properties": {
@@ -1581,162 +1508,15 @@
         "title": "PageResponse[UserListItem]",
         "type": "object"
       },
-      "PermissionDetail": {
+      "PermissionMetadataUpdate": {
         "additionalProperties": false,
         "properties": {
           "code": {
+            "maxLength": 150,
+            "minLength": 3,
             "title": "Code",
             "type": "string"
           },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "is_active": {
-            "title": "Is Active",
-            "type": "boolean"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "product": {
-            "$ref": "#/components/schemas/ProductSummary"
-          },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "product_id",
-          "code",
-          "name",
-          "description",
-          "is_active",
-          "created_at",
-          "updated_at",
-          "product"
-        ],
-        "title": "PermissionDetail",
-        "type": "object"
-      },
-      "PermissionListItem": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "is_active": {
-            "title": "Is Active",
-            "type": "boolean"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "product": {
-            "$ref": "#/components/schemas/ProductSummary"
-          },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "product_id",
-          "code",
-          "name",
-          "description",
-          "is_active",
-          "created_at",
-          "updated_at",
-          "product"
-        ],
-        "title": "PermissionListItem",
-        "type": "object"
-      },
-      "PermissionSummary": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name"
-        ],
-        "title": "PermissionSummary",
-        "type": "object"
-      },
-      "PermissionUpdate": {
-        "additionalProperties": false,
-        "properties": {
           "description": {
             "anyOf": [
               {
@@ -1772,21 +1552,43 @@
               }
             ],
             "title": "Name"
-          },
-          "product_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Product Id"
           }
         },
-        "title": "PermissionUpdate",
+        "required": [
+          "code"
+        ],
+        "title": "PermissionMetadataUpdate",
+        "type": "object"
+      },
+      "PermissionResolveRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "permission_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permission Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "permission_codes"
+        ],
+        "title": "PermissionResolveRequest",
+        "type": "object"
+      },
+      "PermissionResolveResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResolvedPermissionItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "title": "PermissionResolveResponse",
         "type": "object"
       },
       "PlanCreate": {
@@ -1866,9 +1668,10 @@
             "title": "Price Amount",
             "type": "integer"
           },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
+          "product_code": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Product Code",
             "type": "string"
           },
           "sort_order": {
@@ -1880,7 +1683,7 @@
         "required": [
           "code",
           "name",
-          "product_id"
+          "product_code"
         ],
         "title": "PlanCreate",
         "type": "object"
@@ -1970,9 +1773,8 @@
             "title": "Price Amount",
             "type": "integer"
           },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
+          "product_code": {
+            "title": "Product Code",
             "type": "string"
           },
           "sort_order": {
@@ -1987,7 +1789,7 @@
         },
         "required": [
           "id",
-          "product_id",
+          "product_code",
           "code",
           "name",
           "description",
@@ -2081,9 +1883,8 @@
             "title": "Price Amount",
             "type": "integer"
           },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
+          "product_code": {
+            "title": "Product Code",
             "type": "string"
           },
           "product_name": {
@@ -2097,7 +1898,7 @@
         },
         "required": [
           "id",
-          "product_id",
+          "product_code",
           "code",
           "name",
           "product_name",
@@ -2136,17 +1937,16 @@
       "PlanPermissionAssignmentRequest": {
         "additionalProperties": false,
         "properties": {
-          "permission_ids": {
+          "permission_codes": {
             "items": {
-              "format": "uuid",
               "type": "string"
             },
-            "title": "Permission Ids",
+            "title": "Permission Codes",
             "type": "array"
           }
         },
         "required": [
-          "permission_ids"
+          "permission_codes"
         ],
         "title": "PlanPermissionAssignmentRequest",
         "type": "object"
@@ -2163,11 +1963,6 @@
             "title": "Permission Code",
             "type": "string"
           },
-          "permission_id": {
-            "format": "uuid",
-            "title": "Permission Id",
-            "type": "string"
-          },
           "permission_name": {
             "title": "Permission Name",
             "type": "string"
@@ -2180,7 +1975,6 @@
         },
         "required": [
           "plan_id",
-          "permission_id",
           "permission_code",
           "permission_name",
           "created_at"
@@ -2206,11 +2000,6 @@
             ],
             "title": "Description"
           },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
           "is_active": {
             "title": "Is Active",
             "type": "boolean"
@@ -2221,7 +2010,6 @@
           }
         },
         "required": [
-          "id",
           "code",
           "name",
           "description",
@@ -2303,9 +2091,8 @@
             "title": "Price Amount",
             "type": "integer"
           },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
+          "product_code": {
+            "title": "Product Code",
             "type": "string"
           },
           "sort_order": {
@@ -2320,7 +2107,7 @@
         },
         "required": [
           "id",
-          "product_id",
+          "product_code",
           "code",
           "name",
           "description",
@@ -3006,6 +2793,52 @@
         "title": "ResetPasswordRequest",
         "type": "object"
       },
+      "ResolvedPermissionItem": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "feature_code": {
+            "title": "Feature Code",
+            "type": "string"
+          },
+          "feature_name": {
+            "title": "Feature Name",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "is_active",
+          "feature_code",
+          "feature_name"
+        ],
+        "title": "ResolvedPermissionItem",
+        "type": "object"
+      },
       "SessionAdminPublic": {
         "additionalProperties": false,
         "properties": {
@@ -3298,9 +3131,8 @@
             "title": "Plan Id",
             "type": "string"
           },
-          "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
+          "product_code": {
+            "title": "Product Code",
             "type": "string"
           },
           "starts_at": {
@@ -3325,7 +3157,7 @@
         "required": [
           "id",
           "user_id",
-          "product_id",
+          "product_code",
           "plan_id",
           "status",
           "starts_at",
@@ -3976,19 +3808,18 @@
           },
           {
             "in": "query",
-            "name": "product_id",
+            "name": "product_code",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "format": "uuid",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Product Id"
+              "title": "Product Code"
             }
           },
           {
@@ -4117,113 +3948,18 @@
         "tags": [
           "Admin Features"
         ]
-      },
-      "post": {
-        "operationId": "createFeature",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FeatureCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FeaturePublic"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "AccessTokenCookie": []
-          }
-        ],
-        "summary": "Create Feature",
-        "tags": [
-          "Admin Features"
-        ]
       }
     },
-    "/api/v1/admin/features/{feature_id}": {
+    "/api/v1/admin/features/{feature_code}": {
       "get": {
         "operationId": "getFeature",
         "parameters": [
           {
             "in": "path",
-            "name": "feature_id",
+            "name": "feature_code",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Feature Id",
+              "title": "Feature Code",
               "type": "string"
             }
           }
@@ -4315,11 +4051,10 @@
         "parameters": [
           {
             "in": "path",
-            "name": "feature_id",
+            "name": "feature_code",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Feature Id",
+              "title": "Feature Code",
               "type": "string"
             }
           }
@@ -4339,7 +4074,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FeaturePublic"
+                  "$ref": "#/components/schemas/FeatureDetail"
                 }
               }
             },
@@ -4462,19 +4197,18 @@
           },
           {
             "in": "query",
-            "name": "product_id",
+            "name": "product_code",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "format": "uuid",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Product Id"
+              "title": "Product Code"
             }
           },
           {
@@ -4524,22 +4258,6 @@
                 }
               ],
               "title": "Is Visible"
-            }
-          },
-          {
-            "in": "query",
-            "name": "permission_mode",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/MenuPermissionMode"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Permission Mode"
             }
           },
           {
@@ -4755,19 +4473,18 @@
         "parameters": [
           {
             "in": "query",
-            "name": "product_id",
+            "name": "product_code",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "format": "uuid",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Product Id"
+              "title": "Product Code"
             }
           },
           {
@@ -5174,126 +4891,14 @@
         ]
       }
     },
-    "/api/v1/admin/menus/{menu_id}/permissions": {
-      "get": {
-        "operationId": "listMenuPermissions",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "menu_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Menu Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/MenuPermissionDetail"
-                  },
-                  "title": "Response Listmenupermissions",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "AccessTokenCookie": []
-          }
-        ],
-        "summary": "List Menu Permissions",
-        "tags": [
-          "Admin Menus"
-        ]
-      },
-      "put": {
-        "operationId": "replaceMenuPermissions",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "menu_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Menu Id",
-              "type": "string"
-            }
-          }
-        ],
+    "/api/v1/admin/permissions/resolve": {
+      "post": {
+        "operationId": "resolvePermissions",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MenuPermissionAssignmentRequest"
+                "$ref": "#/components/schemas/PermissionResolveRequest"
               }
             }
           },
@@ -5304,11 +4909,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/MenuPermissionDetail"
-                  },
-                  "title": "Response Replacemenupermissions",
-                  "type": "array"
+                  "$ref": "#/components/schemas/PermissionResolveResponse"
                 }
               }
             },
@@ -5380,371 +4981,7 @@
             "AccessTokenCookie": []
           }
         ],
-        "summary": "Replace Menu Permissions",
-        "tags": [
-          "Admin Menus"
-        ]
-      }
-    },
-    "/api/v1/admin/permissions": {
-      "get": {
-        "operationId": "listPermissions",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "page",
-            "required": false,
-            "schema": {
-              "default": 1,
-              "minimum": 1,
-              "title": "Page",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page_size",
-            "required": false,
-            "schema": {
-              "default": 20,
-              "maximum": 100,
-              "minimum": 1,
-              "title": "Page Size",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "search",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Search"
-            }
-          },
-          {
-            "in": "query",
-            "name": "is_active",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Is Active"
-            }
-          },
-          {
-            "in": "query",
-            "name": "product_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Product Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PageResponse_PermissionListItem_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "AccessTokenCookie": []
-          }
-        ],
-        "summary": "List Permissions",
-        "tags": [
-          "Admin Permissions"
-        ]
-      }
-    },
-    "/api/v1/admin/permissions/{permission_id}": {
-      "get": {
-        "operationId": "getPermission",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "permission_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Permission Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PermissionDetail"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "AccessTokenCookie": []
-          }
-        ],
-        "summary": "Get Permission",
-        "tags": [
-          "Admin Permissions"
-        ]
-      },
-      "patch": {
-        "operationId": "updatePermission",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "permission_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Permission Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PermissionUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PermissionDetail"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "AccessTokenCookie": []
-          }
-        ],
-        "summary": "Update Permission",
+        "summary": "Resolve Permissions",
         "tags": [
           "Admin Permissions"
         ]
@@ -5795,19 +5032,18 @@
           },
           {
             "in": "query",
-            "name": "product_id",
+            "name": "product_code",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "format": "uuid",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Product Id"
+              "title": "Product Code"
             }
           },
           {
@@ -10302,7 +9538,7 @@
       "name": "Admin Users"
     },
     {
-      "description": "Administrative permission management.",
+      "description": "Technical permission resolution APIs.",
       "name": "Admin Permissions"
     },
     {
