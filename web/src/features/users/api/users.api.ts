@@ -2,9 +2,7 @@ import { apiClient } from '@/services/api/api-client'
 import { API_ENDPOINTS } from '@/services/api/endpoints'
 import {
   type CreateUserRequest,
-  type PaginatedUserSubscriptionsResponse,
   type ListUsersParams,
-  type ListUserSubscriptionsParams,
   type PaginatedUsersResponse,
   type UpdateUserRequest,
   type UserDetail,
@@ -22,16 +20,6 @@ export const usersApi = {
   async detail(userId: string): Promise<UserDetail> {
     const response = await apiClient.get<UserDetail>(
       API_ENDPOINTS.admin.user(userId)
-    )
-    return response.data
-  },
-
-  async subscriptions(
-    params: ListUserSubscriptionsParams
-  ): Promise<PaginatedUserSubscriptionsResponse> {
-    const response = await apiClient.get<PaginatedUserSubscriptionsResponse>(
-      API_ENDPOINTS.admin.subscriptions,
-      { params }
     )
     return response.data
   },

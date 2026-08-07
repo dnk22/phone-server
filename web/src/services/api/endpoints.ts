@@ -8,6 +8,14 @@ export const API_ENDPOINTS = {
     products: '/admin/products',
     product: (productId: string) => `/admin/products/${productId}`,
     subscriptions: '/admin/subscriptions',
+    userSubscriptions: (userId: string) =>
+      `/admin/subscriptions/users/${userId}`,
+    cancelSubscription: (subscriptionId: string) =>
+      `/admin/subscriptions/${subscriptionId}/cancel`,
+    suspendSubscription: (subscriptionId: string) =>
+      `/admin/subscriptions/${subscriptionId}/suspend`,
+    resumeSubscription: (subscriptionId: string) =>
+      `/admin/subscriptions/${subscriptionId}/resume`,
     users: '/admin/users',
     user: (userId: string) => `/admin/users/${userId}`,
     activateUser: (userId: string) => `/admin/users/${userId}/activate`,

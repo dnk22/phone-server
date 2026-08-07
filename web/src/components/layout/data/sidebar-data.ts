@@ -23,6 +23,7 @@ import {
   GalleryVerticalEnd,
   Boxes,
   Layers3,
+  CreditCard,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -93,6 +94,11 @@ export const sidebarData: SidebarData = {
           title: 'Plans',
           url: '/admin/plans',
           icon: Layers3,
+        },
+        {
+          title: 'Subscriptions',
+          url: '/admin/subscriptions',
+          icon: CreditCard,
         },
       ],
     },

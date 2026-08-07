@@ -1,18 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { usersApi } from '../api/users.api'
-import { usersQueryKeys } from '../api/users.query-keys'
+import { useQueryErrorToast } from '@/hooks/use-query-error-toast'
+import { subscriptionApi } from '@/features/subscriptions/api/subscription-api'
+import { subscriptionQueryKeys } from '@/features/subscriptions/api/subscription-query-keys'
 
 export function useUserSubscriptions(userId: string) {
-  return useQuery({
-    queryKey: usersQueryKeys.subscriptions(userId),
-    queryFn: () =>
-      usersApi.subscriptions({
-        page: 1,
-        page_size: 100,
-        user_id: userId,
-        sort_by: 'starts_at',
-        sort_order: 'desc',
-      }),
+  const query = useQuery({
+    queryKey: subscriptionQueryKeys.userDetail(userId),
+    queryFn: () => subscriptionApi.userDetail(userId),
+    select: (data) => ({ items: data.subscriptions }),
     enabled: Boolean(userId),
   })
+  useQueryErrorToast(query.error, `admin-user-${userId}-subscriptions-error`)
+  return query
 }

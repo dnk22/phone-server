@@ -14,12 +14,11 @@ export type UserDetail = UserListItem & {
 }
 
 export type UserSubscriptionStatus =
+  | 'pending'
   | 'active'
-  | 'canceled'
+  | 'cancelled'
   | 'expired'
-  | 'past_due'
   | 'suspended'
-  | 'trialing'
 
 export type UserProductSubscription = {
   id: string
@@ -30,19 +29,10 @@ export type UserProductSubscription = {
   starts_at: string
   expires_at: string | null
   auto_renew: boolean
-}
-
-export type ListUserSubscriptionsParams = {
-  page?: number
-  page_size?: number
-  user_id?: string
-  sort_by?: 'created_at' | 'starts_at' | 'expires_at'
-  sort_order?: 'asc' | 'desc'
-}
-
-export type PaginatedUserSubscriptionsResponse = {
-  items: UserProductSubscription[]
-  meta: PageMeta
+  product_name: string
+  plan_name: string
+  is_paid: boolean
+  effective_now: boolean
 }
 
 export type ListUsersParams = {
