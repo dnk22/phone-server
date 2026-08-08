@@ -36,6 +36,9 @@ export const API_ENDPOINTS = {
     refresh: '/auth/refresh',
     register: '/auth/register',
   },
+  navigation: {
+    menus: '/navigation/menus',
+  },
 } as const
 
 export const AUTH_REFRESH_EXCLUDED_ENDPOINTS = new Set<string>([

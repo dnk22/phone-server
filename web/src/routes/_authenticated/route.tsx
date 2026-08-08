@@ -1,18 +1,14 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
+import {
+  navigationMenusQueryOptions,
+  requireAuthenticated,
+} from '@/app/navigation'
 import { AuthenticatedLayout } from '@/components/layout/AuthenticatedLayout'
-import { APP_ROUTES } from '@/config/routes'
-import { bootstrapAuth, useAuthStore } from '@/features/auth'
 
 export const Route = createFileRoute('/_authenticated')({
-  beforeLoad: async ({ location }) => {
-    await bootstrapAuth()
-
-    if (useAuthStore.getState().status !== 'authenticated') {
-      throw redirect({
-        to: APP_ROUTES.signIn,
-        search: { redirect: location.href },
-      })
-    }
+  beforeLoad: async ({ context, location }) => {
+    await requireAuthenticated(context, location.href)
+    await context.queryClient.ensureQueryData(navigationMenusQueryOptions())
   },
   component: AuthenticatedLayout,
 })

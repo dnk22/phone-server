@@ -2,30 +2,38 @@ import { useLayout } from '@/context/layout-provider'
 import {
   Sidebar,
   SidebarContent,
+  SidebarGroup,
+  SidebarMenu,
+  SidebarMenuSkeleton,
   SidebarHeader,
   SidebarRail,
 } from '@/components/ui/sidebar'
-import { sidebarData } from '../data/sidebar-data'
 import { AppTitle } from './AppTitle'
 import { NavGroup } from './NavGroup'
-
-// import { TeamSwitcher } from './TeamSwitcher'
+import { useNavigationGroups } from './use-navigation-groups'
 
 export function AppSidebar() {
   const { collapsible, variant } = useLayout()
+  const { groups, isLoading } = useNavigationGroups()
   return (
     <Sidebar collapsible={collapsible} variant={variant}>
       <SidebarHeader>
-        {/* <TeamSwitcher teams={sidebarData.teams} /> */}
-
-        {/* Replace <TeamSwitch /> with the following <AppTitle />
-         /* if you want to use the normal app title instead of TeamSwitch dropdown */}
         <AppTitle />
       </SidebarHeader>
       <SidebarContent>
-        {sidebarData.navGroups.map((props) => (
-          <NavGroup key={props.title} {...props} />
-        ))}
+        {isLoading ? (
+          <SidebarGroup>
+            <SidebarMenu>
+              {Array.from({ length: 5 }).map((_, index) => (
+                <SidebarMenuSkeleton key={index} showIcon />
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        ) : (
+          groups.map((props, index) => (
+            <NavGroup key={`${props.title}-${index}`} {...props} />
+          ))
+        )}
       </SidebarContent>
       <SidebarRail />
     </Sidebar>

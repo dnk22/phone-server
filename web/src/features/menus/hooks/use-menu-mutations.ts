@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { navigationQueryKeys } from '@/app/navigation'
 import { getApiErrorMessage } from '@/services/api/api-error'
 import { toast } from 'sonner'
 import { menuApi } from '../api/menu-api'
@@ -15,6 +16,7 @@ const invalidate = (
   Promise.all([
     client.invalidateQueries({ queryKey: menuQueryKeys.lists() }),
     client.invalidateQueries({ queryKey: menuQueryKeys.rootOptions() }),
+    client.invalidateQueries({ queryKey: navigationQueryKeys.menus() }),
     ...(menuId
       ? [client.invalidateQueries({ queryKey: menuQueryKeys.detail(menuId) })]
       : []),

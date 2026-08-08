@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { navigationQueryKeys } from '@/app/navigation'
 import { getApiErrorMessage } from '@/services/api/api-error'
 import { toast } from 'sonner'
 import { subscriptionApi } from '../api/subscription-api'
@@ -24,6 +25,9 @@ function useSubscriptionLifecycle(action: Action, userId: string) {
         }),
         queryClient.invalidateQueries({
           queryKey: subscriptionQueryKeys.userDetail(userId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: navigationQueryKeys.menus(),
         }),
       ])
       toast.success(successMessages[action])

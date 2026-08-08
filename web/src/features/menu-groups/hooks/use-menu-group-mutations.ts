@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { navigationQueryKeys } from '@/app/navigation'
 import { getApiErrorMessage } from '@/services/api/api-error'
 import { toast } from 'sonner'
 import { menuQueryKeys } from '@/features/menus/api/menu-query-keys'
@@ -15,7 +16,10 @@ export function useCreateMenuGroup() {
     mutationFn: (payload: CreateMenuGroupRequest) =>
       menuGroupApi.create(payload),
     onSuccess: async (group) => {
-      await client.invalidateQueries({ queryKey: menuGroupQueryKeys.lists() })
+      await Promise.all([
+        client.invalidateQueries({ queryKey: menuGroupQueryKeys.lists() }),
+        client.invalidateQueries({ queryKey: navigationQueryKeys.menus() }),
+      ])
       toast.success(`Đã tạo nhóm menu ${group.group_name}.`)
     },
     onError: (error) => toast.error(getApiErrorMessage(error)),
@@ -39,6 +43,7 @@ export function useUpdateMenuGroup() {
           queryKey: menuGroupQueryKeys.detail(group.group_code),
         }),
         client.invalidateQueries({ queryKey: menuQueryKeys.lists() }),
+        client.invalidateQueries({ queryKey: navigationQueryKeys.menus() }),
       ])
       toast.success(`Đã cập nhật nhóm menu ${group.group_name}.`)
     },
@@ -57,6 +62,7 @@ export function useDeleteMenuGroup() {
           queryKey: menuGroupQueryKeys.detail(groupCode),
         }),
         client.invalidateQueries({ queryKey: menuQueryKeys.lists() }),
+        client.invalidateQueries({ queryKey: navigationQueryKeys.menus() }),
       ])
       toast.success('Đã xóa nhóm menu.')
     },

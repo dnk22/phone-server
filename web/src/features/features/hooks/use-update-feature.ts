@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { navigationQueryKeys } from '@/app/navigation'
 import { getApiErrorMessage } from '@/services/api/api-error'
 import { toast } from 'sonner'
 import { permissionQueryKeys } from '@/features/permissions/api/permission-query-keys'
@@ -24,6 +25,9 @@ export function useUpdateFeature() {
         }),
         queryClient.invalidateQueries({
           queryKey: permissionQueryKeys.resolves(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: navigationQueryKeys.menus(),
         }),
       ])
       toast.success(`Đã cập nhật tính năng ${feature.name}.`)

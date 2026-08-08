@@ -1,16 +1,4 @@
-import { type LinkProps } from '@tanstack/react-router'
-
-type User = {
-  name: string
-  email: string
-  avatar: string
-}
-
-type Team = {
-  name: string
-  logo: React.ElementType
-  plan: string
-}
+import { type MenuRoute } from '@/app/navigation'
 
 type BaseNavItem = {
   title: string
@@ -19,12 +7,12 @@ type BaseNavItem = {
 }
 
 type NavLink = BaseNavItem & {
-  url: LinkProps['to'] | (string & {})
+  url: MenuRoute
   items?: never
 }
 
 type NavCollapsible = BaseNavItem & {
-  items: (BaseNavItem & { url: LinkProps['to'] | (string & {}) })[]
+  items: (BaseNavItem & { url: MenuRoute })[]
   url?: never
 }
 
@@ -35,10 +23,4 @@ type NavGroup = {
   items: NavItem[]
 }
 
-type SidebarData = {
-  user: User
-  teams: Team[]
-  navGroups: NavGroup[]
-}
-
-export type { SidebarData, NavGroup, NavItem, NavCollapsible, NavLink }
+export type { NavGroup, NavItem, NavCollapsible, NavLink }

@@ -1,5 +1,5 @@
-import { type ReactNode } from 'react'
-import { Link, useLocation } from '@tanstack/react-router'
+import { type ReactNode, useState } from 'react'
+import { Link, useMatchRoute } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import {
   Collapsible,
@@ -28,30 +28,25 @@ import {
 } from '../../ui/dropdown-menu'
 import {
   type NavCollapsible,
-  type NavItem,
   type NavLink,
   type NavGroup as NavGroupProps,
 } from '../types'
 
 export function NavGroup({ title, items }: NavGroupProps) {
   const { state, isMobile } = useSidebar()
-  const href = useLocation({ select: (location) => location.href })
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>{title}</SidebarGroupLabel>
+      {title ? <SidebarGroupLabel>{title}</SidebarGroupLabel> : null}
       <SidebarMenu>
         {items.map((item) => {
           const key = `${item.title}-${item.url}`
 
-          if (!item.items)
-            return <SidebarMenuLink key={key} item={item} href={href} />
+          if (!item.items) return <SidebarMenuLink key={key} item={item} />
 
           if (state === 'collapsed' && !isMobile)
-            return (
-              <SidebarMenuCollapsedDropdown key={key} item={item} href={href} />
-            )
+            return <SidebarMenuCollapsedDropdown key={key} item={item} />
 
-          return <SidebarMenuCollapsible key={key} item={item} href={href} />
+          return <SidebarMenuCollapsible key={key} item={item} />
         })}
       </SidebarMenu>
     </SidebarGroup>
@@ -62,15 +57,15 @@ function NavBadge({ children }: { children: ReactNode }) {
   return <Badge className='rounded-full px-1 py-0 text-xs'>{children}</Badge>
 }
 
-function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
+function SidebarMenuLink({ item }: { item: NavLink }) {
   const { setOpenMobile } = useSidebar()
+  const matchRoute = useMatchRoute()
+  const isActive = Boolean(
+    matchRoute({ to: item.url, fuzzy: item.url !== '/' })
+  )
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton
-        asChild
-        isActive={checkIsActive(href, item)}
-        tooltip={item.title}
-      >
+      <SidebarMenuButton asChild isActive={isActive} tooltip={item.title}>
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
           {item.icon && <item.icon />}
           <span>{item.title}</span>
@@ -81,18 +76,18 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
   )
 }
 
-function SidebarMenuCollapsible({
-  item,
-  href,
-}: {
-  item: NavCollapsible
-  href: string
-}) {
+function SidebarMenuCollapsible({ item }: { item: NavCollapsible }) {
   const { setOpenMobile } = useSidebar()
+  const matchRoute = useMatchRoute()
+  const isActive = (url: NavCollapsible['items'][number]['url']) =>
+    Boolean(matchRoute({ to: url, fuzzy: url !== '/' }))
+  const hasActiveChild = item.items.some((subItem) => isActive(subItem.url))
+  const [open, setOpen] = useState(false)
   return (
     <Collapsible
       asChild
-      defaultOpen={checkIsActive(href, item, true)}
+      open={hasActiveChild || open}
+      onOpenChange={setOpen}
       className='group/collapsible'
     >
       <SidebarMenuItem>
@@ -108,10 +103,7 @@ function SidebarMenuCollapsible({
           <SidebarMenuSub>
             {item.items.map((subItem) => (
               <SidebarMenuSubItem key={subItem.title}>
-                <SidebarMenuSubButton
-                  asChild
-                  isActive={checkIsActive(href, subItem)}
-                >
+                <SidebarMenuSubButton asChild isActive={isActive(subItem.url)}>
                   <Link to={subItem.url} onClick={() => setOpenMobile(false)}>
                     {subItem.icon && <subItem.icon />}
                     <span>{subItem.title}</span>
@@ -127,20 +119,17 @@ function SidebarMenuCollapsible({
   )
 }
 
-function SidebarMenuCollapsedDropdown({
-  item,
-  href,
-}: {
-  item: NavCollapsible
-  href: string
-}) {
+function SidebarMenuCollapsedDropdown({ item }: { item: NavCollapsible }) {
+  const matchRoute = useMatchRoute()
+  const isActive = (url: NavCollapsible['items'][number]['url']) =>
+    Boolean(matchRoute({ to: url, fuzzy: url !== '/' }))
   return (
     <SidebarMenuItem>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <SidebarMenuButton
             tooltip={item.title}
-            isActive={checkIsActive(href, item)}
+            isActive={item.items.some((subItem) => isActive(subItem.url))}
           >
             {item.icon && <item.icon />}
             <span>{item.title}</span>
@@ -157,7 +146,7 @@ function SidebarMenuCollapsedDropdown({
             <DropdownMenuItem key={`${sub.title}-${sub.url}`} asChild>
               <Link
                 to={sub.url}
-                className={`${checkIsActive(href, sub) ? 'bg-secondary' : ''}`}
+                className={isActive(sub.url) ? 'bg-secondary' : ''}
               >
                 {sub.icon && <sub.icon />}
                 <span className='max-w-52 text-wrap'>{sub.title}</span>
@@ -170,16 +159,5 @@ function SidebarMenuCollapsedDropdown({
         </DropdownMenuContent>
       </DropdownMenu>
     </SidebarMenuItem>
-  )
-}
-
-function checkIsActive(href: string, item: NavItem, mainNav = false) {
-  return (
-    href === item.url || // /endpint?search=param
-    href.split('?')[0] === item.url || // endpoint
-    !!item?.items?.filter((i) => i.url === href).length || // if child nav is active
-    (mainNav &&
-      href.split('/')[1] !== '' &&
-      href.split('/')[1] === item?.url?.split('/')[1])
   )
 }

@@ -4,6 +4,7 @@ export type AuthUser = {
   username?: string | null
   full_name?: string | null
   is_active: boolean
+  is_system_admin: boolean
 }
 
 export type LoginRequest = {

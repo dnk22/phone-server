@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { navigationQueryKeys } from '@/app/navigation'
 import { getApiErrorMessage } from '@/services/api/api-error'
 import { toast } from 'sonner'
 import { planApi } from '../api/plan-api'
@@ -12,6 +13,7 @@ export function useReplacePlanPermissions() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: planQueryKeys.lists() }),
       queryClient.invalidateQueries({ queryKey: planQueryKeys.detail(planId) }),
+      queryClient.invalidateQueries({ queryKey: navigationQueryKeys.menus() }),
     ])
 
   return useMutation({

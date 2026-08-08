@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { navigationQueryKeys } from '@/app/navigation'
 import { getApiErrorMessage } from '@/services/api/api-error'
 import { toast } from 'sonner'
 import { productApi } from '../api/product-api'
@@ -21,6 +22,9 @@ export function useUpdateProduct() {
         queryClient.invalidateQueries({ queryKey: productQueryKeys.lists() }),
         queryClient.invalidateQueries({
           queryKey: productQueryKeys.detail(product.id),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: navigationQueryKeys.menus(),
         }),
       ])
       toast.success(`Đã cập nhật sản phẩm ${product.name}.`)

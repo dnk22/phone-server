@@ -22,6 +22,7 @@ import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
 import { Route as authOtpRouteImport } from './routes/(auth)/otp'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
+import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
@@ -123,6 +124,11 @@ const AuthenticatedSettingsRouteRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
@@ -187,105 +193,105 @@ const AuthenticatedErrorsErrorRoute =
   } as any)
 const AuthenticatedAdminUsersIndexRoute =
   AuthenticatedAdminUsersIndexRouteImport.update({
-    id: '/admin/users/',
-    path: '/admin/users/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/users/',
+    path: '/users/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminSubscriptionsIndexRoute =
   AuthenticatedAdminSubscriptionsIndexRouteImport.update({
-    id: '/admin/subscriptions/',
-    path: '/admin/subscriptions/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/subscriptions/',
+    path: '/subscriptions/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminProductsIndexRoute =
   AuthenticatedAdminProductsIndexRouteImport.update({
-    id: '/admin/products/',
-    path: '/admin/products/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/products/',
+    path: '/products/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminPlansIndexRoute =
   AuthenticatedAdminPlansIndexRouteImport.update({
-    id: '/admin/plans/',
-    path: '/admin/plans/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/plans/',
+    path: '/plans/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminMenusIndexRoute =
   AuthenticatedAdminMenusIndexRouteImport.update({
-    id: '/admin/menus/',
-    path: '/admin/menus/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/menus/',
+    path: '/menus/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminMenuGroupsIndexRoute =
   AuthenticatedAdminMenuGroupsIndexRouteImport.update({
-    id: '/admin/menu-groups/',
-    path: '/admin/menu-groups/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/menu-groups/',
+    path: '/menu-groups/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminFeaturesIndexRoute =
   AuthenticatedAdminFeaturesIndexRouteImport.update({
-    id: '/admin/features/',
-    path: '/admin/features/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/features/',
+    path: '/features/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminUsersNewRoute =
   AuthenticatedAdminUsersNewRouteImport.update({
-    id: '/admin/users/new',
-    path: '/admin/users/new',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/users/new',
+    path: '/users/new',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminUsersUserIdRoute =
   AuthenticatedAdminUsersUserIdRouteImport.update({
-    id: '/admin/users/$userId',
-    path: '/admin/users/$userId',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/users/$userId',
+    path: '/users/$userId',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminProductsProductIdRoute =
   AuthenticatedAdminProductsProductIdRouteImport.update({
-    id: '/admin/products/$productId',
-    path: '/admin/products/$productId',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/products/$productId',
+    path: '/products/$productId',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminPlansNewRoute =
   AuthenticatedAdminPlansNewRouteImport.update({
-    id: '/admin/plans/new',
-    path: '/admin/plans/new',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/plans/new',
+    path: '/plans/new',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminPlansPlanIdRoute =
   AuthenticatedAdminPlansPlanIdRouteImport.update({
-    id: '/admin/plans/$planId',
-    path: '/admin/plans/$planId',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/plans/$planId',
+    path: '/plans/$planId',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminMenusNewRoute =
   AuthenticatedAdminMenusNewRouteImport.update({
-    id: '/admin/menus/new',
-    path: '/admin/menus/new',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/menus/new',
+    path: '/menus/new',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminMenusMenuIdRoute =
   AuthenticatedAdminMenusMenuIdRouteImport.update({
-    id: '/admin/menus/$menuId',
-    path: '/admin/menus/$menuId',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/menus/$menuId',
+    path: '/menus/$menuId',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminMenuGroupsNewRoute =
   AuthenticatedAdminMenuGroupsNewRouteImport.update({
-    id: '/admin/menu-groups/new',
-    path: '/admin/menu-groups/new',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/menu-groups/new',
+    path: '/menu-groups/new',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminMenuGroupsGroupCodeRoute =
   AuthenticatedAdminMenuGroupsGroupCodeRouteImport.update({
-    id: '/admin/menu-groups/$groupCode',
-    path: '/admin/menu-groups/$groupCode',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/menu-groups/$groupCode',
+    path: '/menu-groups/$groupCode',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminFeaturesFeatureCodeRoute =
   AuthenticatedAdminFeaturesFeatureCodeRouteImport.update({
-    id: '/admin/features/$featureCode',
-    path: '/admin/features/$featureCode',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/features/$featureCode',
+    path: '/features/$featureCode',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminUsersUserIdEditRoute =
   AuthenticatedAdminUsersUserIdEditRouteImport.update({
@@ -295,9 +301,9 @@ const AuthenticatedAdminUsersUserIdEditRoute =
   } as any)
 const AuthenticatedAdminSubscriptionsUsersUserIdRoute =
   AuthenticatedAdminSubscriptionsUsersUserIdRouteImport.update({
-    id: '/admin/subscriptions/users/$userId',
-    path: '/admin/subscriptions/users/$userId',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/subscriptions/users/$userId',
+    path: '/subscriptions/users/$userId',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminProductsProductIdEditRoute =
   AuthenticatedAdminProductsProductIdEditRouteImport.update({
@@ -332,6 +338,7 @@ const AuthenticatedAdminFeaturesFeatureCodeEditRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
+  '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
@@ -380,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/admin/users/$userId/edit': typeof AuthenticatedAdminUsersUserIdEditRoute
 }
 export interface FileRoutesByTo {
+  '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
   '/sign-in': typeof authSignInRoute
@@ -430,6 +438,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/otp': typeof authOtpRoute
@@ -482,6 +491,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/settings'
     | '/forgot-password'
     | '/otp'
@@ -530,6 +540,7 @@ export interface FileRouteTypes {
     | '/admin/users/$userId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/admin'
     | '/forgot-password'
     | '/otp'
     | '/sign-in'
@@ -579,6 +590,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authenticated'
+    | '/_authenticated/admin'
     | '/_authenticated/settings'
     | '/(auth)/forgot-password'
     | '/(auth)/otp'
@@ -735,6 +747,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/users/': {
       id: '/_authenticated/users/'
       path: '/users'
@@ -814,122 +833,122 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/admin/users/': {
       id: '/_authenticated/admin/users/'
-      path: '/admin/users'
+      path: '/users'
       fullPath: '/admin/users/'
       preLoaderRoute: typeof AuthenticatedAdminUsersIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/subscriptions/': {
       id: '/_authenticated/admin/subscriptions/'
-      path: '/admin/subscriptions'
+      path: '/subscriptions'
       fullPath: '/admin/subscriptions/'
       preLoaderRoute: typeof AuthenticatedAdminSubscriptionsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/products/': {
       id: '/_authenticated/admin/products/'
-      path: '/admin/products'
+      path: '/products'
       fullPath: '/admin/products/'
       preLoaderRoute: typeof AuthenticatedAdminProductsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/plans/': {
       id: '/_authenticated/admin/plans/'
-      path: '/admin/plans'
+      path: '/plans'
       fullPath: '/admin/plans/'
       preLoaderRoute: typeof AuthenticatedAdminPlansIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/menus/': {
       id: '/_authenticated/admin/menus/'
-      path: '/admin/menus'
+      path: '/menus'
       fullPath: '/admin/menus/'
       preLoaderRoute: typeof AuthenticatedAdminMenusIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/menu-groups/': {
       id: '/_authenticated/admin/menu-groups/'
-      path: '/admin/menu-groups'
+      path: '/menu-groups'
       fullPath: '/admin/menu-groups/'
       preLoaderRoute: typeof AuthenticatedAdminMenuGroupsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/features/': {
       id: '/_authenticated/admin/features/'
-      path: '/admin/features'
+      path: '/features'
       fullPath: '/admin/features/'
       preLoaderRoute: typeof AuthenticatedAdminFeaturesIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/users/new': {
       id: '/_authenticated/admin/users/new'
-      path: '/admin/users/new'
+      path: '/users/new'
       fullPath: '/admin/users/new'
       preLoaderRoute: typeof AuthenticatedAdminUsersNewRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/users/$userId': {
       id: '/_authenticated/admin/users/$userId'
-      path: '/admin/users/$userId'
+      path: '/users/$userId'
       fullPath: '/admin/users/$userId'
       preLoaderRoute: typeof AuthenticatedAdminUsersUserIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/products/$productId': {
       id: '/_authenticated/admin/products/$productId'
-      path: '/admin/products/$productId'
+      path: '/products/$productId'
       fullPath: '/admin/products/$productId'
       preLoaderRoute: typeof AuthenticatedAdminProductsProductIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/plans/new': {
       id: '/_authenticated/admin/plans/new'
-      path: '/admin/plans/new'
+      path: '/plans/new'
       fullPath: '/admin/plans/new'
       preLoaderRoute: typeof AuthenticatedAdminPlansNewRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/plans/$planId': {
       id: '/_authenticated/admin/plans/$planId'
-      path: '/admin/plans/$planId'
+      path: '/plans/$planId'
       fullPath: '/admin/plans/$planId'
       preLoaderRoute: typeof AuthenticatedAdminPlansPlanIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/menus/new': {
       id: '/_authenticated/admin/menus/new'
-      path: '/admin/menus/new'
+      path: '/menus/new'
       fullPath: '/admin/menus/new'
       preLoaderRoute: typeof AuthenticatedAdminMenusNewRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/menus/$menuId': {
       id: '/_authenticated/admin/menus/$menuId'
-      path: '/admin/menus/$menuId'
+      path: '/menus/$menuId'
       fullPath: '/admin/menus/$menuId'
       preLoaderRoute: typeof AuthenticatedAdminMenusMenuIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/menu-groups/new': {
       id: '/_authenticated/admin/menu-groups/new'
-      path: '/admin/menu-groups/new'
+      path: '/menu-groups/new'
       fullPath: '/admin/menu-groups/new'
       preLoaderRoute: typeof AuthenticatedAdminMenuGroupsNewRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/menu-groups/$groupCode': {
       id: '/_authenticated/admin/menu-groups/$groupCode'
-      path: '/admin/menu-groups/$groupCode'
+      path: '/menu-groups/$groupCode'
       fullPath: '/admin/menu-groups/$groupCode'
       preLoaderRoute: typeof AuthenticatedAdminMenuGroupsGroupCodeRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/features/$featureCode': {
       id: '/_authenticated/admin/features/$featureCode'
-      path: '/admin/features/$featureCode'
+      path: '/features/$featureCode'
       fullPath: '/admin/features/$featureCode'
       preLoaderRoute: typeof AuthenticatedAdminFeaturesFeatureCodeRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/users/$userId/edit': {
       id: '/_authenticated/admin/users/$userId/edit'
@@ -940,10 +959,10 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/admin/subscriptions/users/$userId': {
       id: '/_authenticated/admin/subscriptions/users/$userId'
-      path: '/admin/subscriptions/users/$userId'
+      path: '/subscriptions/users/$userId'
       fullPath: '/admin/subscriptions/users/$userId'
       preLoaderRoute: typeof AuthenticatedAdminSubscriptionsUsersUserIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/products/$productId/edit': {
       id: '/_authenticated/admin/products/$productId/edit'
@@ -982,29 +1001,6 @@ declare module '@tanstack/react-router' {
     }
   }
 }
-
-interface AuthenticatedSettingsRouteRouteChildren {
-  AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
-  AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
-  AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
-  AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
-  AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
-}
-
-const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteChildren =
-  {
-    AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
-    AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
-    AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
-    AuthenticatedSettingsNotificationsRoute:
-      AuthenticatedSettingsNotificationsRoute,
-    AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
-  }
-
-const AuthenticatedSettingsRouteRouteWithChildren =
-  AuthenticatedSettingsRouteRoute._addFileChildren(
-    AuthenticatedSettingsRouteRouteChildren,
-  )
 
 interface AuthenticatedAdminFeaturesFeatureCodeRouteChildren {
   AuthenticatedAdminFeaturesFeatureCodeEditRoute: typeof AuthenticatedAdminFeaturesFeatureCodeEditRoute
@@ -1096,15 +1092,7 @@ const AuthenticatedAdminUsersUserIdRouteWithChildren =
     AuthenticatedAdminUsersUserIdRouteChildren,
   )
 
-interface AuthenticatedRouteRouteChildren {
-  AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
-  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
-  AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
-  AuthenticatedAppsIndexRoute: typeof AuthenticatedAppsIndexRoute
-  AuthenticatedChatsIndexRoute: typeof AuthenticatedChatsIndexRoute
-  AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
-  AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
-  AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
+interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminFeaturesFeatureCodeRoute: typeof AuthenticatedAdminFeaturesFeatureCodeRouteWithChildren
   AuthenticatedAdminMenuGroupsGroupCodeRoute: typeof AuthenticatedAdminMenuGroupsGroupCodeRouteWithChildren
   AuthenticatedAdminMenuGroupsNewRoute: typeof AuthenticatedAdminMenuGroupsNewRoute
@@ -1125,7 +1113,79 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminSubscriptionsUsersUserIdRoute: typeof AuthenticatedAdminSubscriptionsUsersUserIdRoute
 }
 
+const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
+  {
+    AuthenticatedAdminFeaturesFeatureCodeRoute:
+      AuthenticatedAdminFeaturesFeatureCodeRouteWithChildren,
+    AuthenticatedAdminMenuGroupsGroupCodeRoute:
+      AuthenticatedAdminMenuGroupsGroupCodeRouteWithChildren,
+    AuthenticatedAdminMenuGroupsNewRoute: AuthenticatedAdminMenuGroupsNewRoute,
+    AuthenticatedAdminMenusMenuIdRoute:
+      AuthenticatedAdminMenusMenuIdRouteWithChildren,
+    AuthenticatedAdminMenusNewRoute: AuthenticatedAdminMenusNewRoute,
+    AuthenticatedAdminPlansPlanIdRoute:
+      AuthenticatedAdminPlansPlanIdRouteWithChildren,
+    AuthenticatedAdminPlansNewRoute: AuthenticatedAdminPlansNewRoute,
+    AuthenticatedAdminProductsProductIdRoute:
+      AuthenticatedAdminProductsProductIdRouteWithChildren,
+    AuthenticatedAdminUsersUserIdRoute:
+      AuthenticatedAdminUsersUserIdRouteWithChildren,
+    AuthenticatedAdminUsersNewRoute: AuthenticatedAdminUsersNewRoute,
+    AuthenticatedAdminFeaturesIndexRoute: AuthenticatedAdminFeaturesIndexRoute,
+    AuthenticatedAdminMenuGroupsIndexRoute:
+      AuthenticatedAdminMenuGroupsIndexRoute,
+    AuthenticatedAdminMenusIndexRoute: AuthenticatedAdminMenusIndexRoute,
+    AuthenticatedAdminPlansIndexRoute: AuthenticatedAdminPlansIndexRoute,
+    AuthenticatedAdminProductsIndexRoute: AuthenticatedAdminProductsIndexRoute,
+    AuthenticatedAdminSubscriptionsIndexRoute:
+      AuthenticatedAdminSubscriptionsIndexRoute,
+    AuthenticatedAdminUsersIndexRoute: AuthenticatedAdminUsersIndexRoute,
+    AuthenticatedAdminSubscriptionsUsersUserIdRoute:
+      AuthenticatedAdminSubscriptionsUsersUserIdRoute,
+  }
+
+const AuthenticatedAdminRouteRouteWithChildren =
+  AuthenticatedAdminRouteRoute._addFileChildren(
+    AuthenticatedAdminRouteRouteChildren,
+  )
+
+interface AuthenticatedSettingsRouteRouteChildren {
+  AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
+  AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
+  AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
+  AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
+  AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
+}
+
+const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteChildren =
+  {
+    AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
+    AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
+    AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
+    AuthenticatedSettingsNotificationsRoute:
+      AuthenticatedSettingsNotificationsRoute,
+    AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
+  }
+
+const AuthenticatedSettingsRouteRouteWithChildren =
+  AuthenticatedSettingsRouteRoute._addFileChildren(
+    AuthenticatedSettingsRouteRouteChildren,
+  )
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren
+  AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
+  AuthenticatedAppsIndexRoute: typeof AuthenticatedAppsIndexRoute
+  AuthenticatedChatsIndexRoute: typeof AuthenticatedChatsIndexRoute
+  AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
+  AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
+  AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
+}
+
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRouteRoute: AuthenticatedAdminRouteRouteWithChildren,
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
@@ -1134,33 +1194,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHelpCenterIndexRoute: AuthenticatedHelpCenterIndexRoute,
   AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
-  AuthenticatedAdminFeaturesFeatureCodeRoute:
-    AuthenticatedAdminFeaturesFeatureCodeRouteWithChildren,
-  AuthenticatedAdminMenuGroupsGroupCodeRoute:
-    AuthenticatedAdminMenuGroupsGroupCodeRouteWithChildren,
-  AuthenticatedAdminMenuGroupsNewRoute: AuthenticatedAdminMenuGroupsNewRoute,
-  AuthenticatedAdminMenusMenuIdRoute:
-    AuthenticatedAdminMenusMenuIdRouteWithChildren,
-  AuthenticatedAdminMenusNewRoute: AuthenticatedAdminMenusNewRoute,
-  AuthenticatedAdminPlansPlanIdRoute:
-    AuthenticatedAdminPlansPlanIdRouteWithChildren,
-  AuthenticatedAdminPlansNewRoute: AuthenticatedAdminPlansNewRoute,
-  AuthenticatedAdminProductsProductIdRoute:
-    AuthenticatedAdminProductsProductIdRouteWithChildren,
-  AuthenticatedAdminUsersUserIdRoute:
-    AuthenticatedAdminUsersUserIdRouteWithChildren,
-  AuthenticatedAdminUsersNewRoute: AuthenticatedAdminUsersNewRoute,
-  AuthenticatedAdminFeaturesIndexRoute: AuthenticatedAdminFeaturesIndexRoute,
-  AuthenticatedAdminMenuGroupsIndexRoute:
-    AuthenticatedAdminMenuGroupsIndexRoute,
-  AuthenticatedAdminMenusIndexRoute: AuthenticatedAdminMenusIndexRoute,
-  AuthenticatedAdminPlansIndexRoute: AuthenticatedAdminPlansIndexRoute,
-  AuthenticatedAdminProductsIndexRoute: AuthenticatedAdminProductsIndexRoute,
-  AuthenticatedAdminSubscriptionsIndexRoute:
-    AuthenticatedAdminSubscriptionsIndexRoute,
-  AuthenticatedAdminUsersIndexRoute: AuthenticatedAdminUsersIndexRoute,
-  AuthenticatedAdminSubscriptionsUsersUserIdRoute:
-    AuthenticatedAdminSubscriptionsUsersUserIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
