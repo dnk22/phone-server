@@ -129,6 +129,9 @@ Catalog commands:
 python -m app.scripts.sync_catalog --check
 python -m app.scripts.sync_catalog --dry-run
 python -m app.scripts.sync_catalog
+python -m app.scripts.seed_core --check
+python -m app.scripts.seed_core --dry-run
+python -m app.scripts.seed_core
 ```
 
 Ownership rules:
@@ -152,6 +155,7 @@ Ownership rules:
 alembic upgrade head
 python -m app.scripts.create_super_admin --email admin@example.com
 python -m app.scripts.sync_catalog
+python -m app.scripts.seed_core
 ```
 
 After sync, configure product metadata, plans, subscriptions, navigation, and
@@ -163,6 +167,7 @@ The root Makefile target `migrate-master-backend` runs:
 sync_catalog --check
 alembic upgrade head
 sync_catalog
+seed_core
 ```
 
 ## Auth And Sessions
