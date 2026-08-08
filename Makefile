@@ -17,6 +17,7 @@ DEVICE_CORE_PYTHON := $(DEVICE_CORE_VENV)/bin/python
 	run-device-core \
 	run-device-stream \
 	migrate-master-backend \
+	create-admin-account \
 	build-dashboard \
 	build-master-backend \
 	build-master-stream \
@@ -105,3 +106,6 @@ build-device-core:
 
 build-device-stream:
 	cd device-agent/stream-node && npm run build
+
+create-admin-account:
+	cd $(MASTER_BACKEND_DIR) && .venv/bin/python -m app.scripts.create_super_admin
