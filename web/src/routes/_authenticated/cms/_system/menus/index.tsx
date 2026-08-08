@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { MenuListPage } from '@/features/menus'
-import { menuFiltersSchema } from '@/features/menus/schemas/menu-filters-schema'
+import { MenuListPage } from '@/features/navigation-management/menus'
+import { menuFiltersSchema } from '@/features/navigation-management/menus/schemas/menu-filters-schema'
 
 export const Route = createFileRoute('/_authenticated/cms/_system/menus/')({
   validateSearch: menuFiltersSchema,
