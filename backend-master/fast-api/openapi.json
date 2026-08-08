@@ -1537,6 +1537,46 @@
         "title": "MySubscriptionDetail",
         "type": "object"
       },
+      "NavigationMenuGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "group_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Code"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
+          "menus": {
+            "items": {
+              "$ref": "#/components/schemas/NavigationMenuItem"
+            },
+            "title": "Menus",
+            "type": "array"
+          }
+        },
+        "required": [
+          "group_code",
+          "group_name"
+        ],
+        "title": "NavigationMenuGroup",
+        "type": "object"
+      },
       "NavigationMenuItem": {
         "additionalProperties": false,
         "properties": {
@@ -1551,6 +1591,17 @@
             "title": "Code",
             "type": "string"
           },
+          "feature_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Code"
+          },
           "icon": {
             "anyOf": [
               {
@@ -1561,11 +1612,6 @@
               }
             ],
             "title": "Icon"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
           },
           "name": {
             "title": "Name",
@@ -1581,21 +1627,37 @@
               }
             ],
             "title": "Path"
-          },
-          "sort_order": {
-            "title": "Sort Order",
-            "type": "integer"
           }
         },
         "required": [
-          "id",
           "code",
           "name",
           "path",
           "icon",
-          "sort_order"
+          "feature_code"
         ],
         "title": "NavigationMenuItem",
+        "type": "object"
+      },
+      "NavigationResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "feature_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Feature Codes",
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/NavigationMenuGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "title": "NavigationResponse",
         "type": "object"
       },
       "PageMeta": {
@@ -9495,11 +9557,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/NavigationMenuItem"
-                  },
-                  "title": "Response Getcurrentusernavigation",
-                  "type": "array"
+                  "$ref": "#/components/schemas/NavigationResponse"
                 }
               }
             },

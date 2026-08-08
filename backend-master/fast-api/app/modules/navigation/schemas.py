@@ -159,14 +159,24 @@ class MenuTreeItem(ORMModel):
     children: list[MenuTreeItem] = Field(default_factory=list)
 
 
-class NavigationMenuItem(ORMModel):
-    id: UUID
+class NavigationMenuItem(APIModel):
     code: str
     name: str
     path: str | None
     icon: str | None
-    sort_order: int
+    feature_code: str | None
     children: list[NavigationMenuItem] = Field(default_factory=list)
+
+
+class NavigationMenuGroup(APIModel):
+    group_code: str | None
+    group_name: str | None
+    menus: list[NavigationMenuItem] = Field(default_factory=list)
+
+
+class NavigationResponse(APIModel):
+    feature_codes: list[str] = Field(default_factory=list)
+    groups: list[NavigationMenuGroup] = Field(default_factory=list)
 
 
 MenuTreeItem.model_rebuild()

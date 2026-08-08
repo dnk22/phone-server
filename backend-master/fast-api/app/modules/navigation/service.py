@@ -16,10 +16,9 @@ from app.modules.catalog import repository as catalog_repository
 from app.modules.catalog.models import Feature, Product
 from app.modules.navigation import repository
 from app.modules.navigation.models import Menu, MenuGroup
-from app.modules.navigation.schemas import MenuCreate, MenuDetail, MenuGroupCreate, MenuGroupListItem, MenuGroupPublic, MenuGroupUpdate, MenuListItem, MenuPublic, MenuTreeItem, MenuUpdate, NavigationMenuItem
+from app.modules.navigation.schemas import MenuCreate, MenuDetail, MenuGroupCreate, MenuGroupListItem, MenuGroupPublic, MenuGroupUpdate, MenuListItem, MenuPublic, MenuTreeItem, MenuUpdate, NavigationMenuGroup, NavigationMenuItem, NavigationResponse
 from app.modules.rbac import repository as rbac_repository
 from app.modules.rbac.service import get_effective_permissions
-from app.modules.subscription.service import get_effective_product_codes_for_user
 from app.shared.schemas import PageMeta, PageResponse
 
 
@@ -256,39 +255,87 @@ async def get_admin_menu_tree(session: AsyncSession, *, product_code: str | None
 
 
 def _nav_item(menu: Menu, children: list[NavigationMenuItem] | None = None) -> NavigationMenuItem:
-    return NavigationMenuItem(id=menu.id, code=menu.code, name=menu.name, path=menu.path, icon=menu.icon, sort_order=menu.sort_order, children=children or [])
+    return NavigationMenuItem(
+        code=menu.code,
+        name=menu.name,
+        path=menu.path,
+        icon=menu.icon,
+        feature_code=menu.feature_code,
+        children=children or [],
+    )
 
 
-def _menu_passes(menu: Menu, *, effective_feature_codes: set[str], effective_product_codes: set[str]) -> bool:
-    if menu.feature_code is not None:
-        return menu.feature_code in effective_feature_codes
-    if menu.product_code is not None:
-        return menu.product_code in effective_product_codes
-    return True
+def _menu_sort_key(menu: Menu) -> tuple[int, str, str]:
+    return (menu.sort_order, menu.name.casefold(), menu.code)
 
 
-def build_navigation_tree(*, menus: list[Menu], effective_feature_codes: set[str], effective_product_codes: set[str]) -> list[NavigationMenuItem]:
-    menu_ids = {menu.id for menu in menus}
+def _ordinary_leaf_is_allowed(menu: Menu, feature_codes: set[str]) -> bool:
+    return menu.feature_code is not None and menu.feature_code in feature_codes
+
+
+def build_navigation_groups(
+    *,
+    rows: list[tuple[Menu, MenuGroup | None]],
+    feature_codes: set[str],
+    is_system_admin: bool,
+) -> list[NavigationMenuGroup]:
+    menu_ids = {menu.id for menu, _ in rows}
     children_by_parent: dict[UUID, list[Menu]] = {}
-    for menu in menus:
+    group_by_menu_id = {menu.id: group for menu, group in rows}
+    for menu, _ in rows:
         if menu.parent_id is not None and menu.parent_id in menu_ids:
             children_by_parent.setdefault(menu.parent_id, []).append(menu)
-    result: list[NavigationMenuItem] = []
-    for root in (menu for menu in menus if menu.parent_id is None):
-        visible_children = [_nav_item(child) for child in children_by_parent.get(root.id, []) if _menu_passes(child, effective_feature_codes=effective_feature_codes, effective_product_codes=effective_product_codes)]
-        if root.path is None and not visible_children:
+
+    grouped: dict[str | None, NavigationMenuGroup] = {}
+    roots = sorted(
+        (menu for menu, _ in rows if menu.parent_id is None),
+        key=lambda menu: (
+            (group_by_menu_id[menu.id].group_name if group_by_menu_id[menu.id] else "").casefold(),
+            group_by_menu_id[menu.id].group_code if group_by_menu_id[menu.id] else "",
+            *_menu_sort_key(menu),
+        ),
+    )
+    for root in roots:
+        if not is_system_admin and root.product_code is None and root.feature_code is None:
             continue
-        if _menu_passes(root, effective_feature_codes=effective_feature_codes, effective_product_codes=effective_product_codes) or visible_children:
-            result.append(_nav_item(root, visible_children))
-    return result
+
+        children = sorted(children_by_parent.get(root.id, []), key=_menu_sort_key)
+        if not is_system_admin:
+            children = [child for child in children if _ordinary_leaf_is_allowed(child, feature_codes)]
+        navigation_children = [_nav_item(child) for child in children]
+        root_is_allowed = is_system_admin or _ordinary_leaf_is_allowed(root, feature_codes)
+        if root.path is None and not navigation_children:
+            continue
+        if not root_is_allowed and not navigation_children:
+            continue
+
+        group = group_by_menu_id[root.id]
+        group_code = group.group_code if group else None
+        navigation_group = grouped.setdefault(
+            group_code,
+            NavigationMenuGroup(
+                group_code=group_code,
+                group_name=group.group_name if group else None,
+            ),
+        )
+        navigation_group.menus.append(_nav_item(root, navigation_children))
+    return list(grouped.values())
 
 
-async def get_current_user_navigation(session: AsyncSession, *, user_id: UUID, is_system_admin: bool = False, now: datetime | None = None) -> list[NavigationMenuItem]:
-    menus = await repository.get_candidate_navigation_menus(session)
+async def get_current_user_navigation(session: AsyncSession, *, user_id: UUID, is_system_admin: bool = False, now: datetime | None = None) -> NavigationResponse:
     if is_system_admin:
-        return build_navigation_tree(menus=menus, effective_feature_codes={menu.feature_code for menu in menus if menu.feature_code}, effective_product_codes={menu.product_code for menu in menus if menu.product_code})
-    effective_at = now or utc_now()
-    permissions = await get_effective_permissions(session, user_id=user_id, now=effective_at)
-    features = await rbac_repository.get_feature_codes_for_permission_codes(session, set(permissions.permission_codes))
-    products = await get_effective_product_codes_for_user(session, user_id=user_id, now=effective_at)
-    return build_navigation_tree(menus=menus, effective_feature_codes=features, effective_product_codes=products)
+        feature_codes = await repository.list_active_feature_codes(session)
+        rows = await repository.get_candidate_navigation_menus(session, feature_codes=None)
+    else:
+        effective_at = now or utc_now()
+        permissions = await get_effective_permissions(session, user_id=user_id, now=effective_at)
+        feature_codes = await rbac_repository.get_feature_codes_for_permission_codes(session, set(permissions.permission_codes))
+        rows = await repository.get_candidate_navigation_menus(session, feature_codes=feature_codes)
+    return NavigationResponse(
+        feature_codes=sorted(feature_codes),
+        groups=build_navigation_groups(
+            rows=rows,
+            feature_codes=feature_codes,
+            is_system_admin=is_system_admin,
+        ),
+    )

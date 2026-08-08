@@ -161,9 +161,19 @@ async def list_admin_menu_tree(session: AsyncSession, *, product_code: str | Non
     return list(await session.scalars(select(Menu).where(*conditions).order_by(Menu.sort_order, Menu.name)))
 
 
-async def get_candidate_navigation_menus(session: AsyncSession) -> list[Menu]:
+async def get_candidate_navigation_menus(
+    session: AsyncSession,
+    *,
+    feature_codes: set[str] | None,
+) -> list[tuple[Menu, MenuGroup | None]]:
+    access_conditions: list[object] = []
+    if feature_codes is not None:
+        access_conditions.append(
+            or_(Menu.parent_id.is_(None), Menu.feature_code.in_(feature_codes))
+        )
     statement = (
-        select(Menu)
+        select(Menu, MenuGroup)
+        .outerjoin(MenuGroup, MenuGroup.group_code == Menu.group_code)
         .outerjoin(Product, Product.code == Menu.product_code)
         .outerjoin(Feature, Feature.code == Menu.feature_code)
         .where(
@@ -171,7 +181,23 @@ async def get_candidate_navigation_menus(session: AsyncSession) -> list[Menu]:
             Menu.is_visible.is_(True),
             or_(Menu.product_code.is_(None), Product.is_active.is_(True)),
             or_(Menu.feature_code.is_(None), Feature.is_active.is_(True)),
+            *access_conditions,
         )
-        .order_by(Menu.sort_order, Menu.name)
+        .order_by(
+            func.coalesce(MenuGroup.group_name, ""),
+            func.coalesce(MenuGroup.group_code, ""),
+            Menu.sort_order,
+            Menu.name,
+            Menu.code,
+        )
     )
-    return list(await session.scalars(statement))
+    return [(row[0], row[1]) for row in (await session.execute(statement)).all()]
+
+
+async def list_active_feature_codes(session: AsyncSession) -> set[str]:
+    statement = (
+        select(Feature.code)
+        .join(Product, Product.code == Feature.product_code)
+        .where(Feature.is_active.is_(True), Product.is_active.is_(True))
+    )
+    return set(await session.scalars(statement))
