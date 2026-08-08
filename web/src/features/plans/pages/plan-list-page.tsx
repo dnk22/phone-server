@@ -22,7 +22,7 @@ export function PlanListPage() {
   })
   const productOptions = (productsQuery.data?.items ?? []).map((product) => ({
     label: product.name,
-    value: product.id,
+    value: product.code,
   }))
   return (
     <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>

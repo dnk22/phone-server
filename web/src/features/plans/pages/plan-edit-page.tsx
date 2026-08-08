@@ -13,7 +13,7 @@ import { useReplacePlanPermissions } from '../hooks/use-replace-plan-permissions
 import { useUpdatePlan } from '../hooks/use-update-plan'
 import {
   getPlanMetadataChanges,
-  permissionIdsChanged,
+  permissionCodesChanged,
   planToFormValues,
 } from '../utils/plan-utils'
 
@@ -59,16 +59,16 @@ export function PlanEditPage() {
               values
             )
             const metadataChanged = Object.keys(metadataChanges).length > 0
-            const permissionsChanged = permissionIdsChanged(
-              initialValues.permission_ids,
-              values.permission_ids
+            const permissionsChanged = permissionCodesChanged(
+              initialValues.permission_codes,
+              values.permission_codes
             )
             if (metadataChanged)
               await updatePlan.mutateAsync({ planId, payload: metadataChanges })
             if (permissionsChanged)
               await replacePermissions.mutateAsync({
                 planId,
-                permissionIds: values.permission_ids,
+                permissionCodes: values.permission_codes,
               })
             if (metadataChanged || permissionsChanged)
               toast.success(`Đã cập nhật gói ${values.name}.`)

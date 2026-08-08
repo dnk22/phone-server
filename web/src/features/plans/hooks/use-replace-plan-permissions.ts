@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { planApi } from '../api/plan-api'
 import { planQueryKeys } from '../api/plan-query-keys'
 
-type Variables = { planId: string; permissionIds: string[] }
+type Variables = { planId: string; permissionCodes: string[] }
 
 export function useReplacePlanPermissions() {
   const queryClient = useQueryClient()
@@ -15,8 +15,8 @@ export function useReplacePlanPermissions() {
     ])
 
   return useMutation({
-    mutationFn: ({ planId, permissionIds }: Variables) =>
-      planApi.replacePermissions(planId, { permission_ids: permissionIds }),
+    mutationFn: ({ planId, permissionCodes }: Variables) =>
+      planApi.replacePermissions(planId, { permission_codes: permissionCodes }),
     onSuccess: (_, variables) => invalidate(variables.planId),
     onError: (error, variables) => {
       void invalidate(variables.planId)

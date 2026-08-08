@@ -44,8 +44,8 @@ export function usePlansTable({ meta, search, navigate }: Params) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(() => {
     const filters: ColumnFiltersState = []
     if (search.search) filters.push({ id: 'name', value: search.search })
-    if (search.product_id)
-      filters.push({ id: 'product', value: [search.product_id] })
+    if (search.product_code)
+      filters.push({ id: 'product', value: [search.product_code] })
     for (const [id, value] of [
       ['status', search.is_active],
       ['default', search.is_default],
@@ -126,7 +126,7 @@ export function usePlansTable({ meta, search, navigate }: Params) {
           page: undefined,
           search:
             typeof text === 'string' && text.trim() ? text.trim() : undefined,
-          product_id: single('product'),
+          product_code: single('product'),
           is_active:
             single('status') === undefined
               ? undefined

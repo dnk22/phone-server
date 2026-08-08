@@ -5,17 +5,9 @@ export type PlanListPermission = {
   is_active: boolean
 }
 
-export type PlanPermission = {
-  id: string
-  code: string
-  name: string
-  description: string | null
-  is_active: boolean
-}
-
 export type Plan = {
   id: string
-  product_id: string
+  product_code: string
   code: string
   name: string
   description: string | null
@@ -38,24 +30,24 @@ export type PlanListItem = Omit<Plan, 'created_at' | 'updated_at'> & {
 
 export type PlanDetail = Plan & {
   permission_count: number
-  permissions: PlanPermission[]
+  permission_codes: string[]
 }
 
 export type CreatePlanRequest = Omit<Plan, 'id' | 'created_at' | 'updated_at'>
 
 export type UpdatePlanRequest = Partial<
-  Omit<CreatePlanRequest, 'product_id' | 'code'>
+  Omit<CreatePlanRequest, 'product_code' | 'code'>
 >
 
 export type ReplacePlanPermissionsRequest = {
-  permission_ids: string[]
+  permission_codes: string[]
 }
 
 export type ListPlansParams = {
   page?: number
   page_size?: number
   search?: string
-  product_id?: string
+  product_code?: string
   is_active?: boolean
   is_default?: boolean
   is_paid?: boolean

@@ -3,13 +3,15 @@ import { useQueryErrorToast } from '@/hooks/use-query-error-toast'
 import { permissionApi } from '@/features/permissions/api/permission-api'
 import { permissionQueryKeys } from '@/features/permissions/api/permission-query-keys'
 
-export function useProductPermissions(productId: string) {
-  const params = { page: 1, page_size: 100, product_id: productId }
+export function useProductPermissions(productCode: string) {
   const query = useQuery({
-    queryKey: permissionQueryKeys.list(params),
-    queryFn: () => permissionApi.list(params),
-    enabled: Boolean(productId),
+    queryKey: permissionQueryKeys.resolveByProduct(productCode),
+    queryFn: () => permissionApi.resolveByProduct(productCode),
+    enabled: Boolean(productCode),
   })
-  useQueryErrorToast(query.error, `plan-product-${productId}-permissions-error`)
+  useQueryErrorToast(
+    query.error,
+    `plan-product-${productCode}-permissions-error`
+  )
   return query
 }

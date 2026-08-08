@@ -58,14 +58,14 @@ export function PlanForm({
     resolver: zodResolver(planFormSchema),
     defaultValues: initialValues,
   })
-  const productId = useWatch({ control: form.control, name: 'product_id' })
-  const permissionIds = useWatch({
+  const productCode = useWatch({ control: form.control, name: 'product_code' })
+  const permissionCodes = useWatch({
     control: form.control,
-    name: 'permission_ids',
+    name: 'permission_codes',
   })
-  const permissionsQuery = useProductPermissions(productId)
+  const permissionsQuery = useProductPermissions(productCode)
   const productOptions = products.map((product) => ({
-    value: product.id,
+    value: product.code,
     label: `${product.name} (${product.code})`,
   }))
 
@@ -119,7 +119,7 @@ export function PlanForm({
           <CardContent className='space-y-4'>
             <FormField
               control={form.control}
-              name='product_id'
+              name='product_code'
               render={({ field }) => (
                 <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
                   <FormLabel className='col-span-2 text-end'>
@@ -129,7 +129,9 @@ export function PlanForm({
                     defaultValue={field.value}
                     onValueChange={(value) => {
                       field.onChange(value)
-                      form.setValue('permission_ids', [], { shouldDirty: true })
+                      form.setValue('permission_codes', [], {
+                        shouldDirty: true,
+                      })
                     }}
                     items={productOptions}
                     isPending={isProductsLoading}
@@ -339,10 +341,10 @@ export function PlanForm({
           <CardContent>
             <PlanPermissionSelector
               permissions={permissionsQuery.data?.items ?? []}
-              selectedIds={permissionIds}
+              selectedCodes={permissionCodes}
               isLoading={permissionsQuery.isLoading}
-              onChange={(ids) =>
-                form.setValue('permission_ids', ids, { shouldDirty: true })
+              onChange={(codes) =>
+                form.setValue('permission_codes', codes, { shouldDirty: true })
               }
             />
           </CardContent>

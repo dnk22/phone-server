@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const planFormSchema = z
   .object({
-    product_id: z.string().min(1, 'Sản phẩm là bắt buộc.'),
+    product_code: z.string().min(1, 'Sản phẩm là bắt buộc.'),
     code: z
       .string()
       .trim()
@@ -22,7 +22,7 @@ export const planFormSchema = z
     currency: z.string().trim().length(3, 'Mã tiền tệ phải có 3 ký tự.'),
     is_active: z.boolean(),
     sort_order: z.number().int('Thứ tự phải là số nguyên.'),
-    permission_ids: z.array(z.string()),
+    permission_codes: z.array(z.string()),
   })
   .superRefine((values, context) => {
     if ((values.duration_value === null) !== (values.duration_unit === null)) {

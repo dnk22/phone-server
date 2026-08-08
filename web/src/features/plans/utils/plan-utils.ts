@@ -8,7 +8,7 @@ import {
 } from '../types/plan.types'
 
 export const emptyPlanFormValues: PlanFormValues = {
-  product_id: '',
+  product_code: '',
   code: '',
   name: '',
   description: '',
@@ -20,12 +20,12 @@ export const emptyPlanFormValues: PlanFormValues = {
   currency: 'VND',
   is_active: true,
   sort_order: 0,
-  permission_ids: [],
+  permission_codes: [],
 }
 
 export function planToFormValues(plan: PlanDetail): PlanFormValues {
   return {
-    product_id: plan.product_id,
+    product_code: plan.product_code,
     code: plan.code,
     name: plan.name,
     description: plan.description ?? '',
@@ -37,7 +37,7 @@ export function planToFormValues(plan: PlanDetail): PlanFormValues {
     currency: plan.currency,
     is_active: plan.is_active,
     sort_order: plan.sort_order,
-    permission_ids: plan.permissions.map((permission) => permission.id),
+    permission_codes: plan.permission_codes,
   }
 }
 
@@ -60,7 +60,7 @@ export function formValuesToCreatePlan(
   values: PlanFormValues
 ): CreatePlanRequest {
   return {
-    product_id: values.product_id,
+    product_code: values.product_code,
     code: values.code.trim(),
     ...metadata(values),
   }
@@ -79,12 +79,12 @@ export function getPlanMetadataChanges(
   ) as UpdatePlanRequest
 }
 
-export function permissionIdsChanged(
-  initialIds: string[],
-  currentIds: string[]
+export function permissionCodesChanged(
+  initialCodes: string[],
+  currentCodes: string[]
 ) {
-  const normalize = (ids: string[]) => [...new Set(ids)].sort().join(',')
-  return normalize(initialIds) !== normalize(currentIds)
+  const normalize = (codes: string[]) => [...new Set(codes)].sort().join(',')
+  return normalize(initialCodes) !== normalize(currentCodes)
 }
 
 export function toListPlansParams(search: PlanFilters): ListPlansParams {
@@ -92,7 +92,7 @@ export function toListPlansParams(search: PlanFilters): ListPlansParams {
     page: search.page,
     page_size: search.page_size,
     search: search.search || undefined,
-    product_id: search.product_id,
+    product_code: search.product_code,
     is_active: search.is_active,
     is_default: search.is_default,
     is_paid: search.is_paid,

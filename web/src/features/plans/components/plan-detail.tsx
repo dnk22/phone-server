@@ -1,4 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { type ResolvedPermission } from '@/features/permissions/types/permission.types'
 import { type PlanDetail as PlanDetailType } from '../types/plan.types'
 import { formatPlanDate, formatPlanPrice } from '../utils/plan-utils'
 import { PlanStatusBadge } from './plan-status-badge'
@@ -21,10 +23,17 @@ function Row({
 export function PlanDetail({
   plan,
   productName,
+  permissions,
+  isPermissionsLoading,
 }: {
   plan: PlanDetailType
   productName?: string
+  permissions: ResolvedPermission[]
+  isPermissionsLoading?: boolean
 }) {
+  const permissionsByCode = new Map(
+    permissions.map((permission) => [permission.code, permission])
+  )
   return (
     <div className='space-y-4'>
       <Card className='border-none shadow-none'>
@@ -35,7 +44,7 @@ export function PlanDetail({
           <div className='divide-y border'>
             <Row label='Code'>{plan.code}</Row>
             <Row label='Tên gói'>{plan.name}</Row>
-            <Row label='Sản phẩm'>{productName ?? plan.product_id}</Row>
+            <Row label='Sản phẩm'>{productName ?? plan.product_code}</Row>
             <Row label='Mô tả'>{plan.description || '—'}</Row>
             <Row label='Gói mặc định'>
               <PlanStatusBadge
@@ -78,28 +87,45 @@ export function PlanDetail({
         </CardHeader>
         <CardContent>
           <div className='divide-y border'>
-            {plan.permissions.map((permission) => (
-              <div
-                key={permission.id}
-                className='grid grid-cols-[1fr_auto] items-center gap-4 p-4'
-              >
-                <div>
-                  <p className='text-sm font-medium'>{permission.name}</p>
-                  <p className='text-xs text-muted-foreground'>
-                    {permission.code}
-                    {permission.description
-                      ? ` · ${permission.description}`
-                      : ''}
-                  </p>
-                </div>
-                <PlanStatusBadge
-                  value={permission.is_active}
-                  trueLabel='Hoạt động'
-                  falseLabel='Ngừng'
-                />
-              </div>
-            ))}
-            {!plan.permissions.length ? (
+            {isPermissionsLoading
+              ? Array.from({ length: Math.min(plan.permission_count, 4) }).map(
+                  (_, index) => (
+                    <div key={index} className='p-4'>
+                      <Skeleton className='h-8 w-full' />
+                    </div>
+                  )
+                )
+              : null}
+            {!isPermissionsLoading &&
+              plan.permission_codes.map((code) => {
+                const permission = permissionsByCode.get(code)
+                return (
+                  <div
+                    key={code}
+                    className='grid grid-cols-[1fr_auto] items-center gap-4 p-4'
+                  >
+                    <div>
+                      <p className='text-sm font-medium'>
+                        {permission?.name ?? code}
+                      </p>
+                      <p className='text-xs text-muted-foreground'>
+                        {code}
+                        {permission?.description
+                          ? ` · ${permission.description}`
+                          : ''}
+                      </p>
+                    </div>
+                    {permission ? (
+                      <PlanStatusBadge
+                        value={permission.is_active}
+                        trueLabel='Hoạt động'
+                        falseLabel='Ngừng'
+                      />
+                    ) : null}
+                  </div>
+                )
+              })}
+            {!isPermissionsLoading && !plan.permission_codes.length ? (
               <p className='p-6 text-center text-sm text-muted-foreground'>
                 Chưa gán quyền cho gói này.
               </p>

@@ -86,8 +86,8 @@ export const sidebarData: SidebarData = {
           icon: Boxes,
         },
         {
-          title: 'Permissions',
-          url: '/admin/permissions',
+          title: 'Features',
+          url: '/admin/features',
           icon: ShieldCheck,
         },
         {

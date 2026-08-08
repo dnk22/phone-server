@@ -9,6 +9,7 @@ import { PlanDetail } from '../components/plan-detail'
 import { PlanDetailSkeleton } from '../components/plan-detail-skeleton'
 import { PlanPageHeader } from '../components/plan-page-header'
 import { usePlan } from '../hooks/use-plan'
+import { useProductPermissions } from '../hooks/use-product-permissions'
 
 const route = getRouteApi('/_authenticated/admin/plans/$planId')
 export function PlanDetailPage() {
@@ -16,6 +17,7 @@ export function PlanDetailPage() {
   const navigate = useNavigate()
   const planQuery = usePlan(planId)
   const plan = planQuery.data
+  const permissionsQuery = useProductPermissions(plan?.product_code ?? '')
   const productsQuery = useProducts({
     page: 1,
     page_size: 100,
@@ -23,7 +25,7 @@ export function PlanDetailPage() {
     sort_order: 'asc',
   })
   const productName = productsQuery.data?.items.find(
-    (product) => product.id === plan?.product_id
+    (product) => product.code === plan?.product_code
   )?.name
   return (
     <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
@@ -56,7 +58,12 @@ export function PlanDetailPage() {
       />
       {planQuery.isLoading ? <PlanDetailSkeleton /> : null}
       {!planQuery.isLoading && plan ? (
-        <PlanDetail plan={plan} productName={productName} />
+        <PlanDetail
+          plan={plan}
+          productName={productName}
+          permissions={permissionsQuery.data?.items ?? []}
+          isPermissionsLoading={permissionsQuery.isLoading}
+        />
       ) : null}
       {!planQuery.isLoading && !plan ? (
         <Card className='rounded-none'>

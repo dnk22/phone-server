@@ -1,7 +1,10 @@
 export const API_ENDPOINTS = {
   admin: {
-    permissions: '/admin/permissions',
-    permission: (permissionId: string) => `/admin/permissions/${permissionId}`,
+    features: '/admin/features',
+    feature: (featureCode: string) => `/admin/features/${featureCode}`,
+    featurePermissions: (featureCode: string) =>
+      `/admin/features/${featureCode}/permissions`,
+    permissionResolve: '/admin/permissions/resolve',
     plans: '/admin/plans',
     plan: (planId: string) => `/admin/plans/${planId}`,
     planPermissions: (planId: string) => `/admin/plans/${planId}/permissions`,

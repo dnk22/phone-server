@@ -43,11 +43,11 @@ export function PlanCreatePage() {
           const plan = await createPlan.mutateAsync(
             formValuesToCreatePlan(values)
           )
-          if (values.permission_ids.length) {
+          if (values.permission_codes.length) {
             try {
               await replacePermissions.mutateAsync({
                 planId: plan.id,
-                permissionIds: values.permission_ids,
+                permissionCodes: values.permission_codes,
               })
             } catch (error) {
               await navigate({

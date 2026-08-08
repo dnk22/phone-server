@@ -14,7 +14,7 @@ export const planFiltersSchema = z.object({
   page: z.coerce.number().int().min(1).optional().catch(1),
   page_size: z.coerce.number().int().min(1).max(100).optional().catch(20),
   search: z.string().optional().catch(''),
-  product_id: z.string().optional().catch(undefined),
+  product_code: z.string().optional().catch(undefined),
   is_active: booleanSearchSchema,
   is_default: booleanSearchSchema,
   is_paid: booleanSearchSchema,
