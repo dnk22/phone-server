@@ -254,13 +254,6 @@
             "title": "Name",
             "type": "string"
           },
-          "permissions": {
-            "items": {
-              "$ref": "#/components/schemas/FeaturePermissionItem"
-            },
-            "title": "Permissions",
-            "type": "array"
-          },
           "product_code": {
             "title": "Product Code",
             "type": "string"
@@ -319,12 +312,10 @@
             "title": "Name",
             "type": "string"
           },
-          "permissions": {
-            "items": {
-              "$ref": "#/components/schemas/FeaturePermissionItem"
-            },
-            "title": "Permissions",
-            "type": "array"
+          "permission_count": {
+            "minimum": 0.0,
+            "title": "Permission Count",
+            "type": "integer"
           },
           "product_code": {
             "title": "Product Code",
@@ -348,7 +339,8 @@
           "description",
           "is_active",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "permission_count"
         ],
         "title": "FeatureListItem",
         "type": "object"
@@ -387,6 +379,20 @@
           "is_active"
         ],
         "title": "FeaturePermissionItem",
+        "type": "object"
+      },
+      "FeaturePermissionsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FeaturePermissionItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "title": "FeaturePermissionsResponse",
         "type": "object"
       },
       "FeatureUpdate": {
@@ -1563,16 +1569,15 @@
       "PermissionResolveRequest": {
         "additionalProperties": false,
         "properties": {
-          "permission_codes": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Permission Codes",
-            "type": "array"
+          "product_code": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Product Code",
+            "type": "string"
           }
         },
         "required": [
-          "permission_codes"
+          "product_code"
         ],
         "title": "PermissionResolveRequest",
         "type": "object"
@@ -1757,17 +1762,17 @@
             "title": "Name",
             "type": "string"
           },
+          "permission_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permission Codes",
+            "type": "array"
+          },
           "permission_count": {
             "minimum": 0.0,
             "title": "Permission Count",
             "type": "integer"
-          },
-          "permissions": {
-            "items": {
-              "$ref": "#/components/schemas/PlanPermissionSummary"
-            },
-            "title": "Permissions",
-            "type": "array"
           },
           "price_amount": {
             "title": "Price Amount",
@@ -1980,42 +1985,6 @@
           "created_at"
         ],
         "title": "PlanPermissionDetail",
-        "type": "object"
-      },
-      "PlanPermissionSummary": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "is_active": {
-            "title": "Is Active",
-            "type": "boolean"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "name",
-          "description",
-          "is_active"
-        ],
-        "title": "PlanPermissionSummary",
         "type": "object"
       },
       "PlanPublic": {
@@ -4147,6 +4116,103 @@
           }
         ],
         "summary": "Update Feature",
+        "tags": [
+          "Admin Features"
+        ]
+      }
+    },
+    "/api/v1/admin/features/{feature_code}/permissions": {
+      "get": {
+        "operationId": "listFeaturePermissions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feature_code",
+            "required": true,
+            "schema": {
+              "title": "Feature Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturePermissionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "List Feature Permissions",
         "tags": [
           "Admin Features"
         ]
