@@ -8,6 +8,54 @@ from pydantic import Field, field_validator
 from app.shared.schemas import APIModel, ORMModel, require_timezone, trim_string
 
 
+class MenuGroupCreate(APIModel):
+    group_code: str = Field(min_length=1, max_length=100)
+    group_name: str = Field(min_length=1, max_length=150)
+
+    @field_validator("group_code")
+    @classmethod
+    def normalize_group_code(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if not normalized:
+            raise ValueError("group code cannot be blank")
+        return normalized
+
+    @field_validator("group_name")
+    @classmethod
+    def trim_group_name(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("group name cannot be blank")
+        return normalized
+
+
+class MenuGroupUpdate(APIModel):
+    group_name: str | None = Field(default=None, min_length=1, max_length=150)
+
+    @field_validator("group_name")
+    @classmethod
+    def trim_group_name(cls, value: str | None) -> str | None:
+        return trim_string(value)
+
+
+class MenuGroupPublic(ORMModel):
+    id: UUID
+    group_code: str
+    group_name: str
+    created_at: datetime
+    updated_at: datetime
+
+    @field_validator("created_at", "updated_at")
+    @classmethod
+    def validate_datetimes(cls, value: datetime) -> datetime:
+        return require_timezone(value)
+
+
+class MenuGroupListItem(APIModel):
+    group_code: str
+    group_name: str
+
+
 class MenuBase(APIModel):
     code: str = Field(min_length=2, max_length=100)
     name: str = Field(min_length=1, max_length=150)
@@ -24,12 +72,14 @@ class MenuBase(APIModel):
 
 
 class MenuCreate(MenuBase):
+    group_code: str | None = Field(default=None, max_length=100)
     product_code: str | None = Field(default=None, max_length=100)
     feature_code: str | None = Field(default=None, max_length=100)
     parent_id: UUID | None = None
 
 
 class MenuUpdate(APIModel):
+    group_code: str | None = Field(default=None, max_length=100)
     product_code: str | None = Field(default=None, max_length=100)
     feature_code: str | None = Field(default=None, max_length=100)
     parent_id: UUID | None = None
@@ -48,6 +98,7 @@ class MenuUpdate(APIModel):
 
 class MenuPublic(ORMModel):
     id: UUID
+    group_code: str | None
     product_code: str | None
     feature_code: str | None
     parent_id: UUID | None
@@ -69,8 +120,12 @@ class MenuPublic(ORMModel):
 
 class MenuListItem(ORMModel):
     id: UUID
+    group_code: str | None
+    group_name: str | None
     product_code: str | None
+    product_name: str | None
     feature_code: str | None
+    feature_name: str | None
     parent_id: UUID | None
     code: str
     name: str
@@ -83,10 +138,14 @@ class MenuListItem(ORMModel):
 
 class MenuDetail(MenuPublic):
     child_count: int = Field(ge=0)
+    group_name: str | None
+    product_name: str | None
+    feature_name: str | None
 
 
 class MenuTreeItem(ORMModel):
     id: UUID
+    group_code: str | None
     product_code: str | None
     feature_code: str | None
     parent_id: UUID | None

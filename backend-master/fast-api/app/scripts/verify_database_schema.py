@@ -18,6 +18,7 @@ CORE_TABLES = {
     "plan_permissions",
     "user_subscriptions",
     "menus",
+    "menu_groups",
 }
 
 REQUIRED_CONSTRAINTS = {
@@ -27,6 +28,7 @@ REQUIRED_CONSTRAINTS = {
     "user_subscriptions": {"ck_user_subscriptions_status"},
     "features": {"uq_features_code"},
     "menus": {"uq_menus_code"},
+    "menu_groups": {"uq_menu_groups_group_code"},
 }
 
 REQUIRED_INDEXES = {
@@ -34,7 +36,7 @@ REQUIRED_INDEXES = {
     "plans": {"uq_plans_one_default_per_product"},
     "features": {"ix_features_product_code"},
     "permissions": {"ix_permissions_feature_code"},
-    "menus": {"ix_menus_product_code", "ix_menus_feature_code"},
+    "menus": {"ix_menus_product_code", "ix_menus_feature_code", "ix_menus_group_code"},
     "user_subscriptions": {"ix_user_subscriptions_user_product_status"},
 }
 

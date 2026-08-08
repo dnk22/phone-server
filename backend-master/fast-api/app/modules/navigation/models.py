@@ -20,6 +20,17 @@ from sqlmodel import Field, SQLModel
 from app.database.mixins import created_at_field, updated_at_field, uuid_pk_field
 
 
+class MenuGroup(SQLModel, table=True):
+    __tablename__ = "menu_groups"
+    __table_args__ = (UniqueConstraint("group_code", name="uq_menu_groups_group_code"),)
+
+    id: uuid.UUID = uuid_pk_field()
+    group_code: str = Field(sa_column=Column(String(100), nullable=False))
+    group_name: str = Field(sa_column=Column(String(150), nullable=False))
+    created_at: datetime = created_at_field()
+    updated_at: datetime = updated_at_field()
+
+
 class Menu(SQLModel, table=True):
     __tablename__ = "menus"
     __table_args__ = (
@@ -30,6 +41,15 @@ class Menu(SQLModel, table=True):
     )
 
     id: uuid.UUID = uuid_pk_field()
+    group_code: str | None = Field(
+        default=None,
+        sa_column=Column(
+            String(100),
+            ForeignKey("menu_groups.group_code", ondelete="RESTRICT", onupdate="RESTRICT"),
+            nullable=True,
+            index=True,
+        ),
+    )
     product_code: str | None = Field(
         default=None,
         sa_column=Column(
