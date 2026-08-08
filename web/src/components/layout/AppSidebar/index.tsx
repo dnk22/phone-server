@@ -24,7 +24,7 @@ export function AppSidebar() {
         {isLoading ? (
           <SidebarGroup>
             <SidebarMenu>
-              {Array.from({ length: 5 }).map((_, index) => (
+              {Array.from({ length: 15 }).map((_, index) => (
                 <SidebarMenuSkeleton key={index} showIcon />
               ))}
             </SidebarMenu>
