@@ -7,27 +7,27 @@ import { SidebarNav } from './components/sidebar-nav'
 const sidebarNavItems = [
   {
     title: 'Profile',
-    href: '/settings',
+    href: '/cms/settings',
     icon: <UserCog size={18} />,
   },
   {
     title: 'Account',
-    href: '/settings/account',
+    href: '/cms/settings/account',
     icon: <Wrench size={18} />,
   },
   {
     title: 'Appearance',
-    href: '/settings/appearance',
+    href: '/cms/settings/appearance',
     icon: <Palette size={18} />,
   },
   {
     title: 'Notifications',
-    href: '/settings/notifications',
+    href: '/cms/settings/notifications',
     icon: <Bell size={18} />,
   },
   {
     title: 'Display',
-    href: '/settings/display',
+    href: '/cms/settings/display',
     icon: <Monitor size={18} />,
   },
 ]

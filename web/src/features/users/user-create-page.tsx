@@ -13,13 +13,13 @@ export function UserCreatePage() {
       <UserProfilePage
         mode='create'
         isSubmitting={createUser.isPending}
-        onCancel={() => navigate({ to: '/admin/users', search: {} })}
+        onCancel={() => navigate({ to: '/cms/users', search: {} })}
         onSubmit={async (values) => {
           const user = await createUser.mutateAsync(
             createFormValuesToRequest(values)
           )
           navigate({
-            to: '/admin/users/$userId',
+            to: '/cms/users/$userId',
             params: { userId: user.id },
           })
         }}

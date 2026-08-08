@@ -9,7 +9,7 @@ import { MenuDetail } from '../components/menu-detail'
 import { MenuPageHeader } from '../components/menu-page-header'
 import { useMenu } from '../hooks/use-menu'
 
-const route = getRouteApi('/_authenticated/admin/menus/$menuId')
+const route = getRouteApi('/_authenticated/cms/_system/menus/$menuId')
 export function MenuDetailPage() {
   const { menuId } = route.useParams()
   const navigate = useNavigate()
@@ -24,7 +24,7 @@ export function MenuDetailPage() {
           <div className='flex gap-2'>
             <Button
               variant='outline'
-              onClick={() => navigate({ to: '/admin/menus', search: {} })}
+              onClick={() => navigate({ to: '/cms/menus', search: {} })}
             >
               <ArrowLeft size={18} />
               Quay lại
@@ -33,7 +33,7 @@ export function MenuDetailPage() {
               disabled={!menu}
               onClick={() =>
                 navigate({
-                  to: '/admin/menus/$menuId/edit',
+                  to: '/cms/menus/$menuId/edit',
                   params: { menuId },
                 })
               }

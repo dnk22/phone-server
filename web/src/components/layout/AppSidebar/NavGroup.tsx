@@ -60,9 +60,7 @@ function NavBadge({ children }: { children: ReactNode }) {
 function SidebarMenuLink({ item }: { item: NavLink }) {
   const { setOpenMobile } = useSidebar()
   const matchRoute = useMatchRoute()
-  const isActive = Boolean(
-    matchRoute({ to: item.url, fuzzy: item.url !== '/' })
-  )
+  const isActive = Boolean(matchRoute({ to: item.url, fuzzy: true }))
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={isActive} tooltip={item.title}>
@@ -80,7 +78,7 @@ function SidebarMenuCollapsible({ item }: { item: NavCollapsible }) {
   const { setOpenMobile } = useSidebar()
   const matchRoute = useMatchRoute()
   const isActive = (url: NavCollapsible['items'][number]['url']) =>
-    Boolean(matchRoute({ to: url, fuzzy: url !== '/' }))
+    Boolean(matchRoute({ to: url, fuzzy: true }))
   const hasActiveChild = item.items.some((subItem) => isActive(subItem.url))
   const [open, setOpen] = useState(false)
   return (
@@ -122,7 +120,7 @@ function SidebarMenuCollapsible({ item }: { item: NavCollapsible }) {
 function SidebarMenuCollapsedDropdown({ item }: { item: NavCollapsible }) {
   const matchRoute = useMatchRoute()
   const isActive = (url: NavCollapsible['items'][number]['url']) =>
-    Boolean(matchRoute({ to: url, fuzzy: url !== '/' }))
+    Boolean(matchRoute({ to: url, fuzzy: true }))
   return (
     <SidebarMenuItem>
       <DropdownMenu>

@@ -9,7 +9,7 @@ import { MenuGroupDetail } from '../components/menu-group-detail'
 import { MenuGroupPageHeader } from '../components/menu-group-page-header'
 import { useMenuGroup } from '../hooks/use-menu-group'
 
-const route = getRouteApi('/_authenticated/admin/menu-groups/$groupCode')
+const route = getRouteApi('/_authenticated/cms/_system/menu-groups/$groupCode')
 export function MenuGroupDetailPage() {
   const { groupCode } = route.useParams()
   const navigate = useNavigate()
@@ -24,7 +24,7 @@ export function MenuGroupDetailPage() {
           <div className='flex gap-2'>
             <Button
               variant='outline'
-              onClick={() => navigate({ to: '/admin/menu-groups', search: {} })}
+              onClick={() => navigate({ to: '/cms/menu-groups', search: {} })}
             >
               <ArrowLeft size={18} />
               Quay lại
@@ -33,7 +33,7 @@ export function MenuGroupDetailPage() {
               disabled={!group}
               onClick={() =>
                 navigate({
-                  to: '/admin/menu-groups/$groupCode/edit',
+                  to: '/cms/menu-groups/$groupCode/edit',
                   params: { groupCode },
                 })
               }

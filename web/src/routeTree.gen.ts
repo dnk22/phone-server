@@ -9,8 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as authRouteRouteImport } from './routes/(auth)/route'
+import { Route as landingIndexRouteImport } from './routes/(landing)/index'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
@@ -21,52 +21,48 @@ import { Route as authSignIn2RouteImport } from './routes/(auth)/sign-in-2'
 import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
 import { Route as authOtpRouteImport } from './routes/(auth)/otp'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
-import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
-import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
-import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
-import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
-import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
-import { Route as AuthenticatedHelpCenterIndexRouteImport } from './routes/_authenticated/help-center/index'
-import { Route as AuthenticatedChatsIndexRouteImport } from './routes/_authenticated/chats/index'
-import { Route as AuthenticatedAppsIndexRouteImport } from './routes/_authenticated/apps/index'
-import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
-import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
-import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
-import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
-import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
-import { Route as AuthenticatedAdminUsersIndexRouteImport } from './routes/_authenticated/admin/users/index'
-import { Route as AuthenticatedAdminSubscriptionsIndexRouteImport } from './routes/_authenticated/admin/subscriptions/index'
-import { Route as AuthenticatedAdminProductsIndexRouteImport } from './routes/_authenticated/admin/products/index'
-import { Route as AuthenticatedAdminPlansIndexRouteImport } from './routes/_authenticated/admin/plans/index'
-import { Route as AuthenticatedAdminMenusIndexRouteImport } from './routes/_authenticated/admin/menus/index'
-import { Route as AuthenticatedAdminMenuGroupsIndexRouteImport } from './routes/_authenticated/admin/menu-groups/index'
-import { Route as AuthenticatedAdminFeaturesIndexRouteImport } from './routes/_authenticated/admin/features/index'
-import { Route as AuthenticatedAdminUsersNewRouteImport } from './routes/_authenticated/admin/users/new'
-import { Route as AuthenticatedAdminUsersUserIdRouteImport } from './routes/_authenticated/admin/users/$userId'
-import { Route as AuthenticatedAdminProductsProductIdRouteImport } from './routes/_authenticated/admin/products/$productId'
-import { Route as AuthenticatedAdminPlansNewRouteImport } from './routes/_authenticated/admin/plans/new'
-import { Route as AuthenticatedAdminPlansPlanIdRouteImport } from './routes/_authenticated/admin/plans/$planId'
-import { Route as AuthenticatedAdminMenusNewRouteImport } from './routes/_authenticated/admin/menus/new'
-import { Route as AuthenticatedAdminMenusMenuIdRouteImport } from './routes/_authenticated/admin/menus/$menuId'
-import { Route as AuthenticatedAdminMenuGroupsNewRouteImport } from './routes/_authenticated/admin/menu-groups/new'
-import { Route as AuthenticatedAdminMenuGroupsGroupCodeRouteImport } from './routes/_authenticated/admin/menu-groups/$groupCode'
-import { Route as AuthenticatedAdminFeaturesFeatureCodeRouteImport } from './routes/_authenticated/admin/features/$featureCode'
-import { Route as AuthenticatedAdminUsersUserIdEditRouteImport } from './routes/_authenticated/admin/users/$userId/edit'
-import { Route as AuthenticatedAdminSubscriptionsUsersUserIdRouteImport } from './routes/_authenticated/admin/subscriptions/users/$userId'
-import { Route as AuthenticatedAdminProductsProductIdEditRouteImport } from './routes/_authenticated/admin/products/$productId/edit'
-import { Route as AuthenticatedAdminPlansPlanIdEditRouteImport } from './routes/_authenticated/admin/plans/$planId/edit'
-import { Route as AuthenticatedAdminMenusMenuIdEditRouteImport } from './routes/_authenticated/admin/menus/$menuId/edit'
-import { Route as AuthenticatedAdminMenuGroupsGroupCodeEditRouteImport } from './routes/_authenticated/admin/menu-groups/$groupCode/edit'
-import { Route as AuthenticatedAdminFeaturesFeatureCodeEditRouteImport } from './routes/_authenticated/admin/features/$featureCode/edit'
+import { Route as AuthenticatedCmsRouteRouteImport } from './routes/_authenticated/cms/route'
+import { Route as AuthenticatedCmsIndexRouteImport } from './routes/_authenticated/cms/index'
+import { Route as AuthenticatedCmsSettingsRouteRouteImport } from './routes/_authenticated/cms/settings/route'
+import { Route as AuthenticatedCmsSystemRouteRouteImport } from './routes/_authenticated/cms/_system/route'
+import { Route as AuthenticatedCmsSettingsIndexRouteImport } from './routes/_authenticated/cms/settings/index'
+import { Route as AuthenticatedCmsSettingsNotificationsRouteImport } from './routes/_authenticated/cms/settings/notifications'
+import { Route as AuthenticatedCmsSettingsDisplayRouteImport } from './routes/_authenticated/cms/settings/display'
+import { Route as AuthenticatedCmsSettingsAppearanceRouteImport } from './routes/_authenticated/cms/settings/appearance'
+import { Route as AuthenticatedCmsSettingsAccountRouteImport } from './routes/_authenticated/cms/settings/account'
+import { Route as AuthenticatedCmsSystemUsersIndexRouteImport } from './routes/_authenticated/cms/_system/users/index'
+import { Route as AuthenticatedCmsSystemSubscriptionsIndexRouteImport } from './routes/_authenticated/cms/_system/subscriptions/index'
+import { Route as AuthenticatedCmsSystemProductsIndexRouteImport } from './routes/_authenticated/cms/_system/products/index'
+import { Route as AuthenticatedCmsSystemPlansIndexRouteImport } from './routes/_authenticated/cms/_system/plans/index'
+import { Route as AuthenticatedCmsSystemMenusIndexRouteImport } from './routes/_authenticated/cms/_system/menus/index'
+import { Route as AuthenticatedCmsSystemMenuGroupsIndexRouteImport } from './routes/_authenticated/cms/_system/menu-groups/index'
+import { Route as AuthenticatedCmsSystemFeaturesIndexRouteImport } from './routes/_authenticated/cms/_system/features/index'
+import { Route as AuthenticatedCmsSystemUsersNewRouteImport } from './routes/_authenticated/cms/_system/users/new'
+import { Route as AuthenticatedCmsSystemUsersUserIdRouteImport } from './routes/_authenticated/cms/_system/users/$userId'
+import { Route as AuthenticatedCmsSystemProductsProductIdRouteImport } from './routes/_authenticated/cms/_system/products/$productId'
+import { Route as AuthenticatedCmsSystemPlansNewRouteImport } from './routes/_authenticated/cms/_system/plans/new'
+import { Route as AuthenticatedCmsSystemPlansPlanIdRouteImport } from './routes/_authenticated/cms/_system/plans/$planId'
+import { Route as AuthenticatedCmsSystemMenusNewRouteImport } from './routes/_authenticated/cms/_system/menus/new'
+import { Route as AuthenticatedCmsSystemMenusMenuIdRouteImport } from './routes/_authenticated/cms/_system/menus/$menuId'
+import { Route as AuthenticatedCmsSystemMenuGroupsNewRouteImport } from './routes/_authenticated/cms/_system/menu-groups/new'
+import { Route as AuthenticatedCmsSystemMenuGroupsGroupCodeRouteImport } from './routes/_authenticated/cms/_system/menu-groups/$groupCode'
+import { Route as AuthenticatedCmsSystemFeaturesFeatureCodeRouteImport } from './routes/_authenticated/cms/_system/features/$featureCode'
+import { Route as AuthenticatedCmsSystemUsersUserIdEditRouteImport } from './routes/_authenticated/cms/_system/users/$userId/edit'
+import { Route as AuthenticatedCmsSystemSubscriptionsUsersUserIdRouteImport } from './routes/_authenticated/cms/_system/subscriptions/users/$userId'
+import { Route as AuthenticatedCmsSystemProductsProductIdEditRouteImport } from './routes/_authenticated/cms/_system/products/$productId/edit'
+import { Route as AuthenticatedCmsSystemPlansPlanIdEditRouteImport } from './routes/_authenticated/cms/_system/plans/$planId/edit'
+import { Route as AuthenticatedCmsSystemMenusMenuIdEditRouteImport } from './routes/_authenticated/cms/_system/menus/$menuId/edit'
+import { Route as AuthenticatedCmsSystemMenuGroupsGroupCodeEditRouteImport } from './routes/_authenticated/cms/_system/menu-groups/$groupCode/edit'
+import { Route as AuthenticatedCmsSystemFeaturesFeatureCodeEditRouteImport } from './routes/_authenticated/cms/_system/features/$featureCode/edit'
 
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const authRouteRoute = authRouteRouteImport.update({
+  id: '/(auth)',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
-  id: '/',
+const landingIndexRoute = landingIndexRouteImport.update({
+  id: '/(landing)/',
   path: '/',
-  getParentRoute: () => AuthenticatedRouteRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
 const errors503Route = errors503RouteImport.update({
   id: '/(errors)/503',
@@ -94,252 +90,228 @@ const errors401Route = errors401RouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const authSignUpRoute = authSignUpRouteImport.update({
-  id: '/(auth)/sign-up',
+  id: '/sign-up',
   path: '/sign-up',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => authRouteRoute,
 } as any)
 const authSignIn2Route = authSignIn2RouteImport.update({
-  id: '/(auth)/sign-in-2',
+  id: '/sign-in-2',
   path: '/sign-in-2',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => authRouteRoute,
 } as any)
 const authSignInRoute = authSignInRouteImport.update({
-  id: '/(auth)/sign-in',
+  id: '/sign-in',
   path: '/sign-in',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => authRouteRoute,
 } as any)
 const authOtpRoute = authOtpRouteImport.update({
-  id: '/(auth)/otp',
+  id: '/otp',
   path: '/otp',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => authRouteRoute,
 } as any)
 const authForgotPasswordRoute = authForgotPasswordRouteImport.update({
-  id: '/(auth)/forgot-password',
+  id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => authRouteRoute,
+} as any)
+const AuthenticatedCmsRouteRoute = AuthenticatedCmsRouteRouteImport.update({
+  id: '/_authenticated/cms',
+  path: '/cms',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedSettingsRouteRoute =
-  AuthenticatedSettingsRouteRouteImport.update({
+const AuthenticatedCmsIndexRoute = AuthenticatedCmsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedCmsRouteRoute,
+} as any)
+const AuthenticatedCmsSettingsRouteRoute =
+  AuthenticatedCmsSettingsRouteRouteImport.update({
     id: '/settings',
     path: '/settings',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AuthenticatedCmsRouteRoute,
   } as any)
-const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
-  id: '/users/',
-  path: '/users/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedTasksIndexRoute = AuthenticatedTasksIndexRouteImport.update({
-  id: '/tasks/',
-  path: '/tasks/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedSettingsIndexRoute =
-  AuthenticatedSettingsIndexRouteImport.update({
+const AuthenticatedCmsSystemRouteRoute =
+  AuthenticatedCmsSystemRouteRouteImport.update({
+    id: '/_system',
+    getParentRoute: () => AuthenticatedCmsRouteRoute,
+  } as any)
+const AuthenticatedCmsSettingsIndexRoute =
+  AuthenticatedCmsSettingsIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSettingsRouteRoute,
   } as any)
-const AuthenticatedHelpCenterIndexRoute =
-  AuthenticatedHelpCenterIndexRouteImport.update({
-    id: '/help-center/',
-    path: '/help-center/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedChatsIndexRoute = AuthenticatedChatsIndexRouteImport.update({
-  id: '/chats/',
-  path: '/chats/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAppsIndexRoute = AuthenticatedAppsIndexRouteImport.update({
-  id: '/apps/',
-  path: '/apps/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedSettingsNotificationsRoute =
-  AuthenticatedSettingsNotificationsRouteImport.update({
+const AuthenticatedCmsSettingsNotificationsRoute =
+  AuthenticatedCmsSettingsNotificationsRouteImport.update({
     id: '/notifications',
     path: '/notifications',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSettingsRouteRoute,
   } as any)
-const AuthenticatedSettingsDisplayRoute =
-  AuthenticatedSettingsDisplayRouteImport.update({
+const AuthenticatedCmsSettingsDisplayRoute =
+  AuthenticatedCmsSettingsDisplayRouteImport.update({
     id: '/display',
     path: '/display',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSettingsRouteRoute,
   } as any)
-const AuthenticatedSettingsAppearanceRoute =
-  AuthenticatedSettingsAppearanceRouteImport.update({
+const AuthenticatedCmsSettingsAppearanceRoute =
+  AuthenticatedCmsSettingsAppearanceRouteImport.update({
     id: '/appearance',
     path: '/appearance',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSettingsRouteRoute,
   } as any)
-const AuthenticatedSettingsAccountRoute =
-  AuthenticatedSettingsAccountRouteImport.update({
+const AuthenticatedCmsSettingsAccountRoute =
+  AuthenticatedCmsSettingsAccountRouteImport.update({
     id: '/account',
     path: '/account',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSettingsRouteRoute,
   } as any)
-const AuthenticatedErrorsErrorRoute =
-  AuthenticatedErrorsErrorRouteImport.update({
-    id: '/errors/$error',
-    path: '/errors/$error',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedAdminUsersIndexRoute =
-  AuthenticatedAdminUsersIndexRouteImport.update({
+const AuthenticatedCmsSystemUsersIndexRoute =
+  AuthenticatedCmsSystemUsersIndexRouteImport.update({
     id: '/users/',
     path: '/users/',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminSubscriptionsIndexRoute =
-  AuthenticatedAdminSubscriptionsIndexRouteImport.update({
+const AuthenticatedCmsSystemSubscriptionsIndexRoute =
+  AuthenticatedCmsSystemSubscriptionsIndexRouteImport.update({
     id: '/subscriptions/',
     path: '/subscriptions/',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminProductsIndexRoute =
-  AuthenticatedAdminProductsIndexRouteImport.update({
+const AuthenticatedCmsSystemProductsIndexRoute =
+  AuthenticatedCmsSystemProductsIndexRouteImport.update({
     id: '/products/',
     path: '/products/',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminPlansIndexRoute =
-  AuthenticatedAdminPlansIndexRouteImport.update({
+const AuthenticatedCmsSystemPlansIndexRoute =
+  AuthenticatedCmsSystemPlansIndexRouteImport.update({
     id: '/plans/',
     path: '/plans/',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminMenusIndexRoute =
-  AuthenticatedAdminMenusIndexRouteImport.update({
+const AuthenticatedCmsSystemMenusIndexRoute =
+  AuthenticatedCmsSystemMenusIndexRouteImport.update({
     id: '/menus/',
     path: '/menus/',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminMenuGroupsIndexRoute =
-  AuthenticatedAdminMenuGroupsIndexRouteImport.update({
+const AuthenticatedCmsSystemMenuGroupsIndexRoute =
+  AuthenticatedCmsSystemMenuGroupsIndexRouteImport.update({
     id: '/menu-groups/',
     path: '/menu-groups/',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminFeaturesIndexRoute =
-  AuthenticatedAdminFeaturesIndexRouteImport.update({
+const AuthenticatedCmsSystemFeaturesIndexRoute =
+  AuthenticatedCmsSystemFeaturesIndexRouteImport.update({
     id: '/features/',
     path: '/features/',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminUsersNewRoute =
-  AuthenticatedAdminUsersNewRouteImport.update({
+const AuthenticatedCmsSystemUsersNewRoute =
+  AuthenticatedCmsSystemUsersNewRouteImport.update({
     id: '/users/new',
     path: '/users/new',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminUsersUserIdRoute =
-  AuthenticatedAdminUsersUserIdRouteImport.update({
+const AuthenticatedCmsSystemUsersUserIdRoute =
+  AuthenticatedCmsSystemUsersUserIdRouteImport.update({
     id: '/users/$userId',
     path: '/users/$userId',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminProductsProductIdRoute =
-  AuthenticatedAdminProductsProductIdRouteImport.update({
+const AuthenticatedCmsSystemProductsProductIdRoute =
+  AuthenticatedCmsSystemProductsProductIdRouteImport.update({
     id: '/products/$productId',
     path: '/products/$productId',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminPlansNewRoute =
-  AuthenticatedAdminPlansNewRouteImport.update({
+const AuthenticatedCmsSystemPlansNewRoute =
+  AuthenticatedCmsSystemPlansNewRouteImport.update({
     id: '/plans/new',
     path: '/plans/new',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminPlansPlanIdRoute =
-  AuthenticatedAdminPlansPlanIdRouteImport.update({
+const AuthenticatedCmsSystemPlansPlanIdRoute =
+  AuthenticatedCmsSystemPlansPlanIdRouteImport.update({
     id: '/plans/$planId',
     path: '/plans/$planId',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminMenusNewRoute =
-  AuthenticatedAdminMenusNewRouteImport.update({
+const AuthenticatedCmsSystemMenusNewRoute =
+  AuthenticatedCmsSystemMenusNewRouteImport.update({
     id: '/menus/new',
     path: '/menus/new',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminMenusMenuIdRoute =
-  AuthenticatedAdminMenusMenuIdRouteImport.update({
+const AuthenticatedCmsSystemMenusMenuIdRoute =
+  AuthenticatedCmsSystemMenusMenuIdRouteImport.update({
     id: '/menus/$menuId',
     path: '/menus/$menuId',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminMenuGroupsNewRoute =
-  AuthenticatedAdminMenuGroupsNewRouteImport.update({
+const AuthenticatedCmsSystemMenuGroupsNewRoute =
+  AuthenticatedCmsSystemMenuGroupsNewRouteImport.update({
     id: '/menu-groups/new',
     path: '/menu-groups/new',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminMenuGroupsGroupCodeRoute =
-  AuthenticatedAdminMenuGroupsGroupCodeRouteImport.update({
+const AuthenticatedCmsSystemMenuGroupsGroupCodeRoute =
+  AuthenticatedCmsSystemMenuGroupsGroupCodeRouteImport.update({
     id: '/menu-groups/$groupCode',
     path: '/menu-groups/$groupCode',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminFeaturesFeatureCodeRoute =
-  AuthenticatedAdminFeaturesFeatureCodeRouteImport.update({
+const AuthenticatedCmsSystemFeaturesFeatureCodeRoute =
+  AuthenticatedCmsSystemFeaturesFeatureCodeRouteImport.update({
     id: '/features/$featureCode',
     path: '/features/$featureCode',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminUsersUserIdEditRoute =
-  AuthenticatedAdminUsersUserIdEditRouteImport.update({
+const AuthenticatedCmsSystemUsersUserIdEditRoute =
+  AuthenticatedCmsSystemUsersUserIdEditRouteImport.update({
     id: '/edit',
     path: '/edit',
-    getParentRoute: () => AuthenticatedAdminUsersUserIdRoute,
+    getParentRoute: () => AuthenticatedCmsSystemUsersUserIdRoute,
   } as any)
-const AuthenticatedAdminSubscriptionsUsersUserIdRoute =
-  AuthenticatedAdminSubscriptionsUsersUserIdRouteImport.update({
+const AuthenticatedCmsSystemSubscriptionsUsersUserIdRoute =
+  AuthenticatedCmsSystemSubscriptionsUsersUserIdRouteImport.update({
     id: '/subscriptions/users/$userId',
     path: '/subscriptions/users/$userId',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
+    getParentRoute: () => AuthenticatedCmsSystemRouteRoute,
   } as any)
-const AuthenticatedAdminProductsProductIdEditRoute =
-  AuthenticatedAdminProductsProductIdEditRouteImport.update({
+const AuthenticatedCmsSystemProductsProductIdEditRoute =
+  AuthenticatedCmsSystemProductsProductIdEditRouteImport.update({
     id: '/edit',
     path: '/edit',
-    getParentRoute: () => AuthenticatedAdminProductsProductIdRoute,
+    getParentRoute: () => AuthenticatedCmsSystemProductsProductIdRoute,
   } as any)
-const AuthenticatedAdminPlansPlanIdEditRoute =
-  AuthenticatedAdminPlansPlanIdEditRouteImport.update({
+const AuthenticatedCmsSystemPlansPlanIdEditRoute =
+  AuthenticatedCmsSystemPlansPlanIdEditRouteImport.update({
     id: '/edit',
     path: '/edit',
-    getParentRoute: () => AuthenticatedAdminPlansPlanIdRoute,
+    getParentRoute: () => AuthenticatedCmsSystemPlansPlanIdRoute,
   } as any)
-const AuthenticatedAdminMenusMenuIdEditRoute =
-  AuthenticatedAdminMenusMenuIdEditRouteImport.update({
+const AuthenticatedCmsSystemMenusMenuIdEditRoute =
+  AuthenticatedCmsSystemMenusMenuIdEditRouteImport.update({
     id: '/edit',
     path: '/edit',
-    getParentRoute: () => AuthenticatedAdminMenusMenuIdRoute,
+    getParentRoute: () => AuthenticatedCmsSystemMenusMenuIdRoute,
   } as any)
-const AuthenticatedAdminMenuGroupsGroupCodeEditRoute =
-  AuthenticatedAdminMenuGroupsGroupCodeEditRouteImport.update({
+const AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute =
+  AuthenticatedCmsSystemMenuGroupsGroupCodeEditRouteImport.update({
     id: '/edit',
     path: '/edit',
-    getParentRoute: () => AuthenticatedAdminMenuGroupsGroupCodeRoute,
+    getParentRoute: () => AuthenticatedCmsSystemMenuGroupsGroupCodeRoute,
   } as any)
-const AuthenticatedAdminFeaturesFeatureCodeEditRoute =
-  AuthenticatedAdminFeaturesFeatureCodeEditRouteImport.update({
+const AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute =
+  AuthenticatedCmsSystemFeaturesFeatureCodeEditRouteImport.update({
     id: '/edit',
     path: '/edit',
-    getParentRoute: () => AuthenticatedAdminFeaturesFeatureCodeRoute,
+    getParentRoute: () => AuthenticatedCmsSystemFeaturesFeatureCodeRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AuthenticatedIndexRoute
-  '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
-  '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
+  '/cms': typeof AuthenticatedCmsSystemRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
   '/sign-in': typeof authSignInRoute
@@ -350,44 +322,40 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
-  '/errors/$error': typeof AuthenticatedErrorsErrorRoute
-  '/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
-  '/settings/display': typeof AuthenticatedSettingsDisplayRoute
-  '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
-  '/apps/': typeof AuthenticatedAppsIndexRoute
-  '/chats/': typeof AuthenticatedChatsIndexRoute
-  '/help-center/': typeof AuthenticatedHelpCenterIndexRoute
-  '/settings/': typeof AuthenticatedSettingsIndexRoute
-  '/tasks/': typeof AuthenticatedTasksIndexRoute
-  '/users/': typeof AuthenticatedUsersIndexRoute
-  '/admin/features/$featureCode': typeof AuthenticatedAdminFeaturesFeatureCodeRouteWithChildren
-  '/admin/menu-groups/$groupCode': typeof AuthenticatedAdminMenuGroupsGroupCodeRouteWithChildren
-  '/admin/menu-groups/new': typeof AuthenticatedAdminMenuGroupsNewRoute
-  '/admin/menus/$menuId': typeof AuthenticatedAdminMenusMenuIdRouteWithChildren
-  '/admin/menus/new': typeof AuthenticatedAdminMenusNewRoute
-  '/admin/plans/$planId': typeof AuthenticatedAdminPlansPlanIdRouteWithChildren
-  '/admin/plans/new': typeof AuthenticatedAdminPlansNewRoute
-  '/admin/products/$productId': typeof AuthenticatedAdminProductsProductIdRouteWithChildren
-  '/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRouteWithChildren
-  '/admin/users/new': typeof AuthenticatedAdminUsersNewRoute
-  '/admin/features/': typeof AuthenticatedAdminFeaturesIndexRoute
-  '/admin/menu-groups/': typeof AuthenticatedAdminMenuGroupsIndexRoute
-  '/admin/menus/': typeof AuthenticatedAdminMenusIndexRoute
-  '/admin/plans/': typeof AuthenticatedAdminPlansIndexRoute
-  '/admin/products/': typeof AuthenticatedAdminProductsIndexRoute
-  '/admin/subscriptions/': typeof AuthenticatedAdminSubscriptionsIndexRoute
-  '/admin/users/': typeof AuthenticatedAdminUsersIndexRoute
-  '/admin/features/$featureCode/edit': typeof AuthenticatedAdminFeaturesFeatureCodeEditRoute
-  '/admin/menu-groups/$groupCode/edit': typeof AuthenticatedAdminMenuGroupsGroupCodeEditRoute
-  '/admin/menus/$menuId/edit': typeof AuthenticatedAdminMenusMenuIdEditRoute
-  '/admin/plans/$planId/edit': typeof AuthenticatedAdminPlansPlanIdEditRoute
-  '/admin/products/$productId/edit': typeof AuthenticatedAdminProductsProductIdEditRoute
-  '/admin/subscriptions/users/$userId': typeof AuthenticatedAdminSubscriptionsUsersUserIdRoute
-  '/admin/users/$userId/edit': typeof AuthenticatedAdminUsersUserIdEditRoute
+  '/': typeof landingIndexRoute
+  '/cms/settings': typeof AuthenticatedCmsSettingsRouteRouteWithChildren
+  '/cms/': typeof AuthenticatedCmsIndexRoute
+  '/cms/settings/account': typeof AuthenticatedCmsSettingsAccountRoute
+  '/cms/settings/appearance': typeof AuthenticatedCmsSettingsAppearanceRoute
+  '/cms/settings/display': typeof AuthenticatedCmsSettingsDisplayRoute
+  '/cms/settings/notifications': typeof AuthenticatedCmsSettingsNotificationsRoute
+  '/cms/settings/': typeof AuthenticatedCmsSettingsIndexRoute
+  '/cms/features/$featureCode': typeof AuthenticatedCmsSystemFeaturesFeatureCodeRouteWithChildren
+  '/cms/menu-groups/$groupCode': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeRouteWithChildren
+  '/cms/menu-groups/new': typeof AuthenticatedCmsSystemMenuGroupsNewRoute
+  '/cms/menus/$menuId': typeof AuthenticatedCmsSystemMenusMenuIdRouteWithChildren
+  '/cms/menus/new': typeof AuthenticatedCmsSystemMenusNewRoute
+  '/cms/plans/$planId': typeof AuthenticatedCmsSystemPlansPlanIdRouteWithChildren
+  '/cms/plans/new': typeof AuthenticatedCmsSystemPlansNewRoute
+  '/cms/products/$productId': typeof AuthenticatedCmsSystemProductsProductIdRouteWithChildren
+  '/cms/users/$userId': typeof AuthenticatedCmsSystemUsersUserIdRouteWithChildren
+  '/cms/users/new': typeof AuthenticatedCmsSystemUsersNewRoute
+  '/cms/features/': typeof AuthenticatedCmsSystemFeaturesIndexRoute
+  '/cms/menu-groups/': typeof AuthenticatedCmsSystemMenuGroupsIndexRoute
+  '/cms/menus/': typeof AuthenticatedCmsSystemMenusIndexRoute
+  '/cms/plans/': typeof AuthenticatedCmsSystemPlansIndexRoute
+  '/cms/products/': typeof AuthenticatedCmsSystemProductsIndexRoute
+  '/cms/subscriptions/': typeof AuthenticatedCmsSystemSubscriptionsIndexRoute
+  '/cms/users/': typeof AuthenticatedCmsSystemUsersIndexRoute
+  '/cms/features/$featureCode/edit': typeof AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute
+  '/cms/menu-groups/$groupCode/edit': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute
+  '/cms/menus/$menuId/edit': typeof AuthenticatedCmsSystemMenusMenuIdEditRoute
+  '/cms/plans/$planId/edit': typeof AuthenticatedCmsSystemPlansPlanIdEditRoute
+  '/cms/products/$productId/edit': typeof AuthenticatedCmsSystemProductsProductIdEditRoute
+  '/cms/subscriptions/users/$userId': typeof AuthenticatedCmsSystemSubscriptionsUsersUserIdRoute
+  '/cms/users/$userId/edit': typeof AuthenticatedCmsSystemUsersUserIdEditRoute
 }
 export interface FileRoutesByTo {
-  '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
   '/sign-in': typeof authSignInRoute
@@ -398,48 +366,42 @@ export interface FileRoutesByTo {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
-  '/': typeof AuthenticatedIndexRoute
-  '/errors/$error': typeof AuthenticatedErrorsErrorRoute
-  '/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
-  '/settings/display': typeof AuthenticatedSettingsDisplayRoute
-  '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
-  '/apps': typeof AuthenticatedAppsIndexRoute
-  '/chats': typeof AuthenticatedChatsIndexRoute
-  '/help-center': typeof AuthenticatedHelpCenterIndexRoute
-  '/settings': typeof AuthenticatedSettingsIndexRoute
-  '/tasks': typeof AuthenticatedTasksIndexRoute
-  '/users': typeof AuthenticatedUsersIndexRoute
-  '/admin/features/$featureCode': typeof AuthenticatedAdminFeaturesFeatureCodeRouteWithChildren
-  '/admin/menu-groups/$groupCode': typeof AuthenticatedAdminMenuGroupsGroupCodeRouteWithChildren
-  '/admin/menu-groups/new': typeof AuthenticatedAdminMenuGroupsNewRoute
-  '/admin/menus/$menuId': typeof AuthenticatedAdminMenusMenuIdRouteWithChildren
-  '/admin/menus/new': typeof AuthenticatedAdminMenusNewRoute
-  '/admin/plans/$planId': typeof AuthenticatedAdminPlansPlanIdRouteWithChildren
-  '/admin/plans/new': typeof AuthenticatedAdminPlansNewRoute
-  '/admin/products/$productId': typeof AuthenticatedAdminProductsProductIdRouteWithChildren
-  '/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRouteWithChildren
-  '/admin/users/new': typeof AuthenticatedAdminUsersNewRoute
-  '/admin/features': typeof AuthenticatedAdminFeaturesIndexRoute
-  '/admin/menu-groups': typeof AuthenticatedAdminMenuGroupsIndexRoute
-  '/admin/menus': typeof AuthenticatedAdminMenusIndexRoute
-  '/admin/plans': typeof AuthenticatedAdminPlansIndexRoute
-  '/admin/products': typeof AuthenticatedAdminProductsIndexRoute
-  '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsIndexRoute
-  '/admin/users': typeof AuthenticatedAdminUsersIndexRoute
-  '/admin/features/$featureCode/edit': typeof AuthenticatedAdminFeaturesFeatureCodeEditRoute
-  '/admin/menu-groups/$groupCode/edit': typeof AuthenticatedAdminMenuGroupsGroupCodeEditRoute
-  '/admin/menus/$menuId/edit': typeof AuthenticatedAdminMenusMenuIdEditRoute
-  '/admin/plans/$planId/edit': typeof AuthenticatedAdminPlansPlanIdEditRoute
-  '/admin/products/$productId/edit': typeof AuthenticatedAdminProductsProductIdEditRoute
-  '/admin/subscriptions/users/$userId': typeof AuthenticatedAdminSubscriptionsUsersUserIdRoute
-  '/admin/users/$userId/edit': typeof AuthenticatedAdminUsersUserIdEditRoute
+  '/': typeof landingIndexRoute
+  '/cms': typeof AuthenticatedCmsIndexRoute
+  '/cms/settings/account': typeof AuthenticatedCmsSettingsAccountRoute
+  '/cms/settings/appearance': typeof AuthenticatedCmsSettingsAppearanceRoute
+  '/cms/settings/display': typeof AuthenticatedCmsSettingsDisplayRoute
+  '/cms/settings/notifications': typeof AuthenticatedCmsSettingsNotificationsRoute
+  '/cms/settings': typeof AuthenticatedCmsSettingsIndexRoute
+  '/cms/features/$featureCode': typeof AuthenticatedCmsSystemFeaturesFeatureCodeRouteWithChildren
+  '/cms/menu-groups/$groupCode': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeRouteWithChildren
+  '/cms/menu-groups/new': typeof AuthenticatedCmsSystemMenuGroupsNewRoute
+  '/cms/menus/$menuId': typeof AuthenticatedCmsSystemMenusMenuIdRouteWithChildren
+  '/cms/menus/new': typeof AuthenticatedCmsSystemMenusNewRoute
+  '/cms/plans/$planId': typeof AuthenticatedCmsSystemPlansPlanIdRouteWithChildren
+  '/cms/plans/new': typeof AuthenticatedCmsSystemPlansNewRoute
+  '/cms/products/$productId': typeof AuthenticatedCmsSystemProductsProductIdRouteWithChildren
+  '/cms/users/$userId': typeof AuthenticatedCmsSystemUsersUserIdRouteWithChildren
+  '/cms/users/new': typeof AuthenticatedCmsSystemUsersNewRoute
+  '/cms/features': typeof AuthenticatedCmsSystemFeaturesIndexRoute
+  '/cms/menu-groups': typeof AuthenticatedCmsSystemMenuGroupsIndexRoute
+  '/cms/menus': typeof AuthenticatedCmsSystemMenusIndexRoute
+  '/cms/plans': typeof AuthenticatedCmsSystemPlansIndexRoute
+  '/cms/products': typeof AuthenticatedCmsSystemProductsIndexRoute
+  '/cms/subscriptions': typeof AuthenticatedCmsSystemSubscriptionsIndexRoute
+  '/cms/users': typeof AuthenticatedCmsSystemUsersIndexRoute
+  '/cms/features/$featureCode/edit': typeof AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute
+  '/cms/menu-groups/$groupCode/edit': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute
+  '/cms/menus/$menuId/edit': typeof AuthenticatedCmsSystemMenusMenuIdEditRoute
+  '/cms/plans/$planId/edit': typeof AuthenticatedCmsSystemPlansPlanIdEditRoute
+  '/cms/products/$productId/edit': typeof AuthenticatedCmsSystemProductsProductIdEditRoute
+  '/cms/subscriptions/users/$userId': typeof AuthenticatedCmsSystemSubscriptionsUsersUserIdRoute
+  '/cms/users/$userId/edit': typeof AuthenticatedCmsSystemUsersUserIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
-  '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
+  '/(auth)': typeof authRouteRouteWithChildren
+  '/_authenticated/cms': typeof AuthenticatedCmsRouteRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/otp': typeof authOtpRoute
   '/(auth)/sign-in': typeof authSignInRoute
@@ -450,49 +412,44 @@ export interface FileRoutesById {
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
-  '/_authenticated/': typeof AuthenticatedIndexRoute
-  '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
-  '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
-  '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
-  '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
-  '/_authenticated/apps/': typeof AuthenticatedAppsIndexRoute
-  '/_authenticated/chats/': typeof AuthenticatedChatsIndexRoute
-  '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexRoute
-  '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
-  '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
-  '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
-  '/_authenticated/admin/features/$featureCode': typeof AuthenticatedAdminFeaturesFeatureCodeRouteWithChildren
-  '/_authenticated/admin/menu-groups/$groupCode': typeof AuthenticatedAdminMenuGroupsGroupCodeRouteWithChildren
-  '/_authenticated/admin/menu-groups/new': typeof AuthenticatedAdminMenuGroupsNewRoute
-  '/_authenticated/admin/menus/$menuId': typeof AuthenticatedAdminMenusMenuIdRouteWithChildren
-  '/_authenticated/admin/menus/new': typeof AuthenticatedAdminMenusNewRoute
-  '/_authenticated/admin/plans/$planId': typeof AuthenticatedAdminPlansPlanIdRouteWithChildren
-  '/_authenticated/admin/plans/new': typeof AuthenticatedAdminPlansNewRoute
-  '/_authenticated/admin/products/$productId': typeof AuthenticatedAdminProductsProductIdRouteWithChildren
-  '/_authenticated/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRouteWithChildren
-  '/_authenticated/admin/users/new': typeof AuthenticatedAdminUsersNewRoute
-  '/_authenticated/admin/features/': typeof AuthenticatedAdminFeaturesIndexRoute
-  '/_authenticated/admin/menu-groups/': typeof AuthenticatedAdminMenuGroupsIndexRoute
-  '/_authenticated/admin/menus/': typeof AuthenticatedAdminMenusIndexRoute
-  '/_authenticated/admin/plans/': typeof AuthenticatedAdminPlansIndexRoute
-  '/_authenticated/admin/products/': typeof AuthenticatedAdminProductsIndexRoute
-  '/_authenticated/admin/subscriptions/': typeof AuthenticatedAdminSubscriptionsIndexRoute
-  '/_authenticated/admin/users/': typeof AuthenticatedAdminUsersIndexRoute
-  '/_authenticated/admin/features/$featureCode/edit': typeof AuthenticatedAdminFeaturesFeatureCodeEditRoute
-  '/_authenticated/admin/menu-groups/$groupCode/edit': typeof AuthenticatedAdminMenuGroupsGroupCodeEditRoute
-  '/_authenticated/admin/menus/$menuId/edit': typeof AuthenticatedAdminMenusMenuIdEditRoute
-  '/_authenticated/admin/plans/$planId/edit': typeof AuthenticatedAdminPlansPlanIdEditRoute
-  '/_authenticated/admin/products/$productId/edit': typeof AuthenticatedAdminProductsProductIdEditRoute
-  '/_authenticated/admin/subscriptions/users/$userId': typeof AuthenticatedAdminSubscriptionsUsersUserIdRoute
-  '/_authenticated/admin/users/$userId/edit': typeof AuthenticatedAdminUsersUserIdEditRoute
+  '/(landing)/': typeof landingIndexRoute
+  '/_authenticated/cms/_system': typeof AuthenticatedCmsSystemRouteRouteWithChildren
+  '/_authenticated/cms/settings': typeof AuthenticatedCmsSettingsRouteRouteWithChildren
+  '/_authenticated/cms/': typeof AuthenticatedCmsIndexRoute
+  '/_authenticated/cms/settings/account': typeof AuthenticatedCmsSettingsAccountRoute
+  '/_authenticated/cms/settings/appearance': typeof AuthenticatedCmsSettingsAppearanceRoute
+  '/_authenticated/cms/settings/display': typeof AuthenticatedCmsSettingsDisplayRoute
+  '/_authenticated/cms/settings/notifications': typeof AuthenticatedCmsSettingsNotificationsRoute
+  '/_authenticated/cms/settings/': typeof AuthenticatedCmsSettingsIndexRoute
+  '/_authenticated/cms/_system/features/$featureCode': typeof AuthenticatedCmsSystemFeaturesFeatureCodeRouteWithChildren
+  '/_authenticated/cms/_system/menu-groups/$groupCode': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeRouteWithChildren
+  '/_authenticated/cms/_system/menu-groups/new': typeof AuthenticatedCmsSystemMenuGroupsNewRoute
+  '/_authenticated/cms/_system/menus/$menuId': typeof AuthenticatedCmsSystemMenusMenuIdRouteWithChildren
+  '/_authenticated/cms/_system/menus/new': typeof AuthenticatedCmsSystemMenusNewRoute
+  '/_authenticated/cms/_system/plans/$planId': typeof AuthenticatedCmsSystemPlansPlanIdRouteWithChildren
+  '/_authenticated/cms/_system/plans/new': typeof AuthenticatedCmsSystemPlansNewRoute
+  '/_authenticated/cms/_system/products/$productId': typeof AuthenticatedCmsSystemProductsProductIdRouteWithChildren
+  '/_authenticated/cms/_system/users/$userId': typeof AuthenticatedCmsSystemUsersUserIdRouteWithChildren
+  '/_authenticated/cms/_system/users/new': typeof AuthenticatedCmsSystemUsersNewRoute
+  '/_authenticated/cms/_system/features/': typeof AuthenticatedCmsSystemFeaturesIndexRoute
+  '/_authenticated/cms/_system/menu-groups/': typeof AuthenticatedCmsSystemMenuGroupsIndexRoute
+  '/_authenticated/cms/_system/menus/': typeof AuthenticatedCmsSystemMenusIndexRoute
+  '/_authenticated/cms/_system/plans/': typeof AuthenticatedCmsSystemPlansIndexRoute
+  '/_authenticated/cms/_system/products/': typeof AuthenticatedCmsSystemProductsIndexRoute
+  '/_authenticated/cms/_system/subscriptions/': typeof AuthenticatedCmsSystemSubscriptionsIndexRoute
+  '/_authenticated/cms/_system/users/': typeof AuthenticatedCmsSystemUsersIndexRoute
+  '/_authenticated/cms/_system/features/$featureCode/edit': typeof AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute
+  '/_authenticated/cms/_system/menu-groups/$groupCode/edit': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute
+  '/_authenticated/cms/_system/menus/$menuId/edit': typeof AuthenticatedCmsSystemMenusMenuIdEditRoute
+  '/_authenticated/cms/_system/plans/$planId/edit': typeof AuthenticatedCmsSystemPlansPlanIdEditRoute
+  '/_authenticated/cms/_system/products/$productId/edit': typeof AuthenticatedCmsSystemProductsProductIdEditRoute
+  '/_authenticated/cms/_system/subscriptions/users/$userId': typeof AuthenticatedCmsSystemSubscriptionsUsersUserIdRoute
+  '/_authenticated/cms/_system/users/$userId/edit': typeof AuthenticatedCmsSystemUsersUserIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
-    | '/admin'
-    | '/settings'
+    | '/cms'
     | '/forgot-password'
     | '/otp'
     | '/sign-in'
@@ -503,44 +460,40 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
-    | '/errors/$error'
-    | '/settings/account'
-    | '/settings/appearance'
-    | '/settings/display'
-    | '/settings/notifications'
-    | '/apps/'
-    | '/chats/'
-    | '/help-center/'
-    | '/settings/'
-    | '/tasks/'
-    | '/users/'
-    | '/admin/features/$featureCode'
-    | '/admin/menu-groups/$groupCode'
-    | '/admin/menu-groups/new'
-    | '/admin/menus/$menuId'
-    | '/admin/menus/new'
-    | '/admin/plans/$planId'
-    | '/admin/plans/new'
-    | '/admin/products/$productId'
-    | '/admin/users/$userId'
-    | '/admin/users/new'
-    | '/admin/features/'
-    | '/admin/menu-groups/'
-    | '/admin/menus/'
-    | '/admin/plans/'
-    | '/admin/products/'
-    | '/admin/subscriptions/'
-    | '/admin/users/'
-    | '/admin/features/$featureCode/edit'
-    | '/admin/menu-groups/$groupCode/edit'
-    | '/admin/menus/$menuId/edit'
-    | '/admin/plans/$planId/edit'
-    | '/admin/products/$productId/edit'
-    | '/admin/subscriptions/users/$userId'
-    | '/admin/users/$userId/edit'
+    | '/'
+    | '/cms/settings'
+    | '/cms/'
+    | '/cms/settings/account'
+    | '/cms/settings/appearance'
+    | '/cms/settings/display'
+    | '/cms/settings/notifications'
+    | '/cms/settings/'
+    | '/cms/features/$featureCode'
+    | '/cms/menu-groups/$groupCode'
+    | '/cms/menu-groups/new'
+    | '/cms/menus/$menuId'
+    | '/cms/menus/new'
+    | '/cms/plans/$planId'
+    | '/cms/plans/new'
+    | '/cms/products/$productId'
+    | '/cms/users/$userId'
+    | '/cms/users/new'
+    | '/cms/features/'
+    | '/cms/menu-groups/'
+    | '/cms/menus/'
+    | '/cms/plans/'
+    | '/cms/products/'
+    | '/cms/subscriptions/'
+    | '/cms/users/'
+    | '/cms/features/$featureCode/edit'
+    | '/cms/menu-groups/$groupCode/edit'
+    | '/cms/menus/$menuId/edit'
+    | '/cms/plans/$planId/edit'
+    | '/cms/products/$productId/edit'
+    | '/cms/subscriptions/users/$userId'
+    | '/cms/users/$userId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/admin'
     | '/forgot-password'
     | '/otp'
     | '/sign-in'
@@ -552,46 +505,40 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/'
-    | '/errors/$error'
-    | '/settings/account'
-    | '/settings/appearance'
-    | '/settings/display'
-    | '/settings/notifications'
-    | '/apps'
-    | '/chats'
-    | '/help-center'
-    | '/settings'
-    | '/tasks'
-    | '/users'
-    | '/admin/features/$featureCode'
-    | '/admin/menu-groups/$groupCode'
-    | '/admin/menu-groups/new'
-    | '/admin/menus/$menuId'
-    | '/admin/menus/new'
-    | '/admin/plans/$planId'
-    | '/admin/plans/new'
-    | '/admin/products/$productId'
-    | '/admin/users/$userId'
-    | '/admin/users/new'
-    | '/admin/features'
-    | '/admin/menu-groups'
-    | '/admin/menus'
-    | '/admin/plans'
-    | '/admin/products'
-    | '/admin/subscriptions'
-    | '/admin/users'
-    | '/admin/features/$featureCode/edit'
-    | '/admin/menu-groups/$groupCode/edit'
-    | '/admin/menus/$menuId/edit'
-    | '/admin/plans/$planId/edit'
-    | '/admin/products/$productId/edit'
-    | '/admin/subscriptions/users/$userId'
-    | '/admin/users/$userId/edit'
+    | '/cms'
+    | '/cms/settings/account'
+    | '/cms/settings/appearance'
+    | '/cms/settings/display'
+    | '/cms/settings/notifications'
+    | '/cms/settings'
+    | '/cms/features/$featureCode'
+    | '/cms/menu-groups/$groupCode'
+    | '/cms/menu-groups/new'
+    | '/cms/menus/$menuId'
+    | '/cms/menus/new'
+    | '/cms/plans/$planId'
+    | '/cms/plans/new'
+    | '/cms/products/$productId'
+    | '/cms/users/$userId'
+    | '/cms/users/new'
+    | '/cms/features'
+    | '/cms/menu-groups'
+    | '/cms/menus'
+    | '/cms/plans'
+    | '/cms/products'
+    | '/cms/subscriptions'
+    | '/cms/users'
+    | '/cms/features/$featureCode/edit'
+    | '/cms/menu-groups/$groupCode/edit'
+    | '/cms/menus/$menuId/edit'
+    | '/cms/plans/$planId/edit'
+    | '/cms/products/$productId/edit'
+    | '/cms/subscriptions/users/$userId'
+    | '/cms/users/$userId/edit'
   id:
     | '__root__'
-    | '/_authenticated'
-    | '/_authenticated/admin'
-    | '/_authenticated/settings'
+    | '/(auth)'
+    | '/_authenticated/cms'
     | '/(auth)/forgot-password'
     | '/(auth)/otp'
     | '/(auth)/sign-in'
@@ -602,73 +549,67 @@ export interface FileRouteTypes {
     | '/(errors)/404'
     | '/(errors)/500'
     | '/(errors)/503'
-    | '/_authenticated/'
-    | '/_authenticated/errors/$error'
-    | '/_authenticated/settings/account'
-    | '/_authenticated/settings/appearance'
-    | '/_authenticated/settings/display'
-    | '/_authenticated/settings/notifications'
-    | '/_authenticated/apps/'
-    | '/_authenticated/chats/'
-    | '/_authenticated/help-center/'
-    | '/_authenticated/settings/'
-    | '/_authenticated/tasks/'
-    | '/_authenticated/users/'
-    | '/_authenticated/admin/features/$featureCode'
-    | '/_authenticated/admin/menu-groups/$groupCode'
-    | '/_authenticated/admin/menu-groups/new'
-    | '/_authenticated/admin/menus/$menuId'
-    | '/_authenticated/admin/menus/new'
-    | '/_authenticated/admin/plans/$planId'
-    | '/_authenticated/admin/plans/new'
-    | '/_authenticated/admin/products/$productId'
-    | '/_authenticated/admin/users/$userId'
-    | '/_authenticated/admin/users/new'
-    | '/_authenticated/admin/features/'
-    | '/_authenticated/admin/menu-groups/'
-    | '/_authenticated/admin/menus/'
-    | '/_authenticated/admin/plans/'
-    | '/_authenticated/admin/products/'
-    | '/_authenticated/admin/subscriptions/'
-    | '/_authenticated/admin/users/'
-    | '/_authenticated/admin/features/$featureCode/edit'
-    | '/_authenticated/admin/menu-groups/$groupCode/edit'
-    | '/_authenticated/admin/menus/$menuId/edit'
-    | '/_authenticated/admin/plans/$planId/edit'
-    | '/_authenticated/admin/products/$productId/edit'
-    | '/_authenticated/admin/subscriptions/users/$userId'
-    | '/_authenticated/admin/users/$userId/edit'
+    | '/(landing)/'
+    | '/_authenticated/cms/_system'
+    | '/_authenticated/cms/settings'
+    | '/_authenticated/cms/'
+    | '/_authenticated/cms/settings/account'
+    | '/_authenticated/cms/settings/appearance'
+    | '/_authenticated/cms/settings/display'
+    | '/_authenticated/cms/settings/notifications'
+    | '/_authenticated/cms/settings/'
+    | '/_authenticated/cms/_system/features/$featureCode'
+    | '/_authenticated/cms/_system/menu-groups/$groupCode'
+    | '/_authenticated/cms/_system/menu-groups/new'
+    | '/_authenticated/cms/_system/menus/$menuId'
+    | '/_authenticated/cms/_system/menus/new'
+    | '/_authenticated/cms/_system/plans/$planId'
+    | '/_authenticated/cms/_system/plans/new'
+    | '/_authenticated/cms/_system/products/$productId'
+    | '/_authenticated/cms/_system/users/$userId'
+    | '/_authenticated/cms/_system/users/new'
+    | '/_authenticated/cms/_system/features/'
+    | '/_authenticated/cms/_system/menu-groups/'
+    | '/_authenticated/cms/_system/menus/'
+    | '/_authenticated/cms/_system/plans/'
+    | '/_authenticated/cms/_system/products/'
+    | '/_authenticated/cms/_system/subscriptions/'
+    | '/_authenticated/cms/_system/users/'
+    | '/_authenticated/cms/_system/features/$featureCode/edit'
+    | '/_authenticated/cms/_system/menu-groups/$groupCode/edit'
+    | '/_authenticated/cms/_system/menus/$menuId/edit'
+    | '/_authenticated/cms/_system/plans/$planId/edit'
+    | '/_authenticated/cms/_system/products/$productId/edit'
+    | '/_authenticated/cms/_system/subscriptions/users/$userId'
+    | '/_authenticated/cms/_system/users/$userId/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  authForgotPasswordRoute: typeof authForgotPasswordRoute
-  authOtpRoute: typeof authOtpRoute
-  authSignInRoute: typeof authSignInRoute
-  authSignIn2Route: typeof authSignIn2Route
-  authSignUpRoute: typeof authSignUpRoute
+  authRouteRoute: typeof authRouteRouteWithChildren
+  AuthenticatedCmsRouteRoute: typeof AuthenticatedCmsRouteRouteWithChildren
   errors401Route: typeof errors401Route
   errors403Route: typeof errors403Route
   errors404Route: typeof errors404Route
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
+  landingIndexRoute: typeof landingIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_authenticated': {
-      id: '/_authenticated'
+    '/(auth)': {
+      id: '/(auth)'
       path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      fullPath: ''
+      preLoaderRoute: typeof authRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/': {
-      id: '/_authenticated/'
+    '/(landing)/': {
+      id: '/(landing)/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      preLoaderRoute: typeof landingIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/(errors)/503': {
       id: '/(errors)/503'
@@ -710,507 +651,495 @@ declare module '@tanstack/react-router' {
       path: '/sign-up'
       fullPath: '/sign-up'
       preLoaderRoute: typeof authSignUpRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof authRouteRoute
     }
     '/(auth)/sign-in-2': {
       id: '/(auth)/sign-in-2'
       path: '/sign-in-2'
       fullPath: '/sign-in-2'
       preLoaderRoute: typeof authSignIn2RouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof authRouteRoute
     }
     '/(auth)/sign-in': {
       id: '/(auth)/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof authSignInRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof authRouteRoute
     }
     '/(auth)/otp': {
       id: '/(auth)/otp'
       path: '/otp'
       fullPath: '/otp'
       preLoaderRoute: typeof authOtpRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof authRouteRoute
     }
     '/(auth)/forgot-password': {
       id: '/(auth)/forgot-password'
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof authForgotPasswordRouteImport
+      parentRoute: typeof authRouteRoute
+    }
+    '/_authenticated/cms': {
+      id: '/_authenticated/cms'
+      path: '/cms'
+      fullPath: '/cms'
+      preLoaderRoute: typeof AuthenticatedCmsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/admin': {
-      id: '/_authenticated/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/users/': {
-      id: '/_authenticated/users/'
-      path: '/users'
-      fullPath: '/users/'
-      preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/tasks/': {
-      id: '/_authenticated/tasks/'
-      path: '/tasks'
-      fullPath: '/tasks/'
-      preLoaderRoute: typeof AuthenticatedTasksIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/settings/': {
-      id: '/_authenticated/settings/'
+    '/_authenticated/cms/': {
+      id: '/_authenticated/cms/'
       path: '/'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+      fullPath: '/cms/'
+      preLoaderRoute: typeof AuthenticatedCmsIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsRouteRoute
     }
-    '/_authenticated/help-center/': {
-      id: '/_authenticated/help-center/'
-      path: '/help-center'
-      fullPath: '/help-center/'
-      preLoaderRoute: typeof AuthenticatedHelpCenterIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/_authenticated/cms/settings': {
+      id: '/_authenticated/cms/settings'
+      path: '/settings'
+      fullPath: '/cms/settings'
+      preLoaderRoute: typeof AuthenticatedCmsSettingsRouteRouteImport
+      parentRoute: typeof AuthenticatedCmsRouteRoute
     }
-    '/_authenticated/chats/': {
-      id: '/_authenticated/chats/'
-      path: '/chats'
-      fullPath: '/chats/'
-      preLoaderRoute: typeof AuthenticatedChatsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/_authenticated/cms/_system': {
+      id: '/_authenticated/cms/_system'
+      path: ''
+      fullPath: '/cms'
+      preLoaderRoute: typeof AuthenticatedCmsSystemRouteRouteImport
+      parentRoute: typeof AuthenticatedCmsRouteRoute
     }
-    '/_authenticated/apps/': {
-      id: '/_authenticated/apps/'
-      path: '/apps'
-      fullPath: '/apps/'
-      preLoaderRoute: typeof AuthenticatedAppsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/_authenticated/cms/settings/': {
+      id: '/_authenticated/cms/settings/'
+      path: '/'
+      fullPath: '/cms/settings/'
+      preLoaderRoute: typeof AuthenticatedCmsSettingsIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsSettingsRouteRoute
     }
-    '/_authenticated/settings/notifications': {
-      id: '/_authenticated/settings/notifications'
+    '/_authenticated/cms/settings/notifications': {
+      id: '/_authenticated/cms/settings/notifications'
       path: '/notifications'
-      fullPath: '/settings/notifications'
-      preLoaderRoute: typeof AuthenticatedSettingsNotificationsRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+      fullPath: '/cms/settings/notifications'
+      preLoaderRoute: typeof AuthenticatedCmsSettingsNotificationsRouteImport
+      parentRoute: typeof AuthenticatedCmsSettingsRouteRoute
     }
-    '/_authenticated/settings/display': {
-      id: '/_authenticated/settings/display'
+    '/_authenticated/cms/settings/display': {
+      id: '/_authenticated/cms/settings/display'
       path: '/display'
-      fullPath: '/settings/display'
-      preLoaderRoute: typeof AuthenticatedSettingsDisplayRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+      fullPath: '/cms/settings/display'
+      preLoaderRoute: typeof AuthenticatedCmsSettingsDisplayRouteImport
+      parentRoute: typeof AuthenticatedCmsSettingsRouteRoute
     }
-    '/_authenticated/settings/appearance': {
-      id: '/_authenticated/settings/appearance'
+    '/_authenticated/cms/settings/appearance': {
+      id: '/_authenticated/cms/settings/appearance'
       path: '/appearance'
-      fullPath: '/settings/appearance'
-      preLoaderRoute: typeof AuthenticatedSettingsAppearanceRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+      fullPath: '/cms/settings/appearance'
+      preLoaderRoute: typeof AuthenticatedCmsSettingsAppearanceRouteImport
+      parentRoute: typeof AuthenticatedCmsSettingsRouteRoute
     }
-    '/_authenticated/settings/account': {
-      id: '/_authenticated/settings/account'
+    '/_authenticated/cms/settings/account': {
+      id: '/_authenticated/cms/settings/account'
       path: '/account'
-      fullPath: '/settings/account'
-      preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+      fullPath: '/cms/settings/account'
+      preLoaderRoute: typeof AuthenticatedCmsSettingsAccountRouteImport
+      parentRoute: typeof AuthenticatedCmsSettingsRouteRoute
     }
-    '/_authenticated/errors/$error': {
-      id: '/_authenticated/errors/$error'
-      path: '/errors/$error'
-      fullPath: '/errors/$error'
-      preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/admin/users/': {
-      id: '/_authenticated/admin/users/'
+    '/_authenticated/cms/_system/users/': {
+      id: '/_authenticated/cms/_system/users/'
       path: '/users'
-      fullPath: '/admin/users/'
-      preLoaderRoute: typeof AuthenticatedAdminUsersIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/users/'
+      preLoaderRoute: typeof AuthenticatedCmsSystemUsersIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/subscriptions/': {
-      id: '/_authenticated/admin/subscriptions/'
+    '/_authenticated/cms/_system/subscriptions/': {
+      id: '/_authenticated/cms/_system/subscriptions/'
       path: '/subscriptions'
-      fullPath: '/admin/subscriptions/'
-      preLoaderRoute: typeof AuthenticatedAdminSubscriptionsIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/subscriptions/'
+      preLoaderRoute: typeof AuthenticatedCmsSystemSubscriptionsIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/products/': {
-      id: '/_authenticated/admin/products/'
+    '/_authenticated/cms/_system/products/': {
+      id: '/_authenticated/cms/_system/products/'
       path: '/products'
-      fullPath: '/admin/products/'
-      preLoaderRoute: typeof AuthenticatedAdminProductsIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/products/'
+      preLoaderRoute: typeof AuthenticatedCmsSystemProductsIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/plans/': {
-      id: '/_authenticated/admin/plans/'
+    '/_authenticated/cms/_system/plans/': {
+      id: '/_authenticated/cms/_system/plans/'
       path: '/plans'
-      fullPath: '/admin/plans/'
-      preLoaderRoute: typeof AuthenticatedAdminPlansIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/plans/'
+      preLoaderRoute: typeof AuthenticatedCmsSystemPlansIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/menus/': {
-      id: '/_authenticated/admin/menus/'
+    '/_authenticated/cms/_system/menus/': {
+      id: '/_authenticated/cms/_system/menus/'
       path: '/menus'
-      fullPath: '/admin/menus/'
-      preLoaderRoute: typeof AuthenticatedAdminMenusIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/menus/'
+      preLoaderRoute: typeof AuthenticatedCmsSystemMenusIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/menu-groups/': {
-      id: '/_authenticated/admin/menu-groups/'
+    '/_authenticated/cms/_system/menu-groups/': {
+      id: '/_authenticated/cms/_system/menu-groups/'
       path: '/menu-groups'
-      fullPath: '/admin/menu-groups/'
-      preLoaderRoute: typeof AuthenticatedAdminMenuGroupsIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/menu-groups/'
+      preLoaderRoute: typeof AuthenticatedCmsSystemMenuGroupsIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/features/': {
-      id: '/_authenticated/admin/features/'
+    '/_authenticated/cms/_system/features/': {
+      id: '/_authenticated/cms/_system/features/'
       path: '/features'
-      fullPath: '/admin/features/'
-      preLoaderRoute: typeof AuthenticatedAdminFeaturesIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/features/'
+      preLoaderRoute: typeof AuthenticatedCmsSystemFeaturesIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/users/new': {
-      id: '/_authenticated/admin/users/new'
+    '/_authenticated/cms/_system/users/new': {
+      id: '/_authenticated/cms/_system/users/new'
       path: '/users/new'
-      fullPath: '/admin/users/new'
-      preLoaderRoute: typeof AuthenticatedAdminUsersNewRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/users/new'
+      preLoaderRoute: typeof AuthenticatedCmsSystemUsersNewRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/users/$userId': {
-      id: '/_authenticated/admin/users/$userId'
+    '/_authenticated/cms/_system/users/$userId': {
+      id: '/_authenticated/cms/_system/users/$userId'
       path: '/users/$userId'
-      fullPath: '/admin/users/$userId'
-      preLoaderRoute: typeof AuthenticatedAdminUsersUserIdRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/users/$userId'
+      preLoaderRoute: typeof AuthenticatedCmsSystemUsersUserIdRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/products/$productId': {
-      id: '/_authenticated/admin/products/$productId'
+    '/_authenticated/cms/_system/products/$productId': {
+      id: '/_authenticated/cms/_system/products/$productId'
       path: '/products/$productId'
-      fullPath: '/admin/products/$productId'
-      preLoaderRoute: typeof AuthenticatedAdminProductsProductIdRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/products/$productId'
+      preLoaderRoute: typeof AuthenticatedCmsSystemProductsProductIdRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/plans/new': {
-      id: '/_authenticated/admin/plans/new'
+    '/_authenticated/cms/_system/plans/new': {
+      id: '/_authenticated/cms/_system/plans/new'
       path: '/plans/new'
-      fullPath: '/admin/plans/new'
-      preLoaderRoute: typeof AuthenticatedAdminPlansNewRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/plans/new'
+      preLoaderRoute: typeof AuthenticatedCmsSystemPlansNewRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/plans/$planId': {
-      id: '/_authenticated/admin/plans/$planId'
+    '/_authenticated/cms/_system/plans/$planId': {
+      id: '/_authenticated/cms/_system/plans/$planId'
       path: '/plans/$planId'
-      fullPath: '/admin/plans/$planId'
-      preLoaderRoute: typeof AuthenticatedAdminPlansPlanIdRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/plans/$planId'
+      preLoaderRoute: typeof AuthenticatedCmsSystemPlansPlanIdRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/menus/new': {
-      id: '/_authenticated/admin/menus/new'
+    '/_authenticated/cms/_system/menus/new': {
+      id: '/_authenticated/cms/_system/menus/new'
       path: '/menus/new'
-      fullPath: '/admin/menus/new'
-      preLoaderRoute: typeof AuthenticatedAdminMenusNewRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/menus/new'
+      preLoaderRoute: typeof AuthenticatedCmsSystemMenusNewRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/menus/$menuId': {
-      id: '/_authenticated/admin/menus/$menuId'
+    '/_authenticated/cms/_system/menus/$menuId': {
+      id: '/_authenticated/cms/_system/menus/$menuId'
       path: '/menus/$menuId'
-      fullPath: '/admin/menus/$menuId'
-      preLoaderRoute: typeof AuthenticatedAdminMenusMenuIdRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/menus/$menuId'
+      preLoaderRoute: typeof AuthenticatedCmsSystemMenusMenuIdRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/menu-groups/new': {
-      id: '/_authenticated/admin/menu-groups/new'
+    '/_authenticated/cms/_system/menu-groups/new': {
+      id: '/_authenticated/cms/_system/menu-groups/new'
       path: '/menu-groups/new'
-      fullPath: '/admin/menu-groups/new'
-      preLoaderRoute: typeof AuthenticatedAdminMenuGroupsNewRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/menu-groups/new'
+      preLoaderRoute: typeof AuthenticatedCmsSystemMenuGroupsNewRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/menu-groups/$groupCode': {
-      id: '/_authenticated/admin/menu-groups/$groupCode'
+    '/_authenticated/cms/_system/menu-groups/$groupCode': {
+      id: '/_authenticated/cms/_system/menu-groups/$groupCode'
       path: '/menu-groups/$groupCode'
-      fullPath: '/admin/menu-groups/$groupCode'
-      preLoaderRoute: typeof AuthenticatedAdminMenuGroupsGroupCodeRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/menu-groups/$groupCode'
+      preLoaderRoute: typeof AuthenticatedCmsSystemMenuGroupsGroupCodeRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/features/$featureCode': {
-      id: '/_authenticated/admin/features/$featureCode'
+    '/_authenticated/cms/_system/features/$featureCode': {
+      id: '/_authenticated/cms/_system/features/$featureCode'
       path: '/features/$featureCode'
-      fullPath: '/admin/features/$featureCode'
-      preLoaderRoute: typeof AuthenticatedAdminFeaturesFeatureCodeRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/features/$featureCode'
+      preLoaderRoute: typeof AuthenticatedCmsSystemFeaturesFeatureCodeRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/users/$userId/edit': {
-      id: '/_authenticated/admin/users/$userId/edit'
+    '/_authenticated/cms/_system/users/$userId/edit': {
+      id: '/_authenticated/cms/_system/users/$userId/edit'
       path: '/edit'
-      fullPath: '/admin/users/$userId/edit'
-      preLoaderRoute: typeof AuthenticatedAdminUsersUserIdEditRouteImport
-      parentRoute: typeof AuthenticatedAdminUsersUserIdRoute
+      fullPath: '/cms/users/$userId/edit'
+      preLoaderRoute: typeof AuthenticatedCmsSystemUsersUserIdEditRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemUsersUserIdRoute
     }
-    '/_authenticated/admin/subscriptions/users/$userId': {
-      id: '/_authenticated/admin/subscriptions/users/$userId'
+    '/_authenticated/cms/_system/subscriptions/users/$userId': {
+      id: '/_authenticated/cms/_system/subscriptions/users/$userId'
       path: '/subscriptions/users/$userId'
-      fullPath: '/admin/subscriptions/users/$userId'
-      preLoaderRoute: typeof AuthenticatedAdminSubscriptionsUsersUserIdRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+      fullPath: '/cms/subscriptions/users/$userId'
+      preLoaderRoute: typeof AuthenticatedCmsSystemSubscriptionsUsersUserIdRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemRouteRoute
     }
-    '/_authenticated/admin/products/$productId/edit': {
-      id: '/_authenticated/admin/products/$productId/edit'
+    '/_authenticated/cms/_system/products/$productId/edit': {
+      id: '/_authenticated/cms/_system/products/$productId/edit'
       path: '/edit'
-      fullPath: '/admin/products/$productId/edit'
-      preLoaderRoute: typeof AuthenticatedAdminProductsProductIdEditRouteImport
-      parentRoute: typeof AuthenticatedAdminProductsProductIdRoute
+      fullPath: '/cms/products/$productId/edit'
+      preLoaderRoute: typeof AuthenticatedCmsSystemProductsProductIdEditRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemProductsProductIdRoute
     }
-    '/_authenticated/admin/plans/$planId/edit': {
-      id: '/_authenticated/admin/plans/$planId/edit'
+    '/_authenticated/cms/_system/plans/$planId/edit': {
+      id: '/_authenticated/cms/_system/plans/$planId/edit'
       path: '/edit'
-      fullPath: '/admin/plans/$planId/edit'
-      preLoaderRoute: typeof AuthenticatedAdminPlansPlanIdEditRouteImport
-      parentRoute: typeof AuthenticatedAdminPlansPlanIdRoute
+      fullPath: '/cms/plans/$planId/edit'
+      preLoaderRoute: typeof AuthenticatedCmsSystemPlansPlanIdEditRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemPlansPlanIdRoute
     }
-    '/_authenticated/admin/menus/$menuId/edit': {
-      id: '/_authenticated/admin/menus/$menuId/edit'
+    '/_authenticated/cms/_system/menus/$menuId/edit': {
+      id: '/_authenticated/cms/_system/menus/$menuId/edit'
       path: '/edit'
-      fullPath: '/admin/menus/$menuId/edit'
-      preLoaderRoute: typeof AuthenticatedAdminMenusMenuIdEditRouteImport
-      parentRoute: typeof AuthenticatedAdminMenusMenuIdRoute
+      fullPath: '/cms/menus/$menuId/edit'
+      preLoaderRoute: typeof AuthenticatedCmsSystemMenusMenuIdEditRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemMenusMenuIdRoute
     }
-    '/_authenticated/admin/menu-groups/$groupCode/edit': {
-      id: '/_authenticated/admin/menu-groups/$groupCode/edit'
+    '/_authenticated/cms/_system/menu-groups/$groupCode/edit': {
+      id: '/_authenticated/cms/_system/menu-groups/$groupCode/edit'
       path: '/edit'
-      fullPath: '/admin/menu-groups/$groupCode/edit'
-      preLoaderRoute: typeof AuthenticatedAdminMenuGroupsGroupCodeEditRouteImport
-      parentRoute: typeof AuthenticatedAdminMenuGroupsGroupCodeRoute
+      fullPath: '/cms/menu-groups/$groupCode/edit'
+      preLoaderRoute: typeof AuthenticatedCmsSystemMenuGroupsGroupCodeEditRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemMenuGroupsGroupCodeRoute
     }
-    '/_authenticated/admin/features/$featureCode/edit': {
-      id: '/_authenticated/admin/features/$featureCode/edit'
+    '/_authenticated/cms/_system/features/$featureCode/edit': {
+      id: '/_authenticated/cms/_system/features/$featureCode/edit'
       path: '/edit'
-      fullPath: '/admin/features/$featureCode/edit'
-      preLoaderRoute: typeof AuthenticatedAdminFeaturesFeatureCodeEditRouteImport
-      parentRoute: typeof AuthenticatedAdminFeaturesFeatureCodeRoute
+      fullPath: '/cms/features/$featureCode/edit'
+      preLoaderRoute: typeof AuthenticatedCmsSystemFeaturesFeatureCodeEditRouteImport
+      parentRoute: typeof AuthenticatedCmsSystemFeaturesFeatureCodeRoute
     }
   }
 }
 
-interface AuthenticatedAdminFeaturesFeatureCodeRouteChildren {
-  AuthenticatedAdminFeaturesFeatureCodeEditRoute: typeof AuthenticatedAdminFeaturesFeatureCodeEditRoute
+interface authRouteRouteChildren {
+  authForgotPasswordRoute: typeof authForgotPasswordRoute
+  authOtpRoute: typeof authOtpRoute
+  authSignInRoute: typeof authSignInRoute
+  authSignIn2Route: typeof authSignIn2Route
+  authSignUpRoute: typeof authSignUpRoute
 }
 
-const AuthenticatedAdminFeaturesFeatureCodeRouteChildren: AuthenticatedAdminFeaturesFeatureCodeRouteChildren =
-  {
-    AuthenticatedAdminFeaturesFeatureCodeEditRoute:
-      AuthenticatedAdminFeaturesFeatureCodeEditRoute,
-  }
-
-const AuthenticatedAdminFeaturesFeatureCodeRouteWithChildren =
-  AuthenticatedAdminFeaturesFeatureCodeRoute._addFileChildren(
-    AuthenticatedAdminFeaturesFeatureCodeRouteChildren,
-  )
-
-interface AuthenticatedAdminMenuGroupsGroupCodeRouteChildren {
-  AuthenticatedAdminMenuGroupsGroupCodeEditRoute: typeof AuthenticatedAdminMenuGroupsGroupCodeEditRoute
-}
-
-const AuthenticatedAdminMenuGroupsGroupCodeRouteChildren: AuthenticatedAdminMenuGroupsGroupCodeRouteChildren =
-  {
-    AuthenticatedAdminMenuGroupsGroupCodeEditRoute:
-      AuthenticatedAdminMenuGroupsGroupCodeEditRoute,
-  }
-
-const AuthenticatedAdminMenuGroupsGroupCodeRouteWithChildren =
-  AuthenticatedAdminMenuGroupsGroupCodeRoute._addFileChildren(
-    AuthenticatedAdminMenuGroupsGroupCodeRouteChildren,
-  )
-
-interface AuthenticatedAdminMenusMenuIdRouteChildren {
-  AuthenticatedAdminMenusMenuIdEditRoute: typeof AuthenticatedAdminMenusMenuIdEditRoute
-}
-
-const AuthenticatedAdminMenusMenuIdRouteChildren: AuthenticatedAdminMenusMenuIdRouteChildren =
-  {
-    AuthenticatedAdminMenusMenuIdEditRoute:
-      AuthenticatedAdminMenusMenuIdEditRoute,
-  }
-
-const AuthenticatedAdminMenusMenuIdRouteWithChildren =
-  AuthenticatedAdminMenusMenuIdRoute._addFileChildren(
-    AuthenticatedAdminMenusMenuIdRouteChildren,
-  )
-
-interface AuthenticatedAdminPlansPlanIdRouteChildren {
-  AuthenticatedAdminPlansPlanIdEditRoute: typeof AuthenticatedAdminPlansPlanIdEditRoute
-}
-
-const AuthenticatedAdminPlansPlanIdRouteChildren: AuthenticatedAdminPlansPlanIdRouteChildren =
-  {
-    AuthenticatedAdminPlansPlanIdEditRoute:
-      AuthenticatedAdminPlansPlanIdEditRoute,
-  }
-
-const AuthenticatedAdminPlansPlanIdRouteWithChildren =
-  AuthenticatedAdminPlansPlanIdRoute._addFileChildren(
-    AuthenticatedAdminPlansPlanIdRouteChildren,
-  )
-
-interface AuthenticatedAdminProductsProductIdRouteChildren {
-  AuthenticatedAdminProductsProductIdEditRoute: typeof AuthenticatedAdminProductsProductIdEditRoute
-}
-
-const AuthenticatedAdminProductsProductIdRouteChildren: AuthenticatedAdminProductsProductIdRouteChildren =
-  {
-    AuthenticatedAdminProductsProductIdEditRoute:
-      AuthenticatedAdminProductsProductIdEditRoute,
-  }
-
-const AuthenticatedAdminProductsProductIdRouteWithChildren =
-  AuthenticatedAdminProductsProductIdRoute._addFileChildren(
-    AuthenticatedAdminProductsProductIdRouteChildren,
-  )
-
-interface AuthenticatedAdminUsersUserIdRouteChildren {
-  AuthenticatedAdminUsersUserIdEditRoute: typeof AuthenticatedAdminUsersUserIdEditRoute
-}
-
-const AuthenticatedAdminUsersUserIdRouteChildren: AuthenticatedAdminUsersUserIdRouteChildren =
-  {
-    AuthenticatedAdminUsersUserIdEditRoute:
-      AuthenticatedAdminUsersUserIdEditRoute,
-  }
-
-const AuthenticatedAdminUsersUserIdRouteWithChildren =
-  AuthenticatedAdminUsersUserIdRoute._addFileChildren(
-    AuthenticatedAdminUsersUserIdRouteChildren,
-  )
-
-interface AuthenticatedAdminRouteRouteChildren {
-  AuthenticatedAdminFeaturesFeatureCodeRoute: typeof AuthenticatedAdminFeaturesFeatureCodeRouteWithChildren
-  AuthenticatedAdminMenuGroupsGroupCodeRoute: typeof AuthenticatedAdminMenuGroupsGroupCodeRouteWithChildren
-  AuthenticatedAdminMenuGroupsNewRoute: typeof AuthenticatedAdminMenuGroupsNewRoute
-  AuthenticatedAdminMenusMenuIdRoute: typeof AuthenticatedAdminMenusMenuIdRouteWithChildren
-  AuthenticatedAdminMenusNewRoute: typeof AuthenticatedAdminMenusNewRoute
-  AuthenticatedAdminPlansPlanIdRoute: typeof AuthenticatedAdminPlansPlanIdRouteWithChildren
-  AuthenticatedAdminPlansNewRoute: typeof AuthenticatedAdminPlansNewRoute
-  AuthenticatedAdminProductsProductIdRoute: typeof AuthenticatedAdminProductsProductIdRouteWithChildren
-  AuthenticatedAdminUsersUserIdRoute: typeof AuthenticatedAdminUsersUserIdRouteWithChildren
-  AuthenticatedAdminUsersNewRoute: typeof AuthenticatedAdminUsersNewRoute
-  AuthenticatedAdminFeaturesIndexRoute: typeof AuthenticatedAdminFeaturesIndexRoute
-  AuthenticatedAdminMenuGroupsIndexRoute: typeof AuthenticatedAdminMenuGroupsIndexRoute
-  AuthenticatedAdminMenusIndexRoute: typeof AuthenticatedAdminMenusIndexRoute
-  AuthenticatedAdminPlansIndexRoute: typeof AuthenticatedAdminPlansIndexRoute
-  AuthenticatedAdminProductsIndexRoute: typeof AuthenticatedAdminProductsIndexRoute
-  AuthenticatedAdminSubscriptionsIndexRoute: typeof AuthenticatedAdminSubscriptionsIndexRoute
-  AuthenticatedAdminUsersIndexRoute: typeof AuthenticatedAdminUsersIndexRoute
-  AuthenticatedAdminSubscriptionsUsersUserIdRoute: typeof AuthenticatedAdminSubscriptionsUsersUserIdRoute
-}
-
-const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
-  {
-    AuthenticatedAdminFeaturesFeatureCodeRoute:
-      AuthenticatedAdminFeaturesFeatureCodeRouteWithChildren,
-    AuthenticatedAdminMenuGroupsGroupCodeRoute:
-      AuthenticatedAdminMenuGroupsGroupCodeRouteWithChildren,
-    AuthenticatedAdminMenuGroupsNewRoute: AuthenticatedAdminMenuGroupsNewRoute,
-    AuthenticatedAdminMenusMenuIdRoute:
-      AuthenticatedAdminMenusMenuIdRouteWithChildren,
-    AuthenticatedAdminMenusNewRoute: AuthenticatedAdminMenusNewRoute,
-    AuthenticatedAdminPlansPlanIdRoute:
-      AuthenticatedAdminPlansPlanIdRouteWithChildren,
-    AuthenticatedAdminPlansNewRoute: AuthenticatedAdminPlansNewRoute,
-    AuthenticatedAdminProductsProductIdRoute:
-      AuthenticatedAdminProductsProductIdRouteWithChildren,
-    AuthenticatedAdminUsersUserIdRoute:
-      AuthenticatedAdminUsersUserIdRouteWithChildren,
-    AuthenticatedAdminUsersNewRoute: AuthenticatedAdminUsersNewRoute,
-    AuthenticatedAdminFeaturesIndexRoute: AuthenticatedAdminFeaturesIndexRoute,
-    AuthenticatedAdminMenuGroupsIndexRoute:
-      AuthenticatedAdminMenuGroupsIndexRoute,
-    AuthenticatedAdminMenusIndexRoute: AuthenticatedAdminMenusIndexRoute,
-    AuthenticatedAdminPlansIndexRoute: AuthenticatedAdminPlansIndexRoute,
-    AuthenticatedAdminProductsIndexRoute: AuthenticatedAdminProductsIndexRoute,
-    AuthenticatedAdminSubscriptionsIndexRoute:
-      AuthenticatedAdminSubscriptionsIndexRoute,
-    AuthenticatedAdminUsersIndexRoute: AuthenticatedAdminUsersIndexRoute,
-    AuthenticatedAdminSubscriptionsUsersUserIdRoute:
-      AuthenticatedAdminSubscriptionsUsersUserIdRoute,
-  }
-
-const AuthenticatedAdminRouteRouteWithChildren =
-  AuthenticatedAdminRouteRoute._addFileChildren(
-    AuthenticatedAdminRouteRouteChildren,
-  )
-
-interface AuthenticatedSettingsRouteRouteChildren {
-  AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
-  AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
-  AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
-  AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
-  AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
-}
-
-const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteChildren =
-  {
-    AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
-    AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
-    AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
-    AuthenticatedSettingsNotificationsRoute:
-      AuthenticatedSettingsNotificationsRoute,
-    AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
-  }
-
-const AuthenticatedSettingsRouteRouteWithChildren =
-  AuthenticatedSettingsRouteRoute._addFileChildren(
-    AuthenticatedSettingsRouteRouteChildren,
-  )
-
-interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren
-  AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
-  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
-  AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
-  AuthenticatedAppsIndexRoute: typeof AuthenticatedAppsIndexRoute
-  AuthenticatedChatsIndexRoute: typeof AuthenticatedChatsIndexRoute
-  AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
-  AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
-  AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
-}
-
-const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAdminRouteRoute: AuthenticatedAdminRouteRouteWithChildren,
-  AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
-  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
-  AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
-  AuthenticatedAppsIndexRoute: AuthenticatedAppsIndexRoute,
-  AuthenticatedChatsIndexRoute: AuthenticatedChatsIndexRoute,
-  AuthenticatedHelpCenterIndexRoute: AuthenticatedHelpCenterIndexRoute,
-  AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
-  AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
-}
-
-const AuthenticatedRouteRouteWithChildren =
-  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
-
-const rootRouteChildren: RootRouteChildren = {
-  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+const authRouteRouteChildren: authRouteRouteChildren = {
   authForgotPasswordRoute: authForgotPasswordRoute,
   authOtpRoute: authOtpRoute,
   authSignInRoute: authSignInRoute,
   authSignIn2Route: authSignIn2Route,
   authSignUpRoute: authSignUpRoute,
+}
+
+const authRouteRouteWithChildren = authRouteRoute._addFileChildren(
+  authRouteRouteChildren,
+)
+
+interface AuthenticatedCmsSystemFeaturesFeatureCodeRouteChildren {
+  AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute: typeof AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute
+}
+
+const AuthenticatedCmsSystemFeaturesFeatureCodeRouteChildren: AuthenticatedCmsSystemFeaturesFeatureCodeRouteChildren =
+  {
+    AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute:
+      AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute,
+  }
+
+const AuthenticatedCmsSystemFeaturesFeatureCodeRouteWithChildren =
+  AuthenticatedCmsSystemFeaturesFeatureCodeRoute._addFileChildren(
+    AuthenticatedCmsSystemFeaturesFeatureCodeRouteChildren,
+  )
+
+interface AuthenticatedCmsSystemMenuGroupsGroupCodeRouteChildren {
+  AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute: typeof AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute
+}
+
+const AuthenticatedCmsSystemMenuGroupsGroupCodeRouteChildren: AuthenticatedCmsSystemMenuGroupsGroupCodeRouteChildren =
+  {
+    AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute:
+      AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute,
+  }
+
+const AuthenticatedCmsSystemMenuGroupsGroupCodeRouteWithChildren =
+  AuthenticatedCmsSystemMenuGroupsGroupCodeRoute._addFileChildren(
+    AuthenticatedCmsSystemMenuGroupsGroupCodeRouteChildren,
+  )
+
+interface AuthenticatedCmsSystemMenusMenuIdRouteChildren {
+  AuthenticatedCmsSystemMenusMenuIdEditRoute: typeof AuthenticatedCmsSystemMenusMenuIdEditRoute
+}
+
+const AuthenticatedCmsSystemMenusMenuIdRouteChildren: AuthenticatedCmsSystemMenusMenuIdRouteChildren =
+  {
+    AuthenticatedCmsSystemMenusMenuIdEditRoute:
+      AuthenticatedCmsSystemMenusMenuIdEditRoute,
+  }
+
+const AuthenticatedCmsSystemMenusMenuIdRouteWithChildren =
+  AuthenticatedCmsSystemMenusMenuIdRoute._addFileChildren(
+    AuthenticatedCmsSystemMenusMenuIdRouteChildren,
+  )
+
+interface AuthenticatedCmsSystemPlansPlanIdRouteChildren {
+  AuthenticatedCmsSystemPlansPlanIdEditRoute: typeof AuthenticatedCmsSystemPlansPlanIdEditRoute
+}
+
+const AuthenticatedCmsSystemPlansPlanIdRouteChildren: AuthenticatedCmsSystemPlansPlanIdRouteChildren =
+  {
+    AuthenticatedCmsSystemPlansPlanIdEditRoute:
+      AuthenticatedCmsSystemPlansPlanIdEditRoute,
+  }
+
+const AuthenticatedCmsSystemPlansPlanIdRouteWithChildren =
+  AuthenticatedCmsSystemPlansPlanIdRoute._addFileChildren(
+    AuthenticatedCmsSystemPlansPlanIdRouteChildren,
+  )
+
+interface AuthenticatedCmsSystemProductsProductIdRouteChildren {
+  AuthenticatedCmsSystemProductsProductIdEditRoute: typeof AuthenticatedCmsSystemProductsProductIdEditRoute
+}
+
+const AuthenticatedCmsSystemProductsProductIdRouteChildren: AuthenticatedCmsSystemProductsProductIdRouteChildren =
+  {
+    AuthenticatedCmsSystemProductsProductIdEditRoute:
+      AuthenticatedCmsSystemProductsProductIdEditRoute,
+  }
+
+const AuthenticatedCmsSystemProductsProductIdRouteWithChildren =
+  AuthenticatedCmsSystemProductsProductIdRoute._addFileChildren(
+    AuthenticatedCmsSystemProductsProductIdRouteChildren,
+  )
+
+interface AuthenticatedCmsSystemUsersUserIdRouteChildren {
+  AuthenticatedCmsSystemUsersUserIdEditRoute: typeof AuthenticatedCmsSystemUsersUserIdEditRoute
+}
+
+const AuthenticatedCmsSystemUsersUserIdRouteChildren: AuthenticatedCmsSystemUsersUserIdRouteChildren =
+  {
+    AuthenticatedCmsSystemUsersUserIdEditRoute:
+      AuthenticatedCmsSystemUsersUserIdEditRoute,
+  }
+
+const AuthenticatedCmsSystemUsersUserIdRouteWithChildren =
+  AuthenticatedCmsSystemUsersUserIdRoute._addFileChildren(
+    AuthenticatedCmsSystemUsersUserIdRouteChildren,
+  )
+
+interface AuthenticatedCmsSystemRouteRouteChildren {
+  AuthenticatedCmsSystemFeaturesFeatureCodeRoute: typeof AuthenticatedCmsSystemFeaturesFeatureCodeRouteWithChildren
+  AuthenticatedCmsSystemMenuGroupsGroupCodeRoute: typeof AuthenticatedCmsSystemMenuGroupsGroupCodeRouteWithChildren
+  AuthenticatedCmsSystemMenuGroupsNewRoute: typeof AuthenticatedCmsSystemMenuGroupsNewRoute
+  AuthenticatedCmsSystemMenusMenuIdRoute: typeof AuthenticatedCmsSystemMenusMenuIdRouteWithChildren
+  AuthenticatedCmsSystemMenusNewRoute: typeof AuthenticatedCmsSystemMenusNewRoute
+  AuthenticatedCmsSystemPlansPlanIdRoute: typeof AuthenticatedCmsSystemPlansPlanIdRouteWithChildren
+  AuthenticatedCmsSystemPlansNewRoute: typeof AuthenticatedCmsSystemPlansNewRoute
+  AuthenticatedCmsSystemProductsProductIdRoute: typeof AuthenticatedCmsSystemProductsProductIdRouteWithChildren
+  AuthenticatedCmsSystemUsersUserIdRoute: typeof AuthenticatedCmsSystemUsersUserIdRouteWithChildren
+  AuthenticatedCmsSystemUsersNewRoute: typeof AuthenticatedCmsSystemUsersNewRoute
+  AuthenticatedCmsSystemFeaturesIndexRoute: typeof AuthenticatedCmsSystemFeaturesIndexRoute
+  AuthenticatedCmsSystemMenuGroupsIndexRoute: typeof AuthenticatedCmsSystemMenuGroupsIndexRoute
+  AuthenticatedCmsSystemMenusIndexRoute: typeof AuthenticatedCmsSystemMenusIndexRoute
+  AuthenticatedCmsSystemPlansIndexRoute: typeof AuthenticatedCmsSystemPlansIndexRoute
+  AuthenticatedCmsSystemProductsIndexRoute: typeof AuthenticatedCmsSystemProductsIndexRoute
+  AuthenticatedCmsSystemSubscriptionsIndexRoute: typeof AuthenticatedCmsSystemSubscriptionsIndexRoute
+  AuthenticatedCmsSystemUsersIndexRoute: typeof AuthenticatedCmsSystemUsersIndexRoute
+  AuthenticatedCmsSystemSubscriptionsUsersUserIdRoute: typeof AuthenticatedCmsSystemSubscriptionsUsersUserIdRoute
+}
+
+const AuthenticatedCmsSystemRouteRouteChildren: AuthenticatedCmsSystemRouteRouteChildren =
+  {
+    AuthenticatedCmsSystemFeaturesFeatureCodeRoute:
+      AuthenticatedCmsSystemFeaturesFeatureCodeRouteWithChildren,
+    AuthenticatedCmsSystemMenuGroupsGroupCodeRoute:
+      AuthenticatedCmsSystemMenuGroupsGroupCodeRouteWithChildren,
+    AuthenticatedCmsSystemMenuGroupsNewRoute:
+      AuthenticatedCmsSystemMenuGroupsNewRoute,
+    AuthenticatedCmsSystemMenusMenuIdRoute:
+      AuthenticatedCmsSystemMenusMenuIdRouteWithChildren,
+    AuthenticatedCmsSystemMenusNewRoute: AuthenticatedCmsSystemMenusNewRoute,
+    AuthenticatedCmsSystemPlansPlanIdRoute:
+      AuthenticatedCmsSystemPlansPlanIdRouteWithChildren,
+    AuthenticatedCmsSystemPlansNewRoute: AuthenticatedCmsSystemPlansNewRoute,
+    AuthenticatedCmsSystemProductsProductIdRoute:
+      AuthenticatedCmsSystemProductsProductIdRouteWithChildren,
+    AuthenticatedCmsSystemUsersUserIdRoute:
+      AuthenticatedCmsSystemUsersUserIdRouteWithChildren,
+    AuthenticatedCmsSystemUsersNewRoute: AuthenticatedCmsSystemUsersNewRoute,
+    AuthenticatedCmsSystemFeaturesIndexRoute:
+      AuthenticatedCmsSystemFeaturesIndexRoute,
+    AuthenticatedCmsSystemMenuGroupsIndexRoute:
+      AuthenticatedCmsSystemMenuGroupsIndexRoute,
+    AuthenticatedCmsSystemMenusIndexRoute:
+      AuthenticatedCmsSystemMenusIndexRoute,
+    AuthenticatedCmsSystemPlansIndexRoute:
+      AuthenticatedCmsSystemPlansIndexRoute,
+    AuthenticatedCmsSystemProductsIndexRoute:
+      AuthenticatedCmsSystemProductsIndexRoute,
+    AuthenticatedCmsSystemSubscriptionsIndexRoute:
+      AuthenticatedCmsSystemSubscriptionsIndexRoute,
+    AuthenticatedCmsSystemUsersIndexRoute:
+      AuthenticatedCmsSystemUsersIndexRoute,
+    AuthenticatedCmsSystemSubscriptionsUsersUserIdRoute:
+      AuthenticatedCmsSystemSubscriptionsUsersUserIdRoute,
+  }
+
+const AuthenticatedCmsSystemRouteRouteWithChildren =
+  AuthenticatedCmsSystemRouteRoute._addFileChildren(
+    AuthenticatedCmsSystemRouteRouteChildren,
+  )
+
+interface AuthenticatedCmsSettingsRouteRouteChildren {
+  AuthenticatedCmsSettingsAccountRoute: typeof AuthenticatedCmsSettingsAccountRoute
+  AuthenticatedCmsSettingsAppearanceRoute: typeof AuthenticatedCmsSettingsAppearanceRoute
+  AuthenticatedCmsSettingsDisplayRoute: typeof AuthenticatedCmsSettingsDisplayRoute
+  AuthenticatedCmsSettingsNotificationsRoute: typeof AuthenticatedCmsSettingsNotificationsRoute
+  AuthenticatedCmsSettingsIndexRoute: typeof AuthenticatedCmsSettingsIndexRoute
+}
+
+const AuthenticatedCmsSettingsRouteRouteChildren: AuthenticatedCmsSettingsRouteRouteChildren =
+  {
+    AuthenticatedCmsSettingsAccountRoute: AuthenticatedCmsSettingsAccountRoute,
+    AuthenticatedCmsSettingsAppearanceRoute:
+      AuthenticatedCmsSettingsAppearanceRoute,
+    AuthenticatedCmsSettingsDisplayRoute: AuthenticatedCmsSettingsDisplayRoute,
+    AuthenticatedCmsSettingsNotificationsRoute:
+      AuthenticatedCmsSettingsNotificationsRoute,
+    AuthenticatedCmsSettingsIndexRoute: AuthenticatedCmsSettingsIndexRoute,
+  }
+
+const AuthenticatedCmsSettingsRouteRouteWithChildren =
+  AuthenticatedCmsSettingsRouteRoute._addFileChildren(
+    AuthenticatedCmsSettingsRouteRouteChildren,
+  )
+
+interface AuthenticatedCmsRouteRouteChildren {
+  AuthenticatedCmsSystemRouteRoute: typeof AuthenticatedCmsSystemRouteRouteWithChildren
+  AuthenticatedCmsSettingsRouteRoute: typeof AuthenticatedCmsSettingsRouteRouteWithChildren
+  AuthenticatedCmsIndexRoute: typeof AuthenticatedCmsIndexRoute
+}
+
+const AuthenticatedCmsRouteRouteChildren: AuthenticatedCmsRouteRouteChildren = {
+  AuthenticatedCmsSystemRouteRoute:
+    AuthenticatedCmsSystemRouteRouteWithChildren,
+  AuthenticatedCmsSettingsRouteRoute:
+    AuthenticatedCmsSettingsRouteRouteWithChildren,
+  AuthenticatedCmsIndexRoute: AuthenticatedCmsIndexRoute,
+}
+
+const AuthenticatedCmsRouteRouteWithChildren =
+  AuthenticatedCmsRouteRoute._addFileChildren(
+    AuthenticatedCmsRouteRouteChildren,
+  )
+
+const rootRouteChildren: RootRouteChildren = {
+  authRouteRoute: authRouteRouteWithChildren,
+  AuthenticatedCmsRouteRoute: AuthenticatedCmsRouteRouteWithChildren,
   errors401Route: errors401Route,
   errors403Route: errors403Route,
   errors404Route: errors404Route,
   errors500Route: errors500Route,
   errors503Route: errors503Route,
+  landingIndexRoute: landingIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

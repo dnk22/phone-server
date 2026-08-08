@@ -10,7 +10,9 @@ import { useMenuGroup } from '../hooks/use-menu-group'
 import { useUpdateMenuGroup } from '../hooks/use-menu-group-mutations'
 import { menuGroupToFormValues } from '../utils/menu-group-utils'
 
-const route = getRouteApi('/_authenticated/admin/menu-groups/$groupCode/edit')
+const route = getRouteApi(
+  '/_authenticated/cms/_system/menu-groups/$groupCode/edit'
+)
 export function MenuGroupEditPage() {
   const { groupCode } = route.useParams()
   const navigate = useNavigate()
@@ -35,7 +37,7 @@ export function MenuGroupEditPage() {
           isSubmitting={mutation.isPending}
           onCancel={() =>
             navigate({
-              to: '/admin/menu-groups/$groupCode',
+              to: '/cms/menu-groups/$groupCode',
               params: { groupCode },
             })
           }
@@ -46,7 +48,7 @@ export function MenuGroupEditPage() {
                 payload: { group_name: values.group_name.trim() },
               })
             await navigate({
-              to: '/admin/menu-groups/$groupCode',
+              to: '/cms/menu-groups/$groupCode',
               params: { groupCode },
             })
           }}

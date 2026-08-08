@@ -1,7 +1,8 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
-import { type Row } from '@tanstack/react-table'
 import { useNavigate } from '@tanstack/react-router'
+import { type Row } from '@tanstack/react-table'
 import { Eye, UserCheck, UserPen, UserX } from 'lucide-react'
+import { handleServerError } from '@/lib/handle-server-error'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -11,7 +12,6 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { handleServerError } from '@/lib/handle-server-error'
 import { type UserListItem } from '../../api/users.types'
 import { useToggleUserStatus } from '../../hooks/use-toggle-user-status'
 
@@ -51,7 +51,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           <DropdownMenuItem
             onClick={() =>
               navigate({
-                to: '/admin/users/$userId',
+                to: '/cms/users/$userId',
                 params: { userId: user.id },
               })
             }
@@ -64,7 +64,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           <DropdownMenuItem
             onClick={() =>
               navigate({
-                to: '/admin/users/$userId/edit',
+                to: '/cms/users/$userId/edit',
                 params: { userId: user.id },
               })
             }

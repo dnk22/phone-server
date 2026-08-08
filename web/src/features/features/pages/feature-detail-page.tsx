@@ -10,7 +10,7 @@ import { FeaturePageHeader } from '../components/feature-page-header'
 import { useFeature } from '../hooks/use-feature'
 import { useFeaturePermissions } from '../hooks/use-feature-permissions'
 
-const route = getRouteApi('/_authenticated/admin/features/$featureCode')
+const route = getRouteApi('/_authenticated/cms/_system/features/$featureCode')
 
 export function FeatureDetailPage() {
   const { featureCode } = route.useParams()
@@ -28,7 +28,7 @@ export function FeatureDetailPage() {
           <div className='flex gap-2'>
             <Button
               variant='outline'
-              onClick={() => navigate({ to: '/admin/features', search: {} })}
+              onClick={() => navigate({ to: '/cms/features', search: {} })}
             >
               <ArrowLeft size={18} />
               Quay lại
@@ -37,7 +37,7 @@ export function FeatureDetailPage() {
               disabled={!feature}
               onClick={() =>
                 navigate({
-                  to: '/admin/features/$featureCode/edit',
+                  to: '/cms/features/$featureCode/edit',
                   params: { featureCode },
                 })
               }

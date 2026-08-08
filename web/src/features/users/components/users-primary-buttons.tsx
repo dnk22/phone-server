@@ -10,7 +10,7 @@ export function UsersPrimaryButtons() {
       <Button
         variant='outline'
         className='space-x-1'
-        onClick={() => navigate({ to: '/admin/users/new' })}
+        onClick={() => navigate({ to: '/cms/users/new' })}
       >
         <span>Add User</span> <UserPlus size={18} />
       </Button>

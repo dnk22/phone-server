@@ -1,41 +1,19 @@
 import { useMemo } from 'react'
 import {
-  getMenuRoute,
   getNavigationIcon,
+  getValidatedMenuRoute,
   useNavigationMenus,
   type NavigationMenuItem,
 } from '@/app/navigation'
 import { useAuthStore } from '@/features/auth'
 import { type NavGroup, type NavItem, type NavLink } from '../types'
 
-const warnedNavigationIssues = new Set<string>()
-
-function warnOnce(key: string, message: string) {
-  if (!import.meta.env.DEV || warnedNavigationIssues.has(key)) return
-  warnedNavigationIssues.add(key)
-  // eslint-disable-next-line no-console
-  console.warn(message)
-}
-
 function toNavLink(menu: NavigationMenuItem): NavLink | null {
-  if (!menu.path) return null
-  const route = getMenuRoute(menu.code)
-  if (!route) {
-    warnOnce(
-      `missing:${menu.code}`,
-      `Navigation menu "${menu.code}" has no frontend route registry entry.`
-    )
-    return null
-  }
-  if (route.to !== menu.path) {
-    warnOnce(
-      `mismatch:${menu.code}:${menu.path}`,
-      `Navigation menu "${menu.code}" path "${menu.path}" does not match frontend route "${route.to}".`
-    )
-  }
+  const target = getValidatedMenuRoute(menu)
+  if (!target) return null
   return {
     title: menu.name,
-    url: route.to,
+    url: target,
     icon: getNavigationIcon(menu.icon),
   }
 }

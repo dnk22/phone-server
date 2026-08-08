@@ -8,7 +8,7 @@ import { PlanTable } from '../components/plan-table'
 import { usePlans } from '../hooks/use-plans'
 import { toListPlansParams } from '../utils/plan-utils'
 
-const route = getRouteApi('/_authenticated/admin/plans/')
+const route = getRouteApi('/_authenticated/cms/_system/plans/')
 
 export function PlanListPage() {
   const search = route.useSearch()
@@ -31,7 +31,7 @@ export function PlanListPage() {
         description='Quản lý gói và các quyền được cấp.'
         actions={
           <Button asChild>
-            <Link to='/admin/plans/new'>
+            <Link to='/cms/plans/new'>
               <Plus size={18} />
               Tạo gói
             </Link>

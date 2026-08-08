@@ -10,7 +10,9 @@ import { SubscriptionUserSummaryCard } from '../components/subscription-user-sum
 import { UserSubscriptionsTable } from '../components/user-subscriptions-table'
 import { useUserSubscriptions } from '../hooks/use-user-subscriptions'
 
-const route = getRouteApi('/_authenticated/admin/subscriptions/users/$userId')
+const route = getRouteApi(
+  '/_authenticated/cms/_system/subscriptions/users/$userId'
+)
 
 export function SubscriptionUserDetailPage() {
   const { userId } = route.useParams()
@@ -29,7 +31,7 @@ export function SubscriptionUserDetailPage() {
         actions={
           <Button
             variant='outline'
-            onClick={() => navigate({ to: '/admin/subscriptions', search: {} })}
+            onClick={() => navigate({ to: '/cms/subscriptions', search: {} })}
           >
             <ArrowLeft size={18} />
             Quay lại

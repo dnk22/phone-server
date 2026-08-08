@@ -7,7 +7,7 @@ import { MenuGroupTable } from '../components/menu-group-table'
 import { useMenuGroups } from '../hooks/use-menu-groups'
 import { toListMenuGroupsParams } from '../utils/menu-group-utils'
 
-const route = getRouteApi('/_authenticated/admin/menu-groups/')
+const route = getRouteApi('/_authenticated/cms/_system/menu-groups/')
 export function MenuGroupListPage() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
@@ -19,7 +19,7 @@ export function MenuGroupListPage() {
         description='Quản lý các nhóm trình bày menu.'
         actions={
           <Button asChild>
-            <Link to='/admin/menu-groups/new'>
+            <Link to='/cms/menu-groups/new'>
               <Plus size={18} />
               Tạo nhóm menu
             </Link>

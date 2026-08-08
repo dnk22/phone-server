@@ -9,7 +9,7 @@ import { ProductDetailSkeleton } from '../components/product-detail-skeleton'
 import { ProductPageHeader } from '../components/product-page-header'
 import { useProduct } from '../hooks/use-product'
 
-const route = getRouteApi('/_authenticated/admin/products/$productId')
+const route = getRouteApi('/_authenticated/cms/_system/products/$productId')
 
 export function ProductDetailPage() {
   const { productId } = route.useParams()
@@ -26,7 +26,7 @@ export function ProductDetailPage() {
           <div className='flex gap-2'>
             <Button
               variant='outline'
-              onClick={() => navigate({ to: '/admin/products', search: {} })}
+              onClick={() => navigate({ to: '/cms/products', search: {} })}
             >
               <ArrowLeft size={18} />
               Quay lại
@@ -35,7 +35,7 @@ export function ProductDetailPage() {
               disabled={!product}
               onClick={() =>
                 navigate({
-                  to: '/admin/products/$productId/edit',
+                  to: '/cms/products/$productId/edit',
                   params: { productId },
                 })
               }

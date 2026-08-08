@@ -27,7 +27,7 @@ export function PlanRowActions({ row }: { row: Row<PlanListItem> }) {
         <DropdownMenuItem
           onClick={() =>
             navigate({
-              to: '/admin/plans/$planId',
+              to: '/cms/plans/$planId',
               params: { planId: plan.id },
             })
           }
@@ -40,7 +40,7 @@ export function PlanRowActions({ row }: { row: Row<PlanListItem> }) {
         <DropdownMenuItem
           onClick={() =>
             navigate({
-              to: '/admin/plans/$planId/edit',
+              to: '/cms/plans/$planId/edit',
               params: { planId: plan.id },
             })
           }

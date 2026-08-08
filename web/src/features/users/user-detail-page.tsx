@@ -7,7 +7,7 @@ import { useToggleUserStatus } from './hooks/use-toggle-user-status'
 import { useUserDetail } from './hooks/use-user-detail'
 import { useUserSubscriptions } from './hooks/use-user-subscriptions'
 
-const route = getRouteApi('/_authenticated/admin/users/$userId')
+const route = getRouteApi('/_authenticated/cms/_system/users/$userId')
 
 export function UserDetailPage() {
   const { userId } = route.useParams()
@@ -44,10 +44,10 @@ export function UserDetailPage() {
         isProductsError={subscriptionsQuery.isError}
         isStatusPending={toggleStatus.isPending}
         isSelf={isSelf}
-        onBack={() => navigate({ to: '/admin/users', search: {} })}
+        onBack={() => navigate({ to: '/cms/users', search: {} })}
         onEdit={() =>
           navigate({
-            to: '/admin/users/$userId/edit',
+            to: '/cms/users/$userId/edit',
             params: { userId },
           })
         }

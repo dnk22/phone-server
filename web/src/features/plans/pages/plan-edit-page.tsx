@@ -17,7 +17,7 @@ import {
   planToFormValues,
 } from '../utils/plan-utils'
 
-const route = getRouteApi('/_authenticated/admin/plans/$planId/edit')
+const route = getRouteApi('/_authenticated/cms/_system/plans/$planId/edit')
 export function PlanEditPage() {
   const { planId } = route.useParams()
   const navigate = useNavigate()
@@ -51,7 +51,7 @@ export function PlanEditPage() {
           isProductsError={productsQuery.isError}
           isSubmitting={updatePlan.isPending || replacePermissions.isPending}
           onCancel={() =>
-            navigate({ to: '/admin/plans/$planId', params: { planId } })
+            navigate({ to: '/cms/plans/$planId', params: { planId } })
           }
           onSubmit={async (values) => {
             const metadataChanges = getPlanMetadataChanges(
@@ -72,7 +72,7 @@ export function PlanEditPage() {
               })
             if (metadataChanged || permissionsChanged)
               toast.success(`Đã cập nhật gói ${values.name}.`)
-            await navigate({ to: '/admin/plans/$planId', params: { planId } })
+            await navigate({ to: '/cms/plans/$planId', params: { planId } })
           }}
         />
       ) : null}

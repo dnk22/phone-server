@@ -9,7 +9,7 @@ import { MenuTable } from '../components/menu-table'
 import { useMenus } from '../hooks/use-menus'
 import { toListMenusParams } from '../utils/menu-utils'
 
-const route = getRouteApi('/_authenticated/admin/menus/')
+const route = getRouteApi('/_authenticated/cms/_system/menus/')
 export function MenuListPage() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
@@ -28,7 +28,7 @@ export function MenuListPage() {
         description='Quản lý nhóm, cấp cha con và liên kết catalog của menu.'
         actions={
           <Button asChild>
-            <Link to='/admin/menus/new'>
+            <Link to='/cms/menus/new'>
               <Plus size={18} />
               Tạo menu
             </Link>

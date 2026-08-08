@@ -32,7 +32,7 @@ export function MenuGroupRowActions({
         <DropdownMenuItem
           onClick={() =>
             navigate({
-              to: '/admin/menu-groups/$groupCode',
+              to: '/cms/menu-groups/$groupCode',
               params: { groupCode: group.group_code },
             })
           }
@@ -45,7 +45,7 @@ export function MenuGroupRowActions({
         <DropdownMenuItem
           onClick={() =>
             navigate({
-              to: '/admin/menu-groups/$groupCode/edit',
+              to: '/cms/menu-groups/$groupCode/edit',
               params: { groupCode: group.group_code },
             })
           }

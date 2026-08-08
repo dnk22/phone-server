@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import {
+  navigationMenusQueryOptions,
+  resolvePostAuthTarget,
+} from '@/app/navigation'
 import { toast } from 'sonner'
-import { APP_ROUTES } from '@/config/routes'
 import { authApi } from '../api/auth.api'
 import { type RegisterRequest } from '../api/auth.types'
 import { useAuthStore } from '../store/auth.store'
@@ -16,9 +19,12 @@ export function useRegister() {
     onSuccess: async (response, payload) => {
       queryClient.clear()
       setAuthenticated(response.user)
+      const navigation = await queryClient.ensureQueryData(
+        navigationMenusQueryOptions()
+      )
       toast.success(`Account created for ${payload.email}.`)
       await navigate({
-        to: APP_ROUTES.home,
+        to: resolvePostAuthTarget({ navigation }),
         replace: true,
       })
     },

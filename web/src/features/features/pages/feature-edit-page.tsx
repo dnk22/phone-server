@@ -11,7 +11,9 @@ import { useFeaturePermissions } from '../hooks/use-feature-permissions'
 import { useUpdateFeature } from '../hooks/use-update-feature'
 import { featureToFormValues, getFeatureChanges } from '../utils/feature-utils'
 
-const route = getRouteApi('/_authenticated/admin/features/$featureCode/edit')
+const route = getRouteApi(
+  '/_authenticated/cms/_system/features/$featureCode/edit'
+)
 
 export function FeatureEditPage() {
   const { featureCode } = route.useParams()
@@ -43,7 +45,7 @@ export function FeatureEditPage() {
           isSubmitting={updateFeature.isPending}
           onCancel={() =>
             navigate({
-              to: '/admin/features/$featureCode',
+              to: '/cms/features/$featureCode',
               params: { featureCode },
             })
           }
@@ -53,7 +55,7 @@ export function FeatureEditPage() {
               await updateFeature.mutateAsync({ featureCode, payload })
             }
             await navigate({
-              to: '/admin/features/$featureCode',
+              to: '/cms/features/$featureCode',
               params: { featureCode },
             })
           }}

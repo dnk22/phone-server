@@ -38,7 +38,7 @@ export function PlanCreatePage() {
         isProductsLoading={productsQuery.isLoading}
         isProductsError={productsQuery.isError}
         isSubmitting={isSubmitting}
-        onCancel={() => navigate({ to: '/admin/plans', search: {} })}
+        onCancel={() => navigate({ to: '/cms/plans', search: {} })}
         onSubmit={async (values) => {
           const plan = await createPlan.mutateAsync(
             formValuesToCreatePlan(values)
@@ -51,7 +51,7 @@ export function PlanCreatePage() {
               })
             } catch (error) {
               await navigate({
-                to: '/admin/plans/$planId/edit',
+                to: '/cms/plans/$planId/edit',
                 params: { planId: plan.id },
               })
               throw error
@@ -59,7 +59,7 @@ export function PlanCreatePage() {
           }
           toast.success(`Đã tạo gói ${plan.name}.`)
           await navigate({
-            to: '/admin/plans/$planId',
+            to: '/cms/plans/$planId',
             params: { planId: plan.id },
           })
         }}

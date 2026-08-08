@@ -30,7 +30,7 @@ export function MenuRowActions({
         <DropdownMenuItem
           onClick={() =>
             navigate({
-              to: '/admin/menus/$menuId',
+              to: '/cms/menus/$menuId',
               params: { menuId: menu.id },
             })
           }
@@ -43,7 +43,7 @@ export function MenuRowActions({
         <DropdownMenuItem
           onClick={() =>
             navigate({
-              to: '/admin/menus/$menuId/edit',
+              to: '/cms/menus/$menuId/edit',
               params: { menuId: menu.id },
             })
           }

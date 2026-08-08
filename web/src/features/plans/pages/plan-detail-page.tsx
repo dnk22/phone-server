@@ -11,7 +11,7 @@ import { PlanPageHeader } from '../components/plan-page-header'
 import { usePlan } from '../hooks/use-plan'
 import { useProductPermissions } from '../hooks/use-product-permissions'
 
-const route = getRouteApi('/_authenticated/admin/plans/$planId')
+const route = getRouteApi('/_authenticated/cms/_system/plans/$planId')
 export function PlanDetailPage() {
   const { planId } = route.useParams()
   const navigate = useNavigate()
@@ -36,7 +36,7 @@ export function PlanDetailPage() {
           <div className='flex gap-2'>
             <Button
               variant='outline'
-              onClick={() => navigate({ to: '/admin/plans', search: {} })}
+              onClick={() => navigate({ to: '/cms/plans', search: {} })}
             >
               <ArrowLeft size={18} />
               Quay lại
@@ -45,7 +45,7 @@ export function PlanDetailPage() {
               disabled={!plan}
               onClick={() =>
                 navigate({
-                  to: '/admin/plans/$planId/edit',
+                  to: '/cms/plans/$planId/edit',
                   params: { planId },
                 })
               }

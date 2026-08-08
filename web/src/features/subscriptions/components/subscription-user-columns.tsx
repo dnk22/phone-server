@@ -57,7 +57,7 @@ export const subscriptionUserColumns: ColumnDef<SubscriptionUserListItem>[] = [
     cell: ({ row }) => (
       <Button variant='ghost' size='sm' asChild>
         <Link
-          to='/admin/subscriptions/users/$userId'
+          to='/cms/subscriptions/users/$userId'
           params={{ userId: row.original.user_id }}
         >
           <Eye size={16} />

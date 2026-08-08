@@ -5,7 +5,7 @@ import { SubscriptionUserTable } from '../components/subscription-user-table'
 import { useSubscriptionUsers } from '../hooks/use-subscription-users'
 import { toListSubscriptionUsersParams } from '../utils/subscription-utils'
 
-const route = getRouteApi('/_authenticated/admin/subscriptions/')
+const route = getRouteApi('/_authenticated/cms/_system/subscriptions/')
 
 export function SubscriptionListPage() {
   const search = route.useSearch()

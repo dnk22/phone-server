@@ -26,7 +26,7 @@ export function FeatureRowActions({ row }: { row: Row<FeatureListItem> }) {
         <DropdownMenuItem
           onClick={() =>
             navigate({
-              to: '/admin/features/$featureCode',
+              to: '/cms/features/$featureCode',
               params: { featureCode },
             })
           }
@@ -39,7 +39,7 @@ export function FeatureRowActions({ row }: { row: Row<FeatureListItem> }) {
         <DropdownMenuItem
           onClick={() =>
             navigate({
-              to: '/admin/features/$featureCode/edit',
+              to: '/cms/features/$featureCode/edit',
               params: { featureCode },
             })
           }

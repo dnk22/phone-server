@@ -9,7 +9,9 @@ import { useProduct } from '../hooks/use-product'
 import { useUpdateProduct } from '../hooks/use-update-product'
 import { formValuesToUpdateRequest } from '../utils/product-utils'
 
-const route = getRouteApi('/_authenticated/admin/products/$productId/edit')
+const route = getRouteApi(
+  '/_authenticated/cms/_system/products/$productId/edit'
+)
 
 export function ProductEditPage() {
   const { productId } = route.useParams()
@@ -32,7 +34,7 @@ export function ProductEditPage() {
           isSubmitting={updateProduct.isPending}
           onCancel={() =>
             navigate({
-              to: '/admin/products/$productId',
+              to: '/cms/products/$productId',
               params: { productId },
             })
           }
@@ -42,7 +44,7 @@ export function ProductEditPage() {
               payload: formValuesToUpdateRequest(values),
             })
             await navigate({
-              to: '/admin/products/$productId',
+              to: '/cms/products/$productId',
               params: { productId: updated.id },
             })
           }}

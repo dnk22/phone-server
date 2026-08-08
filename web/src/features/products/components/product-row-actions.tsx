@@ -35,7 +35,7 @@ export function ProductRowActions({ row }: ProductRowActionsProps) {
         <DropdownMenuItem
           onClick={() =>
             navigate({
-              to: '/admin/products/$productId',
+              to: '/cms/products/$productId',
               params: { productId: product.id },
             })
           }
@@ -48,7 +48,7 @@ export function ProductRowActions({ row }: ProductRowActionsProps) {
         <DropdownMenuItem
           onClick={() =>
             navigate({
-              to: '/admin/products/$productId/edit',
+              to: '/cms/products/$productId/edit',
               params: { productId: product.id },
             })
           }

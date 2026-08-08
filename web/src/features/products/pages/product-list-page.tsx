@@ -5,7 +5,7 @@ import { ProductTable } from '../components/product-table'
 import { useProducts } from '../hooks/use-products'
 import { toListProductsParams } from '../utils/product-utils'
 
-const route = getRouteApi('/_authenticated/admin/products/')
+const route = getRouteApi('/_authenticated/cms/_system/products/')
 
 export function ProductListPage() {
   const search = route.useSearch()

@@ -1,11 +1,11 @@
 import { getRouteApi } from '@tanstack/react-router'
 import { Main } from '@/components/layout/Main'
-import { UsersPrimaryButtons } from './components/users-primary-buttons'
 import { UsersTable } from './components/table/users-table'
+import { UsersPrimaryButtons } from './components/users-primary-buttons'
 import { useUsers } from './hooks/use-users'
 import { toListUsersParams } from './utils/user-query-params'
 
-const route = getRouteApi('/_authenticated/admin/users/')
+const route = getRouteApi('/_authenticated/cms/_system/users/')
 
 export function Users() {
   const search = route.useSearch()

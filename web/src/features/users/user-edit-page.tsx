@@ -7,7 +7,7 @@ import { useUserDetail } from './hooks/use-user-detail'
 import { useUserSubscriptions } from './hooks/use-user-subscriptions'
 import { updateFormValuesToRequest } from './utils/user-form-mappers'
 
-const route = getRouteApi('/_authenticated/admin/users/$userId/edit')
+const route = getRouteApi('/_authenticated/cms/_system/users/$userId/edit')
 
 export function UserEditPage() {
   const { userId } = route.useParams()
@@ -31,7 +31,7 @@ export function UserEditPage() {
         isSubmitting={updateUser.isPending || toggleStatus.isPending}
         onCancel={() =>
           navigate({
-            to: '/admin/users/$userId',
+            to: '/cms/users/$userId',
             params: { userId },
           })
         }
@@ -47,7 +47,7 @@ export function UserEditPage() {
             })
           }
           navigate({
-            to: '/admin/users/$userId',
+            to: '/cms/users/$userId',
             params: { userId: updated.id },
           })
         }}

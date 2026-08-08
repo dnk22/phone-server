@@ -13,7 +13,7 @@ import { useUpdateMenu } from '../hooks/use-menu-mutations'
 import { useRootMenus } from '../hooks/use-menus'
 import { getMenuChanges, menuToFormValues } from '../utils/menu-utils'
 
-const route = getRouteApi('/_authenticated/admin/menus/$menuId/edit')
+const route = getRouteApi('/_authenticated/cms/_system/menus/$menuId/edit')
 export function MenuEditPage() {
   const { menuId } = route.useParams()
   const navigate = useNavigate()
@@ -55,13 +55,13 @@ export function MenuEditPage() {
           }
           isSubmitting={mutation.isPending}
           onCancel={() =>
-            navigate({ to: '/admin/menus/$menuId', params: { menuId } })
+            navigate({ to: '/cms/menus/$menuId', params: { menuId } })
           }
           onSubmit={async (values) => {
             const payload = getMenuChanges(initialValues, values)
             if (Object.keys(payload).length)
               await mutation.mutateAsync({ menuId, payload })
-            await navigate({ to: '/admin/menus/$menuId', params: { menuId } })
+            await navigate({ to: '/cms/menus/$menuId', params: { menuId } })
           }}
         />
       ) : null}

@@ -37,13 +37,13 @@ export function MenuCreatePage() {
         rootMenus={roots.data?.items ?? []}
         isOptionsLoading={loading}
         isSubmitting={mutation.isPending}
-        onCancel={() => navigate({ to: '/admin/menus', search: {} })}
+        onCancel={() => navigate({ to: '/cms/menus', search: {} })}
         onSubmit={async (values) => {
           const menu = await mutation.mutateAsync(
             formValuesToCreateMenu(values)
           )
           await navigate({
-            to: '/admin/menus/$menuId',
+            to: '/cms/menus/$menuId',
             params: { menuId: menu.id },
           })
         }}

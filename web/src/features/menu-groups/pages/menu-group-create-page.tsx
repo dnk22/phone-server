@@ -18,14 +18,14 @@ export function MenuGroupCreatePage() {
         mode='create'
         initialValues={emptyMenuGroupFormValues}
         isSubmitting={mutation.isPending}
-        onCancel={() => navigate({ to: '/admin/menu-groups', search: {} })}
+        onCancel={() => navigate({ to: '/cms/menu-groups', search: {} })}
         onSubmit={async (values) => {
           const group = await mutation.mutateAsync({
             group_code: values.group_code.trim().toLowerCase(),
             group_name: values.group_name.trim(),
           })
           await navigate({
-            to: '/admin/menu-groups/$groupCode',
+            to: '/cms/menu-groups/$groupCode',
             params: { groupCode: group.group_code },
           })
         }}

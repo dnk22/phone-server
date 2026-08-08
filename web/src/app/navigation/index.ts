@@ -4,7 +4,14 @@ export {
   navigationQueryKeys,
   useNavigationMenus,
 } from './navigation.query'
-export { getMenuRoute, menuRouteRegistry } from './route-registry'
+export {
+  getFirstAvailableNavigationTarget,
+  getMenuRoute,
+  getValidatedMenuRoute,
+  isNavigationPathAvailable,
+  menuRouteRegistry,
+} from './route-registry'
+export { resolvePostAuthTarget } from './post-auth-target'
 export {
   requireAuthenticated,
   requireFeature,

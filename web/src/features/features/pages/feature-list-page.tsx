@@ -6,7 +6,7 @@ import { FeatureTable } from '../components/feature-table'
 import { useFeatures } from '../hooks/use-features'
 import { toListFeaturesParams } from '../utils/feature-utils'
 
-const route = getRouteApi('/_authenticated/admin/features/')
+const route = getRouteApi('/_authenticated/cms/_system/features/')
 
 export function FeatureListPage() {
   const search = route.useSearch()
