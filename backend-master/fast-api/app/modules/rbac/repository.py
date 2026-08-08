@@ -29,6 +29,27 @@ async def get_permissions_with_features_by_codes(
     return [(row[0], row[1]) for row in (await session.execute(statement)).all()]
 
 
+async def resolve_permissions_by_product_code(
+    session: AsyncSession,
+    product_code: str,
+) -> tuple[Product, list[tuple[Permission, Feature]]] | None:
+    statement = (
+        select(Product, Permission, Feature)
+        .outerjoin(Feature, Feature.product_code == Product.code)
+        .outerjoin(Permission, Permission.feature_code == Feature.code)
+        .where(Product.code == product_code)
+        .order_by(Feature.name, Feature.code, Permission.name, Permission.code)
+    )
+    rows = (await session.execute(statement)).all()
+    if not rows:
+        return None
+    return rows[0][0], [
+        (row[1], row[2])
+        for row in rows
+        if row[1] is not None and row[2] is not None
+    ]
+
+
 async def list_all_permissions(session: AsyncSession) -> list[Permission]:
     return list(await session.scalars(select(Permission).order_by(asc(Permission.code))))
 

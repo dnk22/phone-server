@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.session import get_db_session
 from app.modules.catalog import service
 from app.modules.catalog.schemas import (
-    FeatureDetail, FeatureListItem, FeatureUpdate,
+    FeatureDetail, FeatureListItem, FeaturePermissionsResponse, FeatureUpdate,
     PlanCreate, PlanDetail, PlanListItem, PlanPermissionAssignmentRequest, PlanPermissionDetail, PlanPublic, PlanUpdate,
     ProductDetail, ProductListItem, ProductPublic, ProductUpdate,
 )
@@ -55,6 +55,11 @@ async def list_features(auth: Annotated[AuthContext, Depends(require_system_admi
 @features_router.get("/{feature_code}", response_model=FeatureDetail, operation_id="getFeature")
 async def get_feature(feature_code: str, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> FeatureDetail:
     return await service.get_feature_detail(db, feature_code=feature_code)
+
+
+@features_router.get("/{feature_code}/permissions", response_model=FeaturePermissionsResponse, operation_id="listFeaturePermissions")
+async def list_feature_permissions(feature_code: str, auth: Annotated[AuthContext, Depends(require_system_admin())], db: Annotated[AsyncSession, Depends(get_db_session)]) -> FeaturePermissionsResponse:
+    return await service.get_feature_permissions(db, feature_code=feature_code)
 
 
 @features_router.patch("/{feature_code}", response_model=FeatureDetail, operation_id="updateFeature")

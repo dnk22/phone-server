@@ -18,6 +18,7 @@ from app.modules.catalog.schemas import (
     FeatureDetail,
     FeatureListItem,
     FeaturePermissionItem,
+    FeaturePermissionsResponse,
     FeaturePublic,
     FeatureUpdate,
     PlanCreate,
@@ -26,7 +27,6 @@ from app.modules.catalog.schemas import (
     PlanListPermissionSummary,
     PlanPermissionAssignmentRequest,
     PlanPermissionDetail,
-    PlanPermissionSummary,
     PlanPublic,
     PlanUpdate,
     ProductDetail,
@@ -72,7 +72,7 @@ def _is_default_plan_unique_violation(error: IntegrityError) -> bool:
     return getattr(diagnostic, "constraint_name", None) == "uq_plans_one_default_per_product" or "uq_plans_one_default_per_product" in str(error.orig)
 
 
-def _feature_response(feature: Feature, product: Product, permissions: list[Permission], schema: type[FeaturePublic]) -> FeaturePublic:
+def _feature_response(feature: Feature, product: Product, schema: type[FeaturePublic]) -> FeaturePublic:
     return schema(
         code=feature.code,
         product_code=feature.product_code,
@@ -82,12 +82,7 @@ def _feature_response(feature: Feature, product: Product, permissions: list[Perm
         is_active=feature.is_active,
         created_at=feature.created_at,
         updated_at=feature.updated_at,
-        permissions=[FeaturePermissionItem(code=item.code, name=item.name, description=item.description, is_active=item.is_active) for item in permissions],
     )
-
-
-def _plan_permission_summary(permission: Permission) -> PlanPermissionSummary:
-    return PlanPermissionSummary(code=permission.code, name=permission.name, description=permission.description, is_active=permission.is_active)
 
 
 def _plan_list_item(plan: Plan, product: Product, permissions: list[Permission]) -> PlanListItem:
@@ -153,11 +148,16 @@ async def list_features(session: AsyncSession, *, page: int, page_size: int, sea
     normalized_product_code = _normalize_code(product_code) if product_code else None
     total = await repository.count_features(session, search=normalized_search, product_code=normalized_product_code, is_active=is_active)
     rows = await repository.list_features(session, page=page, page_size=page_size, search=normalized_search, product_code=normalized_product_code, is_active=is_active, sort_by=sort_by, sort_order=sort_order)
-    permissions = await repository.list_permissions_for_feature_codes(session, {feature.code for feature, _ in rows})
-    by_feature: dict[str, list[Permission]] = defaultdict(list)
-    for permission in permissions:
-        by_feature[permission.feature_code].append(permission)
-    return PageResponse(items=[_feature_response(feature, product, by_feature[feature.code], FeatureListItem) for feature, product in rows], meta=_page_meta(page=page, page_size=page_size, total=total))
+    return PageResponse(
+        items=[
+            FeatureListItem(
+                **_feature_response(feature, product, FeaturePublic).model_dump(),
+                permission_count=permission_count,
+            )
+            for feature, product, permission_count in rows
+        ],
+        meta=_page_meta(page=page, page_size=page_size, total=total),
+    )
 
 
 async def get_feature_detail(session: AsyncSession, *, feature_code: str) -> FeatureDetail:
@@ -165,8 +165,26 @@ async def get_feature_detail(session: AsyncSession, *, feature_code: str) -> Fea
     if row is None:
         raise _feature_not_found()
     feature, product = row
-    permissions = await repository.list_permissions_for_feature_codes(session, {feature.code})
-    return _feature_response(feature, product, permissions, FeatureDetail)
+    return _feature_response(feature, product, FeatureDetail)
+
+
+async def get_feature_permissions(session: AsyncSession, *, feature_code: str) -> FeaturePermissionsResponse:
+    code = _normalize_code(feature_code)
+    result = await repository.get_feature_permissions(session, code)
+    if result is None:
+        raise _feature_not_found()
+    _, permissions = result
+    return FeaturePermissionsResponse(
+        items=[
+            FeaturePermissionItem(
+                code=item.code,
+                name=item.name,
+                description=item.description,
+                is_active=item.is_active,
+            )
+            for item in permissions
+        ]
+    )
 
 
 async def update_feature(session: AsyncSession, *, feature_code: str, payload: FeatureUpdate) -> FeatureDetail:
@@ -202,8 +220,7 @@ async def update_feature(session: AsyncSession, *, feature_code: str, payload: F
         for permission, values in child_changes:
             if values:
                 await rbac_repository.update_permission(session, permission, values)
-    all_permissions = await repository.list_permissions_for_feature_codes(session, {feature.code})
-    return _feature_response(feature, product, all_permissions, FeatureDetail)
+    return _feature_response(feature, product, FeatureDetail)
 
 
 async def list_plans(session: AsyncSession, *, page: int, page_size: int, search: str | None, product_code: str | None, is_active: bool | None, is_default: bool | None, is_paid: bool | None, sort_by: Literal["sort_order", "price_amount", "created_at", "name"], sort_order: Literal["asc", "desc"]) -> PageResponse[PlanListItem]:
@@ -245,8 +262,12 @@ async def get_plan_detail(session: AsyncSession, *, plan_id: UUID) -> PlanDetail
     plan = await repository.get_plan_by_id(session, plan_id)
     if plan is None:
         raise _plan_not_found()
-    permissions = [_plan_permission_summary(permission) for _, permission in await repository.list_plan_permissions(session, plan_id=plan.id)]
-    return PlanDetail(**PlanPublic.model_validate(plan).model_dump(), permission_count=len(permissions), permissions=permissions)
+    permission_codes = [permission.code for _, permission in await repository.list_plan_permissions(session, plan_id=plan.id)]
+    return PlanDetail(
+        **PlanPublic.model_validate(plan).model_dump(),
+        permission_count=len(permission_codes),
+        permission_codes=permission_codes,
+    )
 
 
 async def update_plan(session: AsyncSession, *, plan_id: UUID, payload: PlanUpdate) -> PlanPublic:

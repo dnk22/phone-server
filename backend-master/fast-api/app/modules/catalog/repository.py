@@ -117,18 +117,24 @@ async def list_features(
     is_active: bool | None,
     sort_by: str,
     sort_order: str,
-) -> list[tuple[Feature, Product]]:
+) -> list[tuple[Feature, Product, int]]:
     columns = {"name": Feature.name, "created_at": Feature.created_at}
     primary = asc(columns[sort_by]) if sort_order == "asc" else desc(columns[sort_by])
+    permission_count = (
+        select(func.count(Permission.code))
+        .where(Permission.feature_code == Feature.code)
+        .correlate(Feature)
+        .scalar_subquery()
+    )
     statement = (
-        select(Feature, Product)
+        select(Feature, Product, permission_count.label("permission_count"))
         .join(Product, Product.code == Feature.product_code)
         .where(*_feature_conditions(search=search, product_code=product_code, is_active=is_active))
         .order_by(primary, Feature.code)
         .offset((page - 1) * page_size)
         .limit(page_size)
     )
-    return [(row[0], row[1]) for row in (await session.execute(statement)).all()]
+    return [(row[0], row[1], int(row[2])) for row in (await session.execute(statement)).all()]
 
 
 async def count_features(session: AsyncSession, *, search: str | None, product_code: str | None, is_active: bool | None) -> int:
@@ -152,6 +158,22 @@ async def list_permissions_for_feature_codes(session: AsyncSession, feature_code
     if not feature_codes:
         return []
     return list(await session.scalars(select(Permission).where(Permission.feature_code.in_(feature_codes)).order_by(Permission.feature_code, Permission.code)))
+
+
+async def get_feature_permissions(
+    session: AsyncSession,
+    feature_code: str,
+) -> tuple[Feature, list[Permission]] | None:
+    statement = (
+        select(Feature, Permission)
+        .outerjoin(Permission, Permission.feature_code == Feature.code)
+        .where(Feature.code == feature_code)
+        .order_by(Permission.code)
+    )
+    rows = (await session.execute(statement)).all()
+    if not rows:
+        return None
+    return rows[0][0], [row[1] for row in rows if row[1] is not None]
 
 
 async def get_plan_by_id(session: AsyncSession, plan_id: UUID) -> Plan | None:

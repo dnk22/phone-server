@@ -138,6 +138,10 @@ class FeaturePermissionItem(APIModel):
     is_active: bool
 
 
+class FeaturePermissionsResponse(APIModel):
+    items: list[FeaturePermissionItem] = Field(default_factory=list)
+
+
 class FeaturePublic(ORMModel):
     code: str
     product_code: str
@@ -153,11 +157,8 @@ class FeaturePublic(ORMModel):
     def validate_datetimes(cls, value: datetime) -> datetime:
         return require_timezone(value)
 
-    permissions: list[FeaturePermissionItem] = Field(default_factory=list)
-
-
 class FeatureListItem(FeaturePublic):
-    pass
+    permission_count: int = Field(ge=0)
 
 
 class FeatureDetail(FeaturePublic):
@@ -258,13 +259,6 @@ class PlanListPermissionSummary(APIModel):
     is_active: bool
 
 
-class PlanPermissionSummary(APIModel):
-    code: str
-    name: str
-    description: str | None
-    is_active: bool
-
-
 class PlanListItem(ORMModel):
     id: UUID
     product_code: str
@@ -285,7 +279,7 @@ class PlanListItem(ORMModel):
 
 class PlanDetail(PlanPublic):
     permission_count: int = Field(ge=0)
-    permissions: list[PlanPermissionSummary] = Field(default_factory=list)
+    permission_codes: list[str] = Field(default_factory=list)
 
 
 class PlanPermissionAssignmentRequest(APIModel):

@@ -6,16 +6,14 @@ from app.shared.schemas import APIModel
 
 
 class PermissionResolveRequest(APIModel):
-    permission_codes: list[str]
+    product_code: str = Field(min_length=1, max_length=100)
 
-    @field_validator("permission_codes")
+    @field_validator("product_code")
     @classmethod
-    def validate_permission_codes(cls, value: list[str]) -> list[str]:
-        normalized = [code.strip().lower() for code in value]
-        if any(not code for code in normalized):
-            raise ValueError("permission codes cannot be empty")
-        if len(normalized) != len(set(normalized)):
-            raise ValueError("permission codes must be unique")
+    def normalize_product_code(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if not normalized:
+            raise ValueError("product code cannot be empty")
         return normalized
 
 
