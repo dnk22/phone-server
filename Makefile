@@ -89,6 +89,7 @@ migrate-master-backend:
 	cd $(MASTER_BACKEND_DIR) && .venv/bin/python -m app.scripts.sync_catalog --check
 	cd $(MASTER_BACKEND_DIR) && .venv/bin/alembic upgrade head
 	cd $(MASTER_BACKEND_DIR) && .venv/bin/python -m app.scripts.sync_catalog
+	cd $(MASTER_BACKEND_DIR) && .venv/bin/python -m app.scripts.seed_core
 
 build-dashboard:
 	cd web && npm run build
