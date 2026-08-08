@@ -24,6 +24,8 @@ import {
   Boxes,
   Layers3,
   CreditCard,
+  FolderTree,
+  Menu as MenuIcon,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -94,6 +96,16 @@ export const sidebarData: SidebarData = {
           title: 'Plans',
           url: '/admin/plans',
           icon: Layers3,
+        },
+        {
+          title: 'Menu Groups',
+          url: '/admin/menu-groups',
+          icon: FolderTree,
+        },
+        {
+          title: 'Menus',
+          url: '/admin/menus',
+          icon: MenuIcon,
         },
         {
           title: 'Subscriptions',

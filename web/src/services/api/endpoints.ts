@@ -5,6 +5,10 @@ export const API_ENDPOINTS = {
     featurePermissions: (featureCode: string) =>
       `/admin/features/${featureCode}/permissions`,
     permissionResolve: '/admin/permissions/resolve',
+    menuGroups: '/admin/menu-groups',
+    menuGroup: (groupCode: string) => `/admin/menu-groups/${groupCode}`,
+    menus: '/admin/menus',
+    menu: (menuId: string) => `/admin/menus/${menuId}`,
     plans: '/admin/plans',
     plan: (planId: string) => `/admin/plans/${planId}`,
     planPermissions: (planId: string) => `/admin/plans/${planId}/permissions`,
