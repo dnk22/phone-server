@@ -18,4 +18,5 @@ exec .venv/bin/python main.py \
   --port 8188 \
   --input-directory ../../../data/comfyui/input \
   --output-directory ../../../data/comfyui/output \
-  --user-directory ../../../data/comfyui/user
+  --user-directory ../../../data/comfyui/user \
+  --database-url "sqlite:///$DATA_DIR/user/comfyui.db"
