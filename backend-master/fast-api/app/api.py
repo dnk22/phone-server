@@ -6,12 +6,14 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.core.error_codes import ErrorCode
 from app.database.session import check_database_connection
+from app.modules.automation.router import router as automation_router
 from app.modules.catalog.admin_router import features_router, plans_router, products_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.identity.admin_router import router as identity_admin_router
 from app.modules.identity.router import router as auth_router
 from app.modules.navigation.admin_router import menu_groups_router, router as navigation_admin_router
 from app.modules.navigation.router import router as navigation_router
+from app.modules.multimedia.router import router as multimedia_router
 from app.modules.rbac.admin_router import permissions_router
 from app.modules.rbac.router import router as rbac_router
 from app.modules.subscription.admin_router import router as subscription_admin_router
@@ -32,6 +34,8 @@ api_router.include_router(subscription_router, prefix=get_settings().API_V1_PREF
 api_router.include_router(navigation_admin_router, prefix=get_settings().API_V1_PREFIX)
 api_router.include_router(menu_groups_router, prefix=get_settings().API_V1_PREFIX)
 api_router.include_router(navigation_router, prefix=get_settings().API_V1_PREFIX)
+api_router.include_router(automation_router, prefix=get_settings().API_V1_PREFIX)
+api_router.include_router(multimedia_router, prefix=get_settings().API_V1_PREFIX)
 
 
 @api_router.get(

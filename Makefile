@@ -9,6 +9,9 @@ DEVICE_CORE_DIR := device-agent/core-py
 DEVICE_CORE_VENV := $(DEVICE_CORE_DIR)/.venv
 DEVICE_CORE_PYTHON := $(DEVICE_CORE_VENV)/bin/python
 
+N8N_RUNTIME_DIR := backend-master/runtimes/n8n
+COMFYUI_RUNTIME_DIR := backend-master/runtimes/comfyui
+
 .PHONY: \
 	run \
 	run-dashboard \
@@ -28,7 +31,13 @@ DEVICE_CORE_PYTHON := $(DEVICE_CORE_VENV)/bin/python
 	install-master-backend \
 	install-master-stream \
 	install-device-core \
-	install-device-stream
+	install-device-stream \
+	n8n-install \
+	n8n-start \
+	n8n-update \
+	comfyui-install \
+	comfyui-start \
+	comfyui-update
 
 install:
 	set -e
@@ -109,3 +118,21 @@ build-device-stream:
 
 create-admin-account:
 	cd $(MASTER_BACKEND_DIR) && .venv/bin/python -m app.scripts.create_super_admin
+
+n8n-install:
+	$(N8N_RUNTIME_DIR)/scripts/install.sh
+
+n8n-start:
+	$(N8N_RUNTIME_DIR)/scripts/start.sh
+
+n8n-update:
+	$(N8N_RUNTIME_DIR)/scripts/update.sh
+
+comfyui-install:
+	$(COMFYUI_RUNTIME_DIR)/scripts/install.sh
+
+comfyui-start:
+	$(COMFYUI_RUNTIME_DIR)/scripts/start.sh
+
+comfyui-update:
+	$(COMFYUI_RUNTIME_DIR)/scripts/update.sh

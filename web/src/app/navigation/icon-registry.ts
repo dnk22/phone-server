@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Users,
   Video,
+  Workflow,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -36,6 +37,7 @@ const iconRegistry: Record<string, LucideIcon> = {
   shield: ShieldCheck,
   users: Users,
   video: Video,
+  workflow: Workflow,
 }
 
 export function getNavigationIcon(icon: string | null): LucideIcon {

@@ -32,4 +32,6 @@ if (!apiBaseUrl.trim()) {
 
 export const env = {
   apiBaseUrl,
+  n8nEditorUrl: import.meta.env.VITE_N8N_EDITOR_URL?.trim() || null,
+  comfyuiEditorUrl: import.meta.env.VITE_COMFYUI_EDITOR_URL?.trim() || null,
 } as const

@@ -1,0 +1,13 @@
+{
+  "name": "runtime-n8n",
+  "private": true,
+  "scripts": {
+    "start": "N8N_USER_FOLDER=${N8N_USER_FOLDER:-../../data/n8n} DB_SQLITE_POOL_SIZE=${DB_SQLITE_POOL_SIZE:-2} N8N_BLOCK_ENV_ACCESS_IN_NODE=${N8N_BLOCK_ENV_ACCESS_IN_NODE:-true} N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=${N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS:-true} n8n start"
+  },
+  "engines": {
+    "node": ">=22.22"
+  },
+  "dependencies": {
+    "n8n": "2.33.7"
+  }
+}

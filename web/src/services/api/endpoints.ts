@@ -36,6 +36,12 @@ export const API_ENDPOINTS = {
     refresh: '/auth/refresh',
     register: '/auth/register',
   },
+  automation: {
+    workflows: '/automation/workflows',
+  },
+  multimedia: {
+    workflows: '/multimedia/workflows',
+  },
   navigation: {
     menus: '/navigation/menus',
   },

@@ -27,17 +27,22 @@ class CoreMenuSeed:
     code: str
     name: str
     group_code: str
-    path: str
-    icon: str
+    path: str | None
+    icon: str | None
     sort_order: int
+    product_code: str | None = None
+    feature_code: str | None = None
+    parent_code: str | None = None
 
 
 CORE_MENU_GROUPS = (
     CoreMenuGroupSeed(group_code="system", group_name="System Management"),
     CoreMenuGroupSeed(group_code="catalog", group_name="Product & Plans"),
+    CoreMenuGroupSeed(group_code="automation", group_name="Automation"),
+    CoreMenuGroupSeed(group_code="multimedia", group_name="Multimedia"),
 )
 
-CORE_ADMIN_MENUS = (
+CORE_MENUS = (
     CoreMenuSeed(
         code="admin.users",
         name="Users",
@@ -94,6 +99,46 @@ CORE_ADMIN_MENUS = (
         icon="credit-card",
         sort_order=40,
     ),
+    CoreMenuSeed(
+        code="automation",
+        name="Automation",
+        group_code="automation",
+        path=None,
+        icon="workflow",
+        sort_order=10,
+        product_code="automation",
+    ),
+    CoreMenuSeed(
+        code="auto.workflow",
+        name="Workflows",
+        group_code="automation",
+        path="/cms/automation/workflows",
+        icon="workflow",
+        sort_order=10,
+        product_code="automation",
+        feature_code="auto.workflow",
+        parent_code="automation",
+    ),
+    CoreMenuSeed(
+        code="multimedia",
+        name="Multimedia",
+        group_code="multimedia",
+        path=None,
+        icon="video",
+        sort_order=10,
+        product_code="multimedia",
+    ),
+    CoreMenuSeed(
+        code="media.workflow",
+        name="Workflows",
+        group_code="multimedia",
+        path="/cms/multimedia/workflows",
+        icon="video",
+        sort_order=10,
+        product_code="multimedia",
+        feature_code="media.workflow",
+        parent_code="multimedia",
+    ),
 )
 
 
@@ -121,33 +166,39 @@ async def seed_core_navigation(*, dry_run: bool = False) -> tuple[int, int, int,
                 groups_created += 1
             await session.flush()
 
-            menu_codes = {item.code for item in CORE_ADMIN_MENUS}
-            existing_menu_codes = set(
-                await session.scalars(
-                    select(Menu.code).where(Menu.code.in_(menu_codes))
+            menu_codes = {item.code for item in CORE_MENUS}
+            existing_menus = {
+                menu.code: menu
+                for menu in await session.scalars(
+                    select(Menu).where(Menu.code.in_(menu_codes))
                 )
-            )
+            }
             menus_created = 0
-            for definition in CORE_ADMIN_MENUS:
-                if definition.code in existing_menu_codes:
+            for definition in CORE_MENUS:
+                if definition.code in existing_menus:
                     continue
-                session.add(
-                    Menu(
-                        code=definition.code,
-                        name=definition.name,
-                        group_code=definition.group_code,
-                        path=definition.path,
-                        icon=definition.icon,
-                        sort_order=definition.sort_order,
-                        product_code=None,
-                        feature_code=None,
-                        parent_id=None,
-                        is_active=True,
-                        is_visible=True,
-                    )
+                parent = (
+                    existing_menus.get(definition.parent_code)
+                    if definition.parent_code
+                    else None
                 )
+                menu = Menu(
+                    code=definition.code,
+                    name=definition.name,
+                    group_code=definition.group_code,
+                    path=definition.path,
+                    icon=definition.icon,
+                    sort_order=definition.sort_order,
+                    product_code=definition.product_code,
+                    feature_code=definition.feature_code,
+                    parent_id=parent.id if parent else None,
+                    is_active=True,
+                    is_visible=True,
+                )
+                session.add(menu)
+                existing_menus[definition.code] = menu
                 menus_created += 1
-            await session.flush()
+                await session.flush()
 
             if dry_run:
                 await session.rollback()
@@ -156,7 +207,7 @@ async def seed_core_navigation(*, dry_run: bool = False) -> tuple[int, int, int,
         groups_created,
         len(CORE_MENU_GROUPS) - groups_created,
         menus_created,
-        len(CORE_ADMIN_MENUS) - menus_created,
+        len(CORE_MENUS) - menus_created,
     )
 
 
@@ -180,18 +231,26 @@ def build_parser() -> argparse.ArgumentParser:
 
 def check_seed_definitions() -> None:
     group_codes = [group.group_code for group in CORE_MENU_GROUPS]
-    menu_codes = [menu.code for menu in CORE_ADMIN_MENUS]
+    menu_codes = [menu.code for menu in CORE_MENUS]
     if len(group_codes) != len(set(group_codes)):
         raise ValueError("Core menu group codes must be unique.")
     if len(menu_codes) != len(set(menu_codes)):
         raise ValueError("Core menu codes must be unique.")
 
     known_groups = set(group_codes)
-    for menu in CORE_ADMIN_MENUS:
+    known_menu_codes: set[str] = set()
+    for menu in CORE_MENUS:
         if menu.group_code not in known_groups:
             raise ValueError(f'Unknown group "{menu.group_code}" for menu "{menu.code}".')
-        if not menu.path.startswith("/cms/"):
+        if menu.path is not None and not menu.path.startswith("/cms/"):
             raise ValueError(f'Menu "{menu.code}" must use a /cms path.')
+        if menu.parent_code is not None and menu.parent_code not in known_menu_codes:
+            raise ValueError(
+                f'Parent "{menu.parent_code}" must be defined before menu "{menu.code}".'
+            )
+        if menu.feature_code is not None and menu.product_code is None:
+            raise ValueError(f'Menu "{menu.code}" cannot have a feature without a product.')
+        known_menu_codes.add(menu.code)
 
 
 async def run(*, check: bool = False, dry_run: bool = False) -> int:
@@ -199,7 +258,7 @@ async def run(*, check: bool = False, dry_run: bool = False) -> int:
     if check:
         print("Core navigation seed definitions are valid:")
         print(f"- Menu groups: {len(CORE_MENU_GROUPS)}")
-        print(f"- Admin menus: {len(CORE_ADMIN_MENUS)}")
+        print(f"- Menus: {len(CORE_MENUS)}")
         return 0
 
     groups_created, groups_existing, menus_created, menus_existing = await seed_core_navigation(
@@ -208,8 +267,8 @@ async def run(*, check: bool = False, dry_run: bool = False) -> int:
     print("Core navigation seed result:")
     print(f"- Menu groups created: {groups_created}")
     print(f"- Menu groups existing: {groups_existing}")
-    print(f"- Admin menus created: {menus_created}")
-    print(f"- Admin menus existing: {menus_existing}")
+    print(f"- Menus created: {menus_created}")
+    print(f"- Menus existing: {menus_existing}")
     if dry_run:
         print("- Dry run: transaction rolled back")
     return 0

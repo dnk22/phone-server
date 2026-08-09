@@ -1,0 +1,1 @@
+"""Multimedia product API module."""

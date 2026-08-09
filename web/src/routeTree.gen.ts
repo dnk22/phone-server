@@ -30,6 +30,8 @@ import { Route as AuthenticatedCmsSettingsNotificationsRouteImport } from './rou
 import { Route as AuthenticatedCmsSettingsDisplayRouteImport } from './routes/_authenticated/cms/settings/display'
 import { Route as AuthenticatedCmsSettingsAppearanceRouteImport } from './routes/_authenticated/cms/settings/appearance'
 import { Route as AuthenticatedCmsSettingsAccountRouteImport } from './routes/_authenticated/cms/settings/account'
+import { Route as AuthenticatedCmsMultimediaWorkflowsIndexRouteImport } from './routes/_authenticated/cms/multimedia/workflows/index'
+import { Route as AuthenticatedCmsAutomationWorkflowsIndexRouteImport } from './routes/_authenticated/cms/automation/workflows/index'
 import { Route as AuthenticatedCmsSystemUsersIndexRouteImport } from './routes/_authenticated/cms/_system/users/index'
 import { Route as AuthenticatedCmsSystemSubscriptionsIndexRouteImport } from './routes/_authenticated/cms/_system/subscriptions/index'
 import { Route as AuthenticatedCmsSystemProductsIndexRouteImport } from './routes/_authenticated/cms/_system/products/index'
@@ -164,6 +166,18 @@ const AuthenticatedCmsSettingsAccountRoute =
     id: '/account',
     path: '/account',
     getParentRoute: () => AuthenticatedCmsSettingsRouteRoute,
+  } as any)
+const AuthenticatedCmsMultimediaWorkflowsIndexRoute =
+  AuthenticatedCmsMultimediaWorkflowsIndexRouteImport.update({
+    id: '/multimedia/workflows/',
+    path: '/multimedia/workflows/',
+    getParentRoute: () => AuthenticatedCmsRouteRoute,
+  } as any)
+const AuthenticatedCmsAutomationWorkflowsIndexRoute =
+  AuthenticatedCmsAutomationWorkflowsIndexRouteImport.update({
+    id: '/automation/workflows/',
+    path: '/automation/workflows/',
+    getParentRoute: () => AuthenticatedCmsRouteRoute,
   } as any)
 const AuthenticatedCmsSystemUsersIndexRoute =
   AuthenticatedCmsSystemUsersIndexRouteImport.update({
@@ -347,6 +361,8 @@ export interface FileRoutesByFullPath {
   '/cms/products/': typeof AuthenticatedCmsSystemProductsIndexRoute
   '/cms/subscriptions/': typeof AuthenticatedCmsSystemSubscriptionsIndexRoute
   '/cms/users/': typeof AuthenticatedCmsSystemUsersIndexRoute
+  '/cms/automation/workflows/': typeof AuthenticatedCmsAutomationWorkflowsIndexRoute
+  '/cms/multimedia/workflows/': typeof AuthenticatedCmsMultimediaWorkflowsIndexRoute
   '/cms/features/$featureCode/edit': typeof AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute
   '/cms/menu-groups/$groupCode/edit': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute
   '/cms/menus/$menuId/edit': typeof AuthenticatedCmsSystemMenusMenuIdEditRoute
@@ -390,6 +406,8 @@ export interface FileRoutesByTo {
   '/cms/products': typeof AuthenticatedCmsSystemProductsIndexRoute
   '/cms/subscriptions': typeof AuthenticatedCmsSystemSubscriptionsIndexRoute
   '/cms/users': typeof AuthenticatedCmsSystemUsersIndexRoute
+  '/cms/automation/workflows': typeof AuthenticatedCmsAutomationWorkflowsIndexRoute
+  '/cms/multimedia/workflows': typeof AuthenticatedCmsMultimediaWorkflowsIndexRoute
   '/cms/features/$featureCode/edit': typeof AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute
   '/cms/menu-groups/$groupCode/edit': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute
   '/cms/menus/$menuId/edit': typeof AuthenticatedCmsSystemMenusMenuIdEditRoute
@@ -438,6 +456,8 @@ export interface FileRoutesById {
   '/_authenticated/cms/_system/products/': typeof AuthenticatedCmsSystemProductsIndexRoute
   '/_authenticated/cms/_system/subscriptions/': typeof AuthenticatedCmsSystemSubscriptionsIndexRoute
   '/_authenticated/cms/_system/users/': typeof AuthenticatedCmsSystemUsersIndexRoute
+  '/_authenticated/cms/automation/workflows/': typeof AuthenticatedCmsAutomationWorkflowsIndexRoute
+  '/_authenticated/cms/multimedia/workflows/': typeof AuthenticatedCmsMultimediaWorkflowsIndexRoute
   '/_authenticated/cms/_system/features/$featureCode/edit': typeof AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute
   '/_authenticated/cms/_system/menu-groups/$groupCode/edit': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute
   '/_authenticated/cms/_system/menus/$menuId/edit': typeof AuthenticatedCmsSystemMenusMenuIdEditRoute
@@ -485,6 +505,8 @@ export interface FileRouteTypes {
     | '/cms/products/'
     | '/cms/subscriptions/'
     | '/cms/users/'
+    | '/cms/automation/workflows/'
+    | '/cms/multimedia/workflows/'
     | '/cms/features/$featureCode/edit'
     | '/cms/menu-groups/$groupCode/edit'
     | '/cms/menus/$menuId/edit'
@@ -528,6 +550,8 @@ export interface FileRouteTypes {
     | '/cms/products'
     | '/cms/subscriptions'
     | '/cms/users'
+    | '/cms/automation/workflows'
+    | '/cms/multimedia/workflows'
     | '/cms/features/$featureCode/edit'
     | '/cms/menu-groups/$groupCode/edit'
     | '/cms/menus/$menuId/edit'
@@ -575,6 +599,8 @@ export interface FileRouteTypes {
     | '/_authenticated/cms/_system/products/'
     | '/_authenticated/cms/_system/subscriptions/'
     | '/_authenticated/cms/_system/users/'
+    | '/_authenticated/cms/automation/workflows/'
+    | '/_authenticated/cms/multimedia/workflows/'
     | '/_authenticated/cms/_system/features/$featureCode/edit'
     | '/_authenticated/cms/_system/menu-groups/$groupCode/edit'
     | '/_authenticated/cms/_system/menus/$menuId/edit'
@@ -743,6 +769,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/cms/settings/account'
       preLoaderRoute: typeof AuthenticatedCmsSettingsAccountRouteImport
       parentRoute: typeof AuthenticatedCmsSettingsRouteRoute
+    }
+    '/_authenticated/cms/multimedia/workflows/': {
+      id: '/_authenticated/cms/multimedia/workflows/'
+      path: '/multimedia/workflows'
+      fullPath: '/cms/multimedia/workflows/'
+      preLoaderRoute: typeof AuthenticatedCmsMultimediaWorkflowsIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsRouteRoute
+    }
+    '/_authenticated/cms/automation/workflows/': {
+      id: '/_authenticated/cms/automation/workflows/'
+      path: '/automation/workflows'
+      fullPath: '/cms/automation/workflows/'
+      preLoaderRoute: typeof AuthenticatedCmsAutomationWorkflowsIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsRouteRoute
     }
     '/_authenticated/cms/_system/users/': {
       id: '/_authenticated/cms/_system/users/'
@@ -1116,6 +1156,8 @@ interface AuthenticatedCmsRouteRouteChildren {
   AuthenticatedCmsSystemRouteRoute: typeof AuthenticatedCmsSystemRouteRouteWithChildren
   AuthenticatedCmsSettingsRouteRoute: typeof AuthenticatedCmsSettingsRouteRouteWithChildren
   AuthenticatedCmsIndexRoute: typeof AuthenticatedCmsIndexRoute
+  AuthenticatedCmsAutomationWorkflowsIndexRoute: typeof AuthenticatedCmsAutomationWorkflowsIndexRoute
+  AuthenticatedCmsMultimediaWorkflowsIndexRoute: typeof AuthenticatedCmsMultimediaWorkflowsIndexRoute
 }
 
 const AuthenticatedCmsRouteRouteChildren: AuthenticatedCmsRouteRouteChildren = {
@@ -1124,6 +1166,10 @@ const AuthenticatedCmsRouteRouteChildren: AuthenticatedCmsRouteRouteChildren = {
   AuthenticatedCmsSettingsRouteRoute:
     AuthenticatedCmsSettingsRouteRouteWithChildren,
   AuthenticatedCmsIndexRoute: AuthenticatedCmsIndexRoute,
+  AuthenticatedCmsAutomationWorkflowsIndexRoute:
+    AuthenticatedCmsAutomationWorkflowsIndexRoute,
+  AuthenticatedCmsMultimediaWorkflowsIndexRoute:
+    AuthenticatedCmsMultimediaWorkflowsIndexRoute,
 }
 
 const AuthenticatedCmsRouteRouteWithChildren =

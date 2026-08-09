@@ -16,6 +16,8 @@ export const menuRouteRegistry = {
   'admin.subscriptions': { to: '/cms/subscriptions' },
   'admin.menu-groups': { to: '/cms/menu-groups' },
   'admin.menus': { to: '/cms/menus' },
+  'auto.workflow': { to: '/cms/automation/workflows' },
+  'media.workflow': { to: '/cms/multimedia/workflows' },
 } as const satisfies Record<string, MenuRouteDefinition>
 
 export type MenuRoute =
