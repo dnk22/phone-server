@@ -40,6 +40,11 @@ export const API_ENDPOINTS = {
     workflows: '/automation/workflows',
   },
   multimedia: {
+    videoDownloads: '/multimedia/video-downloads',
+    inspectVideoDownload: '/multimedia/video-downloads/inspect',
+    videoDownloadJob: (jobId: string) => `/multimedia/video-downloads/${jobId}`,
+    cancelVideoDownloadJob: (jobId: string) =>
+      `/multimedia/video-downloads/${jobId}/cancel`,
     workflows: '/multimedia/workflows',
   },
   navigation: {

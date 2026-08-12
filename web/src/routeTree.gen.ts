@@ -31,6 +31,7 @@ import { Route as AuthenticatedCmsSettingsDisplayRouteImport } from './routes/_a
 import { Route as AuthenticatedCmsSettingsAppearanceRouteImport } from './routes/_authenticated/cms/settings/appearance'
 import { Route as AuthenticatedCmsSettingsAccountRouteImport } from './routes/_authenticated/cms/settings/account'
 import { Route as AuthenticatedCmsMultimediaWorkflowsIndexRouteImport } from './routes/_authenticated/cms/multimedia/workflows/index'
+import { Route as AuthenticatedCmsMultimediaVideoDownloadIndexRouteImport } from './routes/_authenticated/cms/multimedia/video-download/index'
 import { Route as AuthenticatedCmsAutomationWorkflowsIndexRouteImport } from './routes/_authenticated/cms/automation/workflows/index'
 import { Route as AuthenticatedCmsSystemUsersIndexRouteImport } from './routes/_authenticated/cms/_system/users/index'
 import { Route as AuthenticatedCmsSystemSubscriptionsIndexRouteImport } from './routes/_authenticated/cms/_system/subscriptions/index'
@@ -171,6 +172,12 @@ const AuthenticatedCmsMultimediaWorkflowsIndexRoute =
   AuthenticatedCmsMultimediaWorkflowsIndexRouteImport.update({
     id: '/multimedia/workflows/',
     path: '/multimedia/workflows/',
+    getParentRoute: () => AuthenticatedCmsRouteRoute,
+  } as any)
+const AuthenticatedCmsMultimediaVideoDownloadIndexRoute =
+  AuthenticatedCmsMultimediaVideoDownloadIndexRouteImport.update({
+    id: '/multimedia/video-download/',
+    path: '/multimedia/video-download/',
     getParentRoute: () => AuthenticatedCmsRouteRoute,
   } as any)
 const AuthenticatedCmsAutomationWorkflowsIndexRoute =
@@ -362,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/cms/subscriptions/': typeof AuthenticatedCmsSystemSubscriptionsIndexRoute
   '/cms/users/': typeof AuthenticatedCmsSystemUsersIndexRoute
   '/cms/automation/workflows/': typeof AuthenticatedCmsAutomationWorkflowsIndexRoute
+  '/cms/multimedia/video-download/': typeof AuthenticatedCmsMultimediaVideoDownloadIndexRoute
   '/cms/multimedia/workflows/': typeof AuthenticatedCmsMultimediaWorkflowsIndexRoute
   '/cms/features/$featureCode/edit': typeof AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute
   '/cms/menu-groups/$groupCode/edit': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute
@@ -407,6 +415,7 @@ export interface FileRoutesByTo {
   '/cms/subscriptions': typeof AuthenticatedCmsSystemSubscriptionsIndexRoute
   '/cms/users': typeof AuthenticatedCmsSystemUsersIndexRoute
   '/cms/automation/workflows': typeof AuthenticatedCmsAutomationWorkflowsIndexRoute
+  '/cms/multimedia/video-download': typeof AuthenticatedCmsMultimediaVideoDownloadIndexRoute
   '/cms/multimedia/workflows': typeof AuthenticatedCmsMultimediaWorkflowsIndexRoute
   '/cms/features/$featureCode/edit': typeof AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute
   '/cms/menu-groups/$groupCode/edit': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute
@@ -457,6 +466,7 @@ export interface FileRoutesById {
   '/_authenticated/cms/_system/subscriptions/': typeof AuthenticatedCmsSystemSubscriptionsIndexRoute
   '/_authenticated/cms/_system/users/': typeof AuthenticatedCmsSystemUsersIndexRoute
   '/_authenticated/cms/automation/workflows/': typeof AuthenticatedCmsAutomationWorkflowsIndexRoute
+  '/_authenticated/cms/multimedia/video-download/': typeof AuthenticatedCmsMultimediaVideoDownloadIndexRoute
   '/_authenticated/cms/multimedia/workflows/': typeof AuthenticatedCmsMultimediaWorkflowsIndexRoute
   '/_authenticated/cms/_system/features/$featureCode/edit': typeof AuthenticatedCmsSystemFeaturesFeatureCodeEditRoute
   '/_authenticated/cms/_system/menu-groups/$groupCode/edit': typeof AuthenticatedCmsSystemMenuGroupsGroupCodeEditRoute
@@ -506,6 +516,7 @@ export interface FileRouteTypes {
     | '/cms/subscriptions/'
     | '/cms/users/'
     | '/cms/automation/workflows/'
+    | '/cms/multimedia/video-download/'
     | '/cms/multimedia/workflows/'
     | '/cms/features/$featureCode/edit'
     | '/cms/menu-groups/$groupCode/edit'
@@ -551,6 +562,7 @@ export interface FileRouteTypes {
     | '/cms/subscriptions'
     | '/cms/users'
     | '/cms/automation/workflows'
+    | '/cms/multimedia/video-download'
     | '/cms/multimedia/workflows'
     | '/cms/features/$featureCode/edit'
     | '/cms/menu-groups/$groupCode/edit'
@@ -600,6 +612,7 @@ export interface FileRouteTypes {
     | '/_authenticated/cms/_system/subscriptions/'
     | '/_authenticated/cms/_system/users/'
     | '/_authenticated/cms/automation/workflows/'
+    | '/_authenticated/cms/multimedia/video-download/'
     | '/_authenticated/cms/multimedia/workflows/'
     | '/_authenticated/cms/_system/features/$featureCode/edit'
     | '/_authenticated/cms/_system/menu-groups/$groupCode/edit'
@@ -775,6 +788,13 @@ declare module '@tanstack/react-router' {
       path: '/multimedia/workflows'
       fullPath: '/cms/multimedia/workflows/'
       preLoaderRoute: typeof AuthenticatedCmsMultimediaWorkflowsIndexRouteImport
+      parentRoute: typeof AuthenticatedCmsRouteRoute
+    }
+    '/_authenticated/cms/multimedia/video-download/': {
+      id: '/_authenticated/cms/multimedia/video-download/'
+      path: '/multimedia/video-download'
+      fullPath: '/cms/multimedia/video-download/'
+      preLoaderRoute: typeof AuthenticatedCmsMultimediaVideoDownloadIndexRouteImport
       parentRoute: typeof AuthenticatedCmsRouteRoute
     }
     '/_authenticated/cms/automation/workflows/': {
@@ -1157,6 +1177,7 @@ interface AuthenticatedCmsRouteRouteChildren {
   AuthenticatedCmsSettingsRouteRoute: typeof AuthenticatedCmsSettingsRouteRouteWithChildren
   AuthenticatedCmsIndexRoute: typeof AuthenticatedCmsIndexRoute
   AuthenticatedCmsAutomationWorkflowsIndexRoute: typeof AuthenticatedCmsAutomationWorkflowsIndexRoute
+  AuthenticatedCmsMultimediaVideoDownloadIndexRoute: typeof AuthenticatedCmsMultimediaVideoDownloadIndexRoute
   AuthenticatedCmsMultimediaWorkflowsIndexRoute: typeof AuthenticatedCmsMultimediaWorkflowsIndexRoute
 }
 
@@ -1168,6 +1189,8 @@ const AuthenticatedCmsRouteRouteChildren: AuthenticatedCmsRouteRouteChildren = {
   AuthenticatedCmsIndexRoute: AuthenticatedCmsIndexRoute,
   AuthenticatedCmsAutomationWorkflowsIndexRoute:
     AuthenticatedCmsAutomationWorkflowsIndexRoute,
+  AuthenticatedCmsMultimediaVideoDownloadIndexRoute:
+    AuthenticatedCmsMultimediaVideoDownloadIndexRoute,
   AuthenticatedCmsMultimediaWorkflowsIndexRoute:
     AuthenticatedCmsMultimediaWorkflowsIndexRoute,
 }
