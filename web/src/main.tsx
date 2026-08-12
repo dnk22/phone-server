@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/auth-store'
+import { initializeNavigationRoutes } from './app/navigation/navigation-route-resolver'
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
 import { ThemeProvider } from './context/theme-provider'
@@ -64,6 +65,8 @@ const router = createRouter({
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
 })
+
+initializeNavigationRoutes(router.routeTree)
 
 // Register the router instance for type safety
 declare module '@tanstack/react-router' {

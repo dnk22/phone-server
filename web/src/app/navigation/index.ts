@@ -5,12 +5,12 @@ export {
   useNavigationMenus,
 } from './navigation.query'
 export {
+  filterNavigationGroups,
   getFirstAvailableNavigationTarget,
-  getMenuRoute,
   getValidatedMenuRoute,
+  initializeNavigationRoutes,
   isNavigationPathAvailable,
-  menuRouteRegistry,
-} from './route-registry'
+} from './navigation-route-resolver'
 export { resolvePostAuthTarget } from './post-auth-target'
 export {
   requireAuthenticated,
@@ -22,4 +22,4 @@ export type {
   NavigationMenuItem,
   NavigationResponse,
 } from './navigation.types'
-export type { MenuRoute } from './route-registry'
+export type { MenuRoute } from './navigation-route-resolver'

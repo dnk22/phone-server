@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import {
+  filterNavigationGroups,
   getNavigationIcon,
   getValidatedMenuRoute,
   useNavigationMenus,
@@ -37,17 +38,16 @@ export function useNavigationGroups() {
     (state) => state.status === 'authenticated'
   )
   const query = useNavigationMenus(isAuthenticated)
-  const groups = useMemo<NavGroup[]>(
-    () =>
-      (query.data?.groups ?? [])
-        .map((group) => ({
-          title: group.group_name ?? '',
-          items: group.menus
-            .map(toNavItem)
-            .filter((item): item is NavItem => item !== null),
-        }))
-        .filter((group) => group.items.length > 0),
-    [query.data?.groups]
-  )
+  const groups = useMemo<NavGroup[]>(() => {
+    const navigationGroups = filterNavigationGroups(query.data?.groups ?? [])
+    return navigationGroups
+      .map((group) => ({
+        title: group.group_name ?? '',
+        items: group.menus
+          .map(toNavItem)
+          .filter((item): item is NavItem => item !== null),
+      }))
+      .filter((group) => group.items.length > 0)
+  }, [query.data?.groups])
   return { ...query, groups }
 }

@@ -7,5 +7,6 @@ export const Route = createFileRoute(
 )({
   beforeLoad: ({ context, location }) =>
     requireFeature(context, 'media.workflow', location.href),
+  staticData: { menuCode: 'media.workflow' },
   component: MultimediaWorkflowListPage,
 })

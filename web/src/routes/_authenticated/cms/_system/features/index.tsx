@@ -4,5 +4,6 @@ import { featureFiltersSchema } from '@/features/catalog/features/schemas/featur
 
 export const Route = createFileRoute('/_authenticated/cms/_system/features/')({
   validateSearch: featureFiltersSchema,
+  staticData: { menuCode: 'admin.features' },
   component: FeatureListPage,
 })

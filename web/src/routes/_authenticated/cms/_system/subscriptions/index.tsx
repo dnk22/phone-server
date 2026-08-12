@@ -6,5 +6,6 @@ export const Route = createFileRoute(
   '/_authenticated/cms/_system/subscriptions/'
 )({
   validateSearch: subscriptionFiltersSchema,
+  staticData: { menuCode: 'admin.subscriptions' },
   component: SubscriptionListPage,
 })

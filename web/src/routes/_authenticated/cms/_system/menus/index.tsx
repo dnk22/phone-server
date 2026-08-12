@@ -4,5 +4,6 @@ import { menuFiltersSchema } from '@/features/navigation-management/menus/schema
 
 export const Route = createFileRoute('/_authenticated/cms/_system/menus/')({
   validateSearch: menuFiltersSchema,
+  staticData: { menuCode: 'admin.menus' },
   component: MenuListPage,
 })

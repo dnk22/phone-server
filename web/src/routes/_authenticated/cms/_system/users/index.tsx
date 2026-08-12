@@ -4,5 +4,6 @@ import { usersSearchSchema } from '@/features/identity/users/schemas/user-filter
 
 export const Route = createFileRoute('/_authenticated/cms/_system/users/')({
   validateSearch: usersSearchSchema,
+  staticData: { menuCode: 'admin.users' },
   component: Users,
 })

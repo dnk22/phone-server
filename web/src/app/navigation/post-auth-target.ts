@@ -1,9 +1,9 @@
 import { APP_ROUTES, getSafeRedirectPath } from '@/config/routes'
-import { type NavigationResponse } from './navigation.types'
 import {
   getFirstAvailableNavigationTarget,
   isNavigationPathAvailable,
-} from './route-registry'
+} from './navigation-route-resolver'
+import { type NavigationResponse } from './navigation.types'
 
 type ResolvePostAuthTargetOptions = {
   redirectTo?: string

@@ -6,5 +6,6 @@ export const Route = createFileRoute(
   '/_authenticated/cms/_system/menu-groups/'
 )({
   validateSearch: menuGroupFiltersSchema,
+  staticData: { menuCode: 'admin.menu-groups' },
   component: MenuGroupListPage,
 })

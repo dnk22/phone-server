@@ -7,5 +7,6 @@ export const Route = createFileRoute(
 )({
   beforeLoad: ({ context, location }) =>
     requireFeature(context, 'auto.workflow', location.href),
+  staticData: { menuCode: 'auto.workflow' },
   component: AutomationWorkflowListPage,
 })
