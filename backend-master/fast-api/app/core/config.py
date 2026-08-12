@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
     HOST: str = "0.0.0.0"
     PORT: int = 8000
+    MULTIMEDIA_SERVICE_URL: str = "http://127.0.0.1:8200"
+    MULTIMEDIA_SERVICE_TIMEOUT_SECONDS: float = 30.0
 
     DATABASE_URL: str = ""
     MIGRATION_DATABASE_URL: str | None = None
@@ -153,6 +155,8 @@ class Settings(BaseSettings):
             raise ValueError("SMTP_USE_TLS and SMTP_USE_SSL cannot both be true")
         if environment == "production" and self.ALLOW_DEV_RESET_TOKEN_LOG:
             raise ValueError("ALLOW_DEV_RESET_TOKEN_LOG cannot be true in production")
+        if self.MULTIMEDIA_SERVICE_TIMEOUT_SECONDS <= 0:
+            raise ValueError("MULTIMEDIA_SERVICE_TIMEOUT_SECONDS must be greater than zero")
         return self
 
 

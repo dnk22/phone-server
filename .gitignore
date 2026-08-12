@@ -22,4 +22,8 @@ backend-master/data/models/*
 !backend-master/data/models/.gitkeep
 backend-master/data/media/*
 !backend-master/data/media/.gitkeep
+backend-master/data/multimedia/*
+!backend-master/data/multimedia/.gitkeep
 backend-master/runtimes/comfyui/ComfyUI/
+deploy/cloudflare/video-download-worker/.wrangler/
+.dev.vars

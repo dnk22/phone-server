@@ -233,6 +233,20 @@ python -m app.scripts.check_openapi --check-file
 When route or schema code changes, export the contract again. Do not edit
 `openapi.json` manually.
 
+## Multimedia Service
+
+Video Download APIs are exposed through Core under
+`/api/v1/multimedia/video-downloads`. Core owns authentication and permission
+checks, then forwards normalized requests through a pooled HTTP client. It does
+not import or configure `yt-dlp` or ffmpeg.
+
+Configure the execution service URL when it differs from local development:
+
+```env
+MULTIMEDIA_SERVICE_URL=http://127.0.0.1:8200
+MULTIMEDIA_SERVICE_TIMEOUT_SECONDS=30
+```
+
 ## Smoke Checks
 
 Commands that do not require a live database:

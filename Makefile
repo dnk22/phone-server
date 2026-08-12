@@ -11,6 +11,9 @@ DEVICE_CORE_PYTHON := $(DEVICE_CORE_VENV)/bin/python
 
 N8N_RUNTIME_DIR := backend-master/runtimes/n8n
 COMFYUI_RUNTIME_DIR := backend-master/runtimes/comfyui
+MULTIMEDIA_SERVICE_DIR := backend-master/services/multimedia
+MULTIMEDIA_SERVICE_VENV := $(MULTIMEDIA_SERVICE_DIR)/.venv
+MULTIMEDIA_SERVICE_PYTHON := $(MULTIMEDIA_SERVICE_VENV)/bin/python
 
 .PHONY: \
 	run \
@@ -37,15 +40,16 @@ COMFYUI_RUNTIME_DIR := backend-master/runtimes/comfyui
 	n8n-update \
 	comfyui-install \
 	comfyui-start \
-	comfyui-update
+	comfyui-update \
+	multimedia-install \
+	multimedia-run
 
 install:
 	set -e
 	$(MAKE) install-dashboard
 	$(MAKE) install-master-backend
 	$(MAKE) install-master-stream
-	$(MAKE) install-device-core
-	$(MAKE) install-device-stream
+	$(MAKE) multimedia-install
 
 install-dashboard:
 	cd web && npm install
@@ -75,6 +79,7 @@ run:
 	$(MAKE) run-master-stream &
 	$(MAKE) run-device-core &
 	$(MAKE) run-device-stream &
+	$(MAKE) multimedia-run &
 	wait
 
 run-dashboard:
@@ -136,3 +141,15 @@ comfyui-start:
 
 comfyui-update:
 	$(COMFYUI_RUNTIME_DIR)/scripts/update.sh
+
+multimedia-install:
+	set -e
+	python3 -m venv $(MULTIMEDIA_SERVICE_VENV)
+	$(MULTIMEDIA_SERVICE_PYTHON) -m pip install --upgrade pip
+	$(MULTIMEDIA_SERVICE_PYTHON) -m pip install -r $(MULTIMEDIA_SERVICE_DIR)/requirements.txt
+
+multimedia-run:
+	cd $(MULTIMEDIA_SERVICE_DIR) && .venv/bin/python -m uvicorn app.main:app \
+		--reload \
+		--host 127.0.0.1 \
+		--port 8200

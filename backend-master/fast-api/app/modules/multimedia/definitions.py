@@ -22,3 +22,24 @@ MEDIA_WORKFLOW_LIST = PermissionDefinition(
     description="View multimedia workflows",
     feature=MEDIA_WORKFLOW_FEATURE,
 )
+
+VIDEO_DOWNLOAD_FEATURE = FeatureDefinition(
+    code="media.video.download",
+    name="Video Download",
+    description="Inspect and download online video media",
+    product=MULTIMEDIA_PRODUCT,
+)
+
+VIDEO_DOWNLOAD_INFO = PermissionDefinition(
+    code="media.video.download.info",
+    name="Inspect video downloads",
+    description="Inspect video metadata and available formats",
+    feature=VIDEO_DOWNLOAD_FEATURE,
+)
+
+VIDEO_DOWNLOAD_EXECUTE = PermissionDefinition(
+    code="media.video.download.execute",
+    name="Execute video downloads",
+    description="Create, inspect status, and cancel video downloads",
+    feature=VIDEO_DOWNLOAD_FEATURE,
+)

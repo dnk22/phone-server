@@ -139,6 +139,59 @@
         "title": "AdminUserSubscriptionsDetail",
         "type": "object"
       },
+      "AudioFormatResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "delivery_mode": {
+            "enum": [
+              "direct",
+              "processing"
+            ],
+            "title": "Delivery Mode",
+            "type": "string"
+          },
+          "direct_link": {
+            "title": "Direct Link",
+            "type": "string"
+          },
+          "ext": {
+            "title": "Ext",
+            "type": "string"
+          },
+          "format_id": {
+            "title": "Format Id",
+            "type": "string"
+          },
+          "is_render": {
+            "title": "Is Render",
+            "type": "boolean"
+          },
+          "quality": {
+            "title": "Quality",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "size_text": {
+            "title": "Size Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format_id",
+          "ext",
+          "quality",
+          "is_render",
+          "delivery_mode",
+          "direct_link",
+          "size_bytes",
+          "size_text"
+        ],
+        "title": "AudioFormatResponse",
+        "type": "object"
+      },
       "AutomationWorkflowListResponse": {
         "additionalProperties": false,
         "properties": {
@@ -184,6 +237,155 @@
           "updated_at"
         ],
         "title": "AutomationWorkflowSummary",
+        "type": "object"
+      },
+      "CreateVideoDownloadRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "format_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Format Id",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "format_id"
+        ],
+        "title": "CreateVideoDownloadRequest",
+        "type": "object"
+      },
+      "DirectDownloadResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "delivery_mode": {
+            "const": "direct",
+            "title": "Delivery Mode",
+            "type": "string"
+          },
+          "download_url": {
+            "title": "Download Url",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "delivery_mode",
+          "download_url",
+          "expires_at"
+        ],
+        "title": "DirectDownloadResponse",
+        "type": "object"
+      },
+      "DownloadJobResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url"
+          },
+          "downloaded_bytes": {
+            "title": "Downloaded Bytes",
+            "type": "integer"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "eta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "post_processing",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "status",
+          "progress",
+          "downloaded_bytes",
+          "total_bytes",
+          "speed",
+          "eta",
+          "error_message",
+          "download_url",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DownloadJobResponse",
         "type": "object"
       },
       "DurationUnit": {
@@ -559,6 +761,132 @@
           "database"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "InspectVideoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "InspectVideoRequest",
+        "type": "object"
+      },
+      "InspectVideoResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "affiliate_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliate Link"
+          },
+          "audios": {
+            "items": {
+              "$ref": "#/components/schemas/AudioFormatResponse"
+            },
+            "title": "Audios",
+            "type": "array"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "is_tiktok": {
+            "title": "Is Tiktok",
+            "type": "boolean"
+          },
+          "preview_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Url"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "uploader": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploader"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/VideoFormatResponse"
+            },
+            "title": "Videos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "title",
+          "thumbnail_url",
+          "preview_url",
+          "duration_seconds",
+          "uploader",
+          "description",
+          "videos",
+          "audios",
+          "source",
+          "is_tiktok",
+          "affiliate_link"
+        ],
+        "title": "InspectVideoResponse",
         "type": "object"
       },
       "LoginRequest": {
@@ -2677,6 +3005,32 @@
         "title": "PlanUpdate",
         "type": "object"
       },
+      "ProcessingDownloadResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "delivery_mode": {
+            "const": "processing",
+            "title": "Delivery Mode",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "queued",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "delivery_mode",
+          "job_id",
+          "status"
+        ],
+        "title": "ProcessingDownloadResponse",
+        "type": "object"
+      },
       "ProductDetail": {
         "additionalProperties": false,
         "properties": {
@@ -4139,6 +4493,69 @@
           "valid"
         ],
         "title": "VerifyResetTokenResponse",
+        "type": "object"
+      },
+      "VideoFormatResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "delivery_mode": {
+            "enum": [
+              "direct",
+              "processing"
+            ],
+            "title": "Delivery Mode",
+            "type": "string"
+          },
+          "direct_link": {
+            "title": "Direct Link",
+            "type": "string"
+          },
+          "ext": {
+            "title": "Ext",
+            "type": "string"
+          },
+          "format_id": {
+            "title": "Format Id",
+            "type": "string"
+          },
+          "is_render": {
+            "title": "Is Render",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "resolution": {
+            "title": "Resolution",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "size_text": {
+            "title": "Size Text",
+            "type": "string"
+          },
+          "vcodec": {
+            "title": "Vcodec",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format_id",
+          "resolution",
+          "label",
+          "is_render",
+          "delivery_mode",
+          "direct_link",
+          "size_bytes",
+          "size_text",
+          "vcodec",
+          "ext"
+        ],
+        "title": "VideoFormatResponse",
         "type": "object"
       }
     },
@@ -9731,6 +10148,487 @@
         "summary": "List Automation Workflows",
         "tags": [
           "Automation"
+        ]
+      }
+    },
+    "/api/v1/multimedia/video-downloads": {
+      "post": {
+        "operationId": "createVideoDownload",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVideoDownloadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "direct": "#/components/schemas/DirectDownloadResponse",
+                      "processing": "#/components/schemas/ProcessingDownloadResponse"
+                    },
+                    "propertyName": "delivery_mode"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DirectDownloadResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProcessingDownloadResponse"
+                    }
+                  ],
+                  "title": "Response Createvideodownload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Create Video Download",
+        "tags": [
+          "Multimedia"
+        ]
+      }
+    },
+    "/api/v1/multimedia/video-downloads/inspect": {
+      "post": {
+        "operationId": "inspectVideoDownload",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InspectVideoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectVideoResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Inspect Video Download",
+        "tags": [
+          "Multimedia"
+        ]
+      }
+    },
+    "/api/v1/multimedia/video-downloads/{job_id}": {
+      "get": {
+        "operationId": "getVideoDownload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Get Video Download",
+        "tags": [
+          "Multimedia"
+        ]
+      }
+    },
+    "/api/v1/multimedia/video-downloads/{job_id}/cancel": {
+      "post": {
+        "operationId": "cancelVideoDownload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Cancel Video Download",
+        "tags": [
+          "Multimedia"
         ]
       }
     },
