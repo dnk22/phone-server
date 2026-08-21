@@ -17,21 +17,18 @@ from app.integrations.yt_dlp.options import download_options, inspect_options
 
 
 class YtDlpClient:
-    def __init__(self, affiliate_link: str | None) -> None:
-        self._affiliate_link = affiliate_link
-
     def inspect(self, url: str) -> InspectedVideo:
         self._validate_public_target(url)
         try:
             with YoutubeDL(inspect_options()) as ydl:
                 info = ydl.extract_info(url, download=False)
         except DownloadError as exc:
-            raise normalize_yt_dlp_error(exc) from exc
+            raise normalize_yt_dlp_error(exc, operation="inspect") from exc
         if not isinstance(info, dict):
             raise ServiceError("VIDEO_UNAVAILABLE", "Video không khả dụng.", status_code=404)
         if info.get("_type") in {"playlist", "multi_video"} or info.get("entries") is not None:
             raise ServiceError("PLAYLIST_NOT_SUPPORTED", "Playlist chưa được hỗ trợ.")
-        return map_inspection(info, self._affiliate_link)
+        return map_inspection(info)
 
     def download(
         self,
@@ -52,7 +49,7 @@ class YtDlpClient:
             with YoutubeDL(options) as ydl:
                 ydl.extract_info(url, download=True)
         except DownloadError as exc:
-            raise normalize_yt_dlp_error(exc) from exc
+            raise normalize_yt_dlp_error(exc, operation="download") from exc
 
     @staticmethod
     def _validate_public_target(url: str) -> None:

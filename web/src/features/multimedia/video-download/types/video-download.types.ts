@@ -1,30 +1,39 @@
-export type DeliveryMode = 'direct' | 'processing'
+export type DownloadStrategy = 'direct' | 'backend'
+
+export type DirectDownloadTarget = {
+  strategy: 'direct'
+  url: string
+  expires_at: string | null
+}
+
+export type BackendDownloadTarget = {
+  strategy: 'backend'
+}
+
+export type DownloadTarget = DirectDownloadTarget | BackendDownloadTarget
 
 export type VideoFormat = {
   format_id: string
   resolution: string
   label: string
-  is_render: boolean
-  delivery_mode: DeliveryMode
-  direct_link: string
-  size_bytes: number
-  size_text: string
-  vcodec: string
   ext: string
+  vcodec: string
+  acodec: string
+  size_bytes: number | null
+  size_text: string | null
+  download: DownloadTarget
 }
 
 export type AudioFormat = {
   format_id: string
   ext: string
   quality: string
-  is_render: boolean
-  delivery_mode: DeliveryMode
-  direct_link: string
-  size_bytes: number
-  size_text: string
+  size_bytes: number | null
+  size_text: string | null
+  download: DownloadTarget
 }
 
-export type VideoInspectResponse = {
+export type VideoDownloadInfo = {
   title: string
   thumbnail_url: string | null
   preview_url: string | null
@@ -34,8 +43,6 @@ export type VideoInspectResponse = {
   videos: VideoFormat[]
   audios: AudioFormat[]
   source: string
-  is_tiktok: boolean
-  affiliate_link: string | null
 }
 
 export type InspectVideoRequest = {
@@ -47,21 +54,10 @@ export type CreateDownloadRequest = {
   format_id: string
 }
 
-export type DirectDownloadResponse = {
-  delivery_mode: 'direct'
-  download_url: string
-  expires_at: string
-}
-
 export type ProcessingDownloadResponse = {
-  delivery_mode: 'processing'
   job_id: string
   status: 'queued'
 }
-
-export type CreateDownloadResponse =
-  | DirectDownloadResponse
-  | ProcessingDownloadResponse
 
 export type DownloadJobStatus =
   | 'queued'

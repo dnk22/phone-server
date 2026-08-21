@@ -1,8 +1,0 @@
-name = "video-download-stream"
-main = "src/index.ts"
-compatibility_date = "2026-08-01"
-
-[vars]
-STREAM_DEBUG = "false"
-
-# Configure STREAM_TICKET_SECRET with `wrangler secret put`; never commit it.

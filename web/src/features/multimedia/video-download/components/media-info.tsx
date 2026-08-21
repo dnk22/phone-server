@@ -1,9 +1,9 @@
 import { Clock3, UserRound } from 'lucide-react'
-import { type VideoInspectResponse } from '../types/video-download.types'
+import { type VideoDownloadInfo } from '../types/video-download.types'
 import { formatDuration } from '../utils/format-duration'
 
 type MediaInfoProps = Pick<
-  VideoInspectResponse,
+  VideoDownloadInfo,
   'title' | 'duration_seconds' | 'uploader' | 'description'
 >
 

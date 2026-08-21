@@ -1,8 +1,6 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from pydantic import TypeAdapter
-
 from app.core.authorization.dependencies import require_permission
 from app.integrations.multimedia.client import MultimediaServiceClient, get_multimedia_client
 from app.modules.multimedia.definitions import (
@@ -12,16 +10,15 @@ from app.modules.multimedia.definitions import (
 )
 from app.modules.multimedia.schemas import (
     CreateVideoDownloadRequest,
-    CreateVideoDownloadResponse,
     DownloadJobResponse,
     InspectVideoRequest,
     InspectVideoResponse,
     MultimediaWorkflowListResponse,
+    ProcessingDownloadResponse,
 )
 from app.shared.schemas import ErrorResponse
 
 router = APIRouter(prefix="/multimedia", tags=["Multimedia"])
-create_download_response_adapter = TypeAdapter(CreateVideoDownloadResponse)
 
 
 @router.get(
@@ -59,7 +56,7 @@ async def inspect_video_download(
 
 @router.post(
     "/video-downloads",
-    response_model=CreateVideoDownloadResponse,
+    response_model=ProcessingDownloadResponse,
     operation_id="createVideoDownload",
     status_code=status.HTTP_202_ACCEPTED,
     dependencies=[Depends(require_permission(VIDEO_DOWNLOAD_EXECUTE))],
@@ -68,6 +65,7 @@ async def inspect_video_download(
         401: {"model": ErrorResponse},
         403: {"model": ErrorResponse},
         404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
         422: {"model": ErrorResponse},
         502: {"model": ErrorResponse},
         503: {"model": ErrorResponse},
@@ -76,9 +74,9 @@ async def inspect_video_download(
 async def create_video_download(
     payload: CreateVideoDownloadRequest,
     client: Annotated[MultimediaServiceClient, Depends(get_multimedia_client)],
-) -> CreateVideoDownloadResponse:
+) -> ProcessingDownloadResponse:
     response = await client.post("/video-downloads", payload.model_dump())
-    return create_download_response_adapter.validate_python(response)
+    return ProcessingDownloadResponse.model_validate(response)
 
 
 @router.get(

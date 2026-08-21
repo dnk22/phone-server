@@ -1,10 +1,10 @@
 import { ImageOff } from 'lucide-react'
 import { Card } from '@/components/ui/card'
-import { type VideoInspectResponse } from '../types/video-download.types'
+import { type VideoDownloadInfo } from '../types/video-download.types'
 import { MediaInfo } from './media-info'
 
 type MediaPreviewCardProps = {
-  media: VideoInspectResponse
+  media: VideoDownloadInfo
 }
 
 export function MediaPreviewCard({ media }: MediaPreviewCardProps) {

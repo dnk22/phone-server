@@ -11,7 +11,7 @@ import {
   type DownloadJob,
   type FormatDownloadState,
   type FormatDownloadStateMap,
-  type VideoInspectResponse,
+  type VideoDownloadInfo,
 } from '../types/video-download.types'
 import { downloadFile } from '../utils/download-file'
 
@@ -50,7 +50,7 @@ export function useVideoDownload() {
   const queryClient = useQueryClient()
   const [inspectedUrl, setInspectedUrl] = useState<string | null>(null)
   const [inspectResult, setInspectResult] =
-    useState<VideoInspectResponse | null>(null)
+    useState<VideoDownloadInfo | null>(null)
   const [formatStates, setFormatStates] = useState<FormatDownloadStateMap>({})
 
   const { mutateAsync: inspectVideo, isPending: isInspecting } = useMutation({
@@ -135,7 +135,12 @@ export function useVideoDownload() {
 
   const download = useCallback(
     async (formatId: string) => {
-      if (!inspectedUrl) return
+      if (!inspectedUrl || !inspectResult) return
+
+      const format = [...inspectResult.videos, ...inspectResult.audios].find(
+        (item) => item.format_id === formatId
+      )
+      if (!format) return
 
       const currentState = formatStates[formatId]
       if (currentState?.status === 'completed' && currentState.jobId) {
@@ -165,6 +170,23 @@ export function useVideoDownload() {
         return
       }
 
+      if (format.download.strategy === 'direct') {
+        const expiresAt = format.download.expires_at
+          ? Date.parse(format.download.expires_at)
+          : null
+        if (expiresAt !== null && expiresAt <= Date.now()) {
+          const message = 'Liên kết tải đã hết hạn. Vui lòng kiểm tra lại video.'
+          setFormatStates((current) => ({
+            ...current,
+            [formatId]: { status: 'failed', errorMessage: message },
+          }))
+          toast.error(message)
+          return
+        }
+        downloadFile(format.download.url)
+        return
+      }
+
       setFormatStates((current) => ({
         ...current,
         [formatId]: { status: 'requesting' },
@@ -174,14 +196,6 @@ export function useVideoDownload() {
           url: inspectedUrl,
           format_id: formatId,
         })
-        if (response.delivery_mode === 'direct') {
-          setFormatStates((current) => ({
-            ...current,
-            [formatId]: { status: 'idle' },
-          }))
-          downloadFile(response.download_url)
-          return
-        }
         setFormatStates((current) => ({
           ...current,
           [formatId]: {
@@ -199,7 +213,7 @@ export function useVideoDownload() {
         toast.error(message)
       }
     },
-    [createDownload, formatStates, inspectedUrl, queryClient]
+    [createDownload, formatStates, inspectResult, inspectedUrl, queryClient]
   )
 
   const cancel = useCallback(

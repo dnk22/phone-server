@@ -9,8 +9,8 @@ from app.application.video_download.get_download import GetDownload
 from app.application.video_download.inspect_video import InspectVideo
 from app.application.video_download.jobs import JobManager
 from app.core.config import get_settings
+from app.integrations.download_ticket import DownloadTicketService
 from app.integrations.ffmpeg import FfmpegClient
-from app.integrations.stream_ticket import StreamTicketService
 from app.integrations.yt_dlp import YtDlpClient
 
 
@@ -21,12 +21,11 @@ class Container:
             max_workers=settings.MULTIMEDIA_DOWNLOAD_WORKERS,
             thread_name_prefix="multimedia-download",
         )
-        yt_dlp = YtDlpClient(settings.MULTIMEDIA_AFFILIATE_LINK)
-        tickets = StreamTicketService(
-            secret=settings.STREAM_TICKET_SECRET,
-            stream_base_url=settings.STREAM_BASE_URL,
+        yt_dlp = YtDlpClient()
+        tickets = DownloadTicketService(
+            secret=settings.DOWNLOAD_TICKET_SECRET,
             public_base_url=settings.MULTIMEDIA_PUBLIC_BASE_URL,
-            ttl_seconds=settings.STREAM_TICKET_TTL_SECONDS,
+            ttl_seconds=settings.DOWNLOAD_TICKET_TTL_SECONDS,
         )
         jobs = JobManager(
             executor=executor,
@@ -43,7 +42,6 @@ class Container:
             inspector=inspector,
             jobs=jobs,
             ffmpeg=FfmpegClient(),
-            tickets=tickets,
         )
         self.getter = GetDownload(jobs, tickets)
         self.canceller = CancelDownload(jobs)

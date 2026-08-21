@@ -11,7 +11,7 @@ class FfmpegClient:
     def require_available(self) -> None:
         if not self.is_available():
             raise ServiceError(
-                "PROCESSING_UNAVAILABLE",
+                "VIDEO_PROCESSING_FAILED",
                 "Máy chủ chưa cài đặt ffmpeg để xử lý định dạng này.",
                 status_code=503,
             )

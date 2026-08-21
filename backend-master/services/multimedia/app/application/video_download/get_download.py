@@ -1,11 +1,11 @@
 from app.application.video_download.jobs import JobManager
 from app.domain.video_download.enums import JobStatus
 from app.domain.video_download.models import DownloadJob
-from app.integrations.stream_ticket import StreamTicketService
+from app.integrations.download_ticket import DownloadTicketService
 
 
 class GetDownload:
-    def __init__(self, jobs: JobManager, tickets: StreamTicketService) -> None:
+    def __init__(self, jobs: JobManager, tickets: DownloadTicketService) -> None:
         self._jobs = jobs
         self._tickets = tickets
 

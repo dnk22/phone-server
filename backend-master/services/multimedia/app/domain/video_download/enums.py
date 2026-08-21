@@ -1,9 +1,9 @@
 from enum import StrEnum
 
 
-class DeliveryMode(StrEnum):
+class DownloadStrategy(StrEnum):
     DIRECT = "direct"
-    PROCESSING = "processing"
+    BACKEND = "backend"
 
 
 class JobStatus(StrEnum):

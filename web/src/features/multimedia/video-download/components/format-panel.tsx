@@ -2,13 +2,13 @@ import { Headphones, Video } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   type FormatDownloadStateMap,
-  type VideoInspectResponse,
+  type VideoDownloadInfo,
 } from '../types/video-download.types'
 import { AudioFormatList } from './audio-format-list'
 import { VideoFormatList } from './video-format-list'
 
 type FormatPanelProps = {
-  result: VideoInspectResponse
+  result: VideoDownloadInfo
   states: FormatDownloadStateMap
   onDownload: (formatId: string) => Promise<void>
   onCancel: (formatId: string) => Promise<void>

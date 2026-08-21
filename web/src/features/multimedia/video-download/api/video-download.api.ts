@@ -2,15 +2,15 @@ import { apiClient } from '@/services/api/api-client'
 import { API_ENDPOINTS } from '@/services/api/endpoints'
 import {
   type CreateDownloadRequest,
-  type CreateDownloadResponse,
   type DownloadJob,
   type InspectVideoRequest,
-  type VideoInspectResponse,
+  type ProcessingDownloadResponse,
+  type VideoDownloadInfo,
 } from '../types/video-download.types'
 
 export const videoDownloadApi = {
-  async inspect(payload: InspectVideoRequest): Promise<VideoInspectResponse> {
-    const response = await apiClient.post<VideoInspectResponse>(
+  async inspect(payload: InspectVideoRequest): Promise<VideoDownloadInfo> {
+    const response = await apiClient.post<VideoDownloadInfo>(
       API_ENDPOINTS.multimedia.inspectVideoDownload,
       payload
     )
@@ -19,8 +19,8 @@ export const videoDownloadApi = {
 
   async create(
     payload: CreateDownloadRequest
-  ): Promise<CreateDownloadResponse> {
-    const response = await apiClient.post<CreateDownloadResponse>(
+  ): Promise<ProcessingDownloadResponse> {
+    const response = await apiClient.post<ProcessingDownloadResponse>(
       API_ENDPOINTS.multimedia.videoDownloads,
       payload
     )

@@ -1,12 +1,12 @@
 import {
   type FormatDownloadStateMap,
-  type VideoInspectResponse,
+  type VideoDownloadInfo,
 } from '../types/video-download.types'
 import { FormatPanel } from './format-panel'
 import { MediaPreviewCard } from './media-preview-card'
 
 type VideoDownloadResultProps = {
-  result: VideoInspectResponse
+  result: VideoDownloadInfo
   states: FormatDownloadStateMap
   onDownload: (formatId: string) => Promise<void>
   onCancel: (formatId: string) => Promise<void>

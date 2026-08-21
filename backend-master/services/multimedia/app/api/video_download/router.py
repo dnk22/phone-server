@@ -7,7 +7,6 @@ from fastapi.responses import FileResponse
 
 from app.api.video_download.schemas import (
     CreateDownloadRequest,
-    DirectDownloadResponse,
     DownloadJobResponse,
     InspectVideoRequest,
     InspectVideoResponse,
@@ -19,8 +18,7 @@ from app.application.video_download.get_download import GetDownload
 from app.application.video_download.inspect_video import InspectVideo
 from app.core.errors import ServiceError
 from app.dependencies import Container, get_container
-from app.domain.video_download.models import DirectDownload
-from app.integrations.stream_ticket import StreamTicketService
+from app.integrations.download_ticket import DownloadTicketService
 
 router = APIRouter()
 
@@ -41,7 +39,7 @@ def canceller(container: Container = Depends(get_container)) -> CancelDownload:
     return container.canceller
 
 
-def tickets(container: Container = Depends(get_container)) -> StreamTicketService:
+def tickets(container: Container = Depends(get_container)) -> DownloadTicketService:
     return container.tickets
 
 
@@ -56,16 +54,14 @@ async def inspect_video(
 
 @router.post(
     "/video-downloads",
-    response_model=DirectDownloadResponse | ProcessingDownloadResponse,
+    response_model=ProcessingDownloadResponse,
     status_code=status.HTTP_202_ACCEPTED,
 )
 async def create_download(
     payload: CreateDownloadRequest,
     use_case: CreateDownload = Depends(creator),
-) -> DirectDownloadResponse | ProcessingDownloadResponse:
+) -> ProcessingDownloadResponse:
     result = await use_case.execute(url=payload.url, format_id=payload.format_id)
-    if isinstance(result, DirectDownload):
-        return DirectDownloadResponse(download_url=result.download_url, expires_at=result.expires_at)
     return ProcessingDownloadResponse(job_id=result.job_id)
 
 
@@ -82,7 +78,7 @@ async def cancel_download(job_id: str, use_case: CancelDownload = Depends(cancel
 @router.api_route("/files/{token}", methods=["GET", "HEAD"], include_in_schema=False)
 async def download_processed_file(
     token: str,
-    ticket_service: StreamTicketService = Depends(tickets),
+    ticket_service: DownloadTicketService = Depends(tickets),
 ) -> FileResponse:
     payload = ticket_service.read_processed(token)
     path = Path(str(payload.get("path", ""))).resolve()

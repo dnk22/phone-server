@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.domain.video_download.models import DownloadJob, InspectedVideo
+from app.domain.video_download.models import (
+    BackendDownloadTarget,
+    DirectDownloadTarget,
+    DownloadJob,
+    DownloadTarget,
+    InspectedVideo,
+)
 
 
 class APIModel(BaseModel):
@@ -42,28 +48,52 @@ class CreateDownloadRequest(APIModel):
         return value.strip()
 
 
+class DirectDownloadTargetResponse(APIModel):
+    strategy: Literal["direct"] = "direct"
+    url: str
+    expires_at: datetime | None = None
+
+
+class BackendDownloadTargetResponse(APIModel):
+    strategy: Literal["backend"] = "backend"
+
+
+DownloadTargetResponse = Annotated[
+    DirectDownloadTargetResponse | BackendDownloadTargetResponse,
+    Field(discriminator="strategy"),
+]
+
+
+def download_target_response(value: DownloadTarget) -> DownloadTargetResponse:
+    if isinstance(value, DirectDownloadTarget):
+        return DirectDownloadTargetResponse(
+            url=value.url,
+            expires_at=value.expires_at,
+        )
+    if isinstance(value, BackendDownloadTarget):
+        return BackendDownloadTargetResponse()
+    raise TypeError(f"Unsupported download target: {type(value).__name__}")
+
+
 class VideoFormatResponse(APIModel):
     format_id: str
     resolution: str
     label: str
-    is_render: bool
-    delivery_mode: Literal["direct", "processing"]
-    direct_link: str = ""
-    size_bytes: int
-    size_text: str
-    vcodec: str
     ext: str
+    vcodec: str
+    acodec: str
+    size_bytes: int | None
+    size_text: str | None
+    download: DownloadTargetResponse
 
 
 class AudioFormatResponse(APIModel):
     format_id: str
     ext: str
     quality: str
-    is_render: bool = True
-    delivery_mode: Literal["processing"] = "processing"
-    direct_link: str = ""
-    size_bytes: int = 0
-    size_text: str = ""
+    size_bytes: int | None
+    size_text: str | None
+    download: DownloadTargetResponse
 
 
 class InspectVideoResponse(APIModel):
@@ -76,8 +106,6 @@ class InspectVideoResponse(APIModel):
     videos: list[VideoFormatResponse]
     audios: list[AudioFormatResponse]
     source: str
-    is_tiktok: bool
-    affiliate_link: str | None
 
     @classmethod
     def from_domain(cls, value: InspectedVideo) -> InspectVideoResponse:
@@ -93,33 +121,31 @@ class InspectVideoResponse(APIModel):
                     format_id=item.format_id,
                     resolution=item.resolution,
                     label=item.label,
-                    is_render=item.is_render,
-                    delivery_mode=item.delivery_mode,
+                    ext=item.ext,
+                    vcodec=item.vcodec,
+                    acodec=item.acodec,
                     size_bytes=item.size_bytes,
                     size_text=item.size_text,
-                    vcodec=item.vcodec,
-                    ext=item.ext,
+                    download=download_target_response(item.download),
                 )
                 for item in value.videos
             ],
             audios=[
-                AudioFormatResponse(format_id=item.format_id, ext=item.ext, quality=item.quality)
+                AudioFormatResponse(
+                    format_id=item.format_id,
+                    ext=item.ext,
+                    quality=item.quality,
+                    size_bytes=item.size_bytes,
+                    size_text=item.size_text,
+                    download=download_target_response(item.download),
+                )
                 for item in value.audios
             ],
             source=value.source,
-            is_tiktok=value.is_tiktok,
-            affiliate_link=value.affiliate_link,
         )
 
 
-class DirectDownloadResponse(APIModel):
-    delivery_mode: Literal["direct"] = "direct"
-    download_url: str
-    expires_at: datetime
-
-
 class ProcessingDownloadResponse(APIModel):
-    delivery_mode: Literal["processing"] = "processing"
     job_id: str
     status: Literal["queued"] = "queued"
 

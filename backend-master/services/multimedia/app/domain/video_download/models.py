@@ -6,14 +6,28 @@ from pathlib import Path
 from threading import Event
 from typing import Any
 
-from app.domain.video_download.enums import DeliveryMode, JobStatus
+from app.domain.video_download.enums import DownloadStrategy, JobStatus
 
 
 @dataclass(frozen=True, slots=True)
-class UpstreamRequestHeaders:
-    user_agent: str | None = None
-    referer: str | None = None
-    origin: str | None = None
+class DirectDownloadTarget:
+    url: str
+    expires_at: datetime | None = None
+    strategy: DownloadStrategy = field(
+        default=DownloadStrategy.DIRECT,
+        init=False,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class BackendDownloadTarget:
+    strategy: DownloadStrategy = field(
+        default=DownloadStrategy.BACKEND,
+        init=False,
+    )
+
+
+DownloadTarget = DirectDownloadTarget | BackendDownloadTarget
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,15 +35,12 @@ class VideoFormat:
     format_id: str
     resolution: str
     label: str
-    is_render: bool
-    delivery_mode: DeliveryMode
-    size_bytes: int
-    size_text: str
+    size_bytes: int | None
+    size_text: str | None
     vcodec: str
+    acodec: str
     ext: str
-    upstream_url: str
-    content_type: str
-    upstream_headers: UpstreamRequestHeaders | None = None
+    download: DownloadTarget
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,8 +48,9 @@ class AudioFormat:
     format_id: str
     ext: str
     quality: str
-    is_render: bool = True
-    delivery_mode: DeliveryMode = DeliveryMode.PROCESSING
+    size_bytes: int | None
+    size_text: str | None
+    download: DownloadTarget
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,8 +64,6 @@ class InspectedVideo:
     videos: tuple[VideoFormat, ...]
     audios: tuple[AudioFormat, ...]
     source: str
-    is_tiktok: bool
-    affiliate_link: str | None
     raw_info: dict[str, Any] = field(repr=False)
 
     def find_format(self, format_id: str) -> VideoFormat | AudioFormat | None:
@@ -61,12 +71,6 @@ class InspectedVideo:
             (item for item in (*self.videos, *self.audios) if item.format_id == format_id),
             None,
         )
-
-
-@dataclass(frozen=True, slots=True)
-class DirectDownload:
-    download_url: str
-    expires_at: datetime
 
 
 @dataclass(slots=True)

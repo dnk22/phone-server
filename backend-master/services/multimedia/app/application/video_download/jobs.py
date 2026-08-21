@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import logging
 import shutil
 import threading
-import logging
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -11,8 +11,8 @@ from uuid import uuid4
 from app.core.errors import ServiceError
 from app.domain.video_download.enums import JobStatus
 from app.domain.video_download.errors import DownloadCancelled, job_not_found
-from app.domain.video_download.models import AudioFormat, DownloadJob
-from app.integrations.stream_ticket import StreamTicketService
+from app.domain.video_download.models import AudioFormat, DownloadJob, VideoFormat
+from app.integrations.download_ticket import DownloadTicketService
 from app.integrations.yt_dlp import YtDlpClient
 from app.integrations.yt_dlp.progress import create_progress_hook
 
@@ -25,7 +25,7 @@ class JobManager:
         *,
         executor: ThreadPoolExecutor,
         yt_dlp: YtDlpClient,
-        tickets: StreamTicketService,
+        tickets: DownloadTicketService,
         temp_root: Path,
         completed_root: Path,
     ) -> None:
@@ -88,14 +88,29 @@ class JobManager:
             inspected = self._yt_dlp.inspect(job.url)
             selected = inspected.find_format(job.format_id)
             if selected is None:
-                raise ServiceError("FORMAT_NOT_AVAILABLE", "Định dạng đã chọn không còn khả dụng.", status_code=404)
+                raise ServiceError(
+                    "VIDEO_FORMAT_UNAVAILABLE",
+                    "Định dạng đã chọn không còn khả dụng.",
+                    status_code=404,
+                )
+            logger.info(
+                "Starting backend video download job.",
+                extra={
+                    "provider": inspected.source,
+                    "format_id": selected.format_id,
+                    "job_id": job.job_id,
+                    "strategy": "backend",
+                },
+            )
 
             audio_extension = None
             if isinstance(selected, AudioFormat):
                 audio_extension = selected.ext.lower()
                 selector = "bestaudio/best"
-            else:
+            elif isinstance(selected, VideoFormat) and selected.acodec == "NONE":
                 selector = f"{selected.format_id}+bestaudio/{selected.format_id}"
+            else:
+                selector = selected.format_id
 
             hook = create_progress_hook(
                 is_cancelled=job.cancellation.is_set,
@@ -162,5 +177,8 @@ class JobManager:
             if path.is_file() and path.suffix not in {".part", ".ytdl"}
         ]
         if not outputs:
-            raise ServiceError("POST_PROCESS_FAILED", "Không tìm thấy file sau khi xử lý.")
+            raise ServiceError(
+                "VIDEO_PROCESSING_FAILED",
+                "Không tìm thấy file sau khi xử lý.",
+            )
         return max(outputs, key=lambda path: path.stat().st_size)

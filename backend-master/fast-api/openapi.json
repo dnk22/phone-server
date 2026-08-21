@@ -142,17 +142,23 @@
       "AudioFormatResponse": {
         "additionalProperties": false,
         "properties": {
-          "delivery_mode": {
-            "enum": [
-              "direct",
-              "processing"
+          "download": {
+            "discriminator": {
+              "mapping": {
+                "backend": "#/components/schemas/BackendDownloadTargetResponse",
+                "direct": "#/components/schemas/DirectDownloadTargetResponse"
+              },
+              "propertyName": "strategy"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DirectDownloadTargetResponse"
+              },
+              {
+                "$ref": "#/components/schemas/BackendDownloadTargetResponse"
+              }
             ],
-            "title": "Delivery Mode",
-            "type": "string"
-          },
-          "direct_link": {
-            "title": "Direct Link",
-            "type": "string"
+            "title": "Download"
           },
           "ext": {
             "title": "Ext",
@@ -162,32 +168,40 @@
             "title": "Format Id",
             "type": "string"
           },
-          "is_render": {
-            "title": "Is Render",
-            "type": "boolean"
-          },
           "quality": {
             "title": "Quality",
             "type": "string"
           },
           "size_bytes": {
-            "title": "Size Bytes",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
           },
           "size_text": {
-            "title": "Size Text",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Text"
           }
         },
         "required": [
           "format_id",
           "ext",
           "quality",
-          "is_render",
-          "delivery_mode",
-          "direct_link",
           "size_bytes",
-          "size_text"
+          "size_text",
+          "download"
         ],
         "title": "AudioFormatResponse",
         "type": "object"
@@ -239,6 +253,21 @@
         "title": "AutomationWorkflowSummary",
         "type": "object"
       },
+      "BackendDownloadTargetResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "strategy": {
+            "const": "backend",
+            "title": "Strategy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy"
+        ],
+        "title": "BackendDownloadTargetResponse",
+        "type": "object"
+      },
       "CreateVideoDownloadRequest": {
         "additionalProperties": false,
         "properties": {
@@ -260,30 +289,37 @@
         "title": "CreateVideoDownloadRequest",
         "type": "object"
       },
-      "DirectDownloadResponse": {
+      "DirectDownloadTargetResponse": {
         "additionalProperties": false,
         "properties": {
-          "delivery_mode": {
-            "const": "direct",
-            "title": "Delivery Mode",
-            "type": "string"
-          },
-          "download_url": {
-            "title": "Download Url",
-            "type": "string"
-          },
           "expires_at": {
-            "format": "date-time",
-            "title": "Expires At",
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "strategy": {
+            "const": "direct",
+            "title": "Strategy",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
             "type": "string"
           }
         },
         "required": [
-          "delivery_mode",
-          "download_url",
+          "strategy",
+          "url",
           "expires_at"
         ],
-        "title": "DirectDownloadResponse",
+        "title": "DirectDownloadTargetResponse",
         "type": "object"
       },
       "DownloadJobResponse": {
@@ -780,17 +816,6 @@
       "InspectVideoResponse": {
         "additionalProperties": false,
         "properties": {
-          "affiliate_link": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Affiliate Link"
-          },
           "audios": {
             "items": {
               "$ref": "#/components/schemas/AudioFormatResponse"
@@ -819,10 +844,6 @@
               }
             ],
             "title": "Duration Seconds"
-          },
-          "is_tiktok": {
-            "title": "Is Tiktok",
-            "type": "boolean"
           },
           "preview_url": {
             "anyOf": [
@@ -882,9 +903,7 @@
           "description",
           "videos",
           "audios",
-          "source",
-          "is_tiktok",
-          "affiliate_link"
+          "source"
         ],
         "title": "InspectVideoResponse",
         "type": "object"
@@ -3008,11 +3027,6 @@
       "ProcessingDownloadResponse": {
         "additionalProperties": false,
         "properties": {
-          "delivery_mode": {
-            "const": "processing",
-            "title": "Delivery Mode",
-            "type": "string"
-          },
           "job_id": {
             "title": "Job Id",
             "type": "string"
@@ -3024,7 +3038,6 @@
           }
         },
         "required": [
-          "delivery_mode",
           "job_id",
           "status"
         ],
@@ -4498,17 +4511,27 @@
       "VideoFormatResponse": {
         "additionalProperties": false,
         "properties": {
-          "delivery_mode": {
-            "enum": [
-              "direct",
-              "processing"
-            ],
-            "title": "Delivery Mode",
+          "acodec": {
+            "title": "Acodec",
             "type": "string"
           },
-          "direct_link": {
-            "title": "Direct Link",
-            "type": "string"
+          "download": {
+            "discriminator": {
+              "mapping": {
+                "backend": "#/components/schemas/BackendDownloadTargetResponse",
+                "direct": "#/components/schemas/DirectDownloadTargetResponse"
+              },
+              "propertyName": "strategy"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DirectDownloadTargetResponse"
+              },
+              {
+                "$ref": "#/components/schemas/BackendDownloadTargetResponse"
+              }
+            ],
+            "title": "Download"
           },
           "ext": {
             "title": "Ext",
@@ -4517,10 +4540,6 @@
           "format_id": {
             "title": "Format Id",
             "type": "string"
-          },
-          "is_render": {
-            "title": "Is Render",
-            "type": "boolean"
           },
           "label": {
             "title": "Label",
@@ -4531,12 +4550,26 @@
             "type": "string"
           },
           "size_bytes": {
-            "title": "Size Bytes",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
           },
           "size_text": {
-            "title": "Size Text",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Text"
           },
           "vcodec": {
             "title": "Vcodec",
@@ -4547,13 +4580,12 @@
           "format_id",
           "resolution",
           "label",
-          "is_render",
-          "delivery_mode",
-          "direct_link",
+          "ext",
+          "vcodec",
+          "acodec",
           "size_bytes",
           "size_text",
-          "vcodec",
-          "ext"
+          "download"
         ],
         "title": "VideoFormatResponse",
         "type": "object"
@@ -10169,22 +10201,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "discriminator": {
-                    "mapping": {
-                      "direct": "#/components/schemas/DirectDownloadResponse",
-                      "processing": "#/components/schemas/ProcessingDownloadResponse"
-                    },
-                    "propertyName": "delivery_mode"
-                  },
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/DirectDownloadResponse"
-                    },
-                    {
-                      "$ref": "#/components/schemas/ProcessingDownloadResponse"
-                    }
-                  ],
-                  "title": "Response Createvideodownload"
+                  "$ref": "#/components/schemas/ProcessingDownloadResponse"
                 }
               }
             },

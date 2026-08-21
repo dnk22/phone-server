@@ -1,29 +1,21 @@
 from __future__ import annotations
 
-import mimetypes
+import logging
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
-from app.domain.video_download.enums import DeliveryMode
+from app.domain.video_download.enums import DownloadStrategy
 from app.domain.video_download.models import (
     AudioFormat,
+    BackendDownloadTarget,
+    DirectDownloadTarget,
     InspectedVideo,
-    UpstreamRequestHeaders,
     VideoFormat,
 )
 
-AUDIO_PRESETS = (
-    AudioFormat(format_id="extract_audio_m4a_128", ext="M4A", quality="128 kbps"),
-    AudioFormat(format_id="extract_audio_mp3_128", ext="MP3", quality="128 kbps"),
-)
-
-HEADER_VALUE_LIMITS = {
-    "user-agent": 1024,
-    "referer": 4096,
-    "origin": 4096,
-}
-
+logger = logging.getLogger(__name__)
 
 def _positive_int(value: object) -> int:
     try:
@@ -38,9 +30,9 @@ def _optional_int(value: object) -> int | None:
     return result or None
 
 
-def _size_text(size: int) -> str:
-    if not size:
-        return ""
+def _size_text(size: int | None) -> str | None:
+    if size is None:
+        return None
     units = ("B", "KB", "MB", "GB", "TB")
     amount = float(size)
     unit = units[0]
@@ -61,7 +53,7 @@ def _codec_name(value: object) -> str:
         return "VP9"
     if "av1" in codec or "av01" in codec:
         return "AV1"
-    return codec.split(".", 1)[0].upper() if codec and codec != "none" else "UNKNOWN"
+    return codec.split(".", 1)[0].upper() if codec and codec != "none" else "NONE"
 
 
 def _quality_label(width: int, height: int) -> str:
@@ -112,27 +104,87 @@ def _clean_header_value(value: object, max_length: int) -> str | None:
     return normalized
 
 
-def _normalize_stream_headers(raw_headers: object) -> UpstreamRequestHeaders | None:
+def _requires_unsafe_browser_headers(raw_headers: object) -> bool:
     if not isinstance(raw_headers, Mapping):
-        return None
+        return False
 
     lookup = {
         str(key).lower(): value
         for key, value in raw_headers.items()
         if value is not None
     }
-    headers = UpstreamRequestHeaders(
-        user_agent=_clean_header_value(
-            lookup.get("user-agent"), HEADER_VALUE_LIMITS["user-agent"]
-        ),
-        referer=_clean_header_value(
-            lookup.get("referer"), HEADER_VALUE_LIMITS["referer"]
-        ),
-        origin=_clean_header_value(lookup.get("origin"), HEADER_VALUE_LIMITS["origin"]),
+    browser_managed = {
+        "accept",
+        "accept-encoding",
+        "accept-language",
+        "cache-control",
+        "origin",
+        "pragma",
+        "range",
+        "referer",
+        "sec-fetch-dest",
+        "sec-fetch-mode",
+        "sec-fetch-site",
+        "sec-fetch-user",
+        "user-agent",
+    }
+    return any(
+        name not in browser_managed
+        and _clean_header_value(value, 4096) is not None
+        for name, value in lookup.items()
     )
-    if not any((headers.user_agent, headers.referer, headers.origin)):
-        return None
-    return headers
+
+
+def _expiry_from_url(url: str) -> datetime | None:
+    parsed = urlsplit(url)
+    query = parse_qs(parsed.query, keep_blank_values=False)
+    for name in ("expires", "expire", "exp", "e", "x-expires"):
+        values = query.get(name)
+        if not values:
+            continue
+        try:
+            timestamp = int(values[0])
+            if timestamp > 10_000_000_000:
+                timestamp //= 1000
+            value = datetime.fromtimestamp(timestamp, tz=UTC)
+        except (ValueError, OverflowError, OSError):
+            continue
+        if value.year >= 2000:
+            return value
+    return None
+
+
+def _direct_eligible(*, protocol: str, ext: str, acodec: str, raw: dict[str, Any]) -> bool:
+    return (
+        acodec != "none"
+        and protocol in {"http", "https"}
+        and ext in {"mp4", "webm", "mov", "m4v"}
+        and not raw.get("fragments")
+        and not raw.get("manifest_url")
+        and not _requires_unsafe_browser_headers(raw.get("http_headers"))
+    )
+
+
+def _audio_presets() -> tuple[AudioFormat, ...]:
+    target = BackendDownloadTarget()
+    return (
+        AudioFormat(
+            format_id="extract_audio_m4a_128",
+            ext="M4A",
+            quality="128 kbps",
+            size_bytes=None,
+            size_text=None,
+            download=target,
+        ),
+        AudioFormat(
+            format_id="extract_audio_mp3_128",
+            ext="MP3",
+            quality="128 kbps",
+            size_bytes=None,
+            size_text=None,
+            download=target,
+        ),
+    )
 
 
 def _map_video(raw: dict[str, Any]) -> VideoFormat | None:
@@ -149,39 +201,63 @@ def _map_video(raw: dict[str, Any]) -> VideoFormat | None:
 
     ext = str(raw.get("ext") or "mp4").lower()
     acodec = str(raw.get("acodec") or "none").lower()
-    direct = acodec != "none" and protocol in {"http", "https"}
-    size = _positive_int(raw.get("filesize")) or _positive_int(raw.get("filesize_approx"))
-    return VideoFormat(
+    direct = _direct_eligible(protocol=protocol, ext=ext, acodec=acodec, raw=raw)
+    size = _optional_int(raw.get("filesize")) or _optional_int(raw.get("filesize_approx"))
+    strategy = DownloadStrategy.DIRECT if direct else DownloadStrategy.BACKEND
+    item = VideoFormat(
         format_id=format_id,
         resolution=f"{width}x{height}",
         label=_quality_label(width, height),
-        is_render=not direct,
-        delivery_mode=DeliveryMode.DIRECT if direct else DeliveryMode.PROCESSING,
         size_bytes=size,
         size_text=_size_text(size),
         vcodec=_codec_name(vcodec),
+        acodec=_codec_name(acodec),
         ext=ext.upper(),
-        upstream_url=str(url),
-        content_type=mimetypes.guess_type(f"file.{ext}")[0] or "application/octet-stream",
-        upstream_headers=_normalize_stream_headers(raw.get("http_headers")),
+        download=DirectDownloadTarget(
+            url=str(url),
+            expires_at=_expiry_from_url(str(url)),
+        )
+        if direct
+        else BackendDownloadTarget(),
     )
+    parsed = urlsplit(str(url))
+    logger.info(
+        "Resolved video format.",
+        extra={
+            "provider_host": parsed.hostname,
+            "format_id": format_id,
+            "strategy": strategy,
+            "media_path": _redacted_path(parsed.path),
+        },
+    )
+    return item
 
 
-def map_inspection(info: dict[str, Any], affiliate_link: str | None) -> InspectedVideo:
-    mapped = [item for raw in info.get("formats") or () if isinstance(raw, dict) if (item := _map_video(raw))]
+def _redacted_path(path: str) -> str:
+    parts = [part for part in path.split("/") if part]
+    return "/" + "/".join(f"<segment-{len(part)}>" for part in parts)
+
+
+def map_inspection(info: dict[str, Any]) -> InspectedVideo:
+    mapped = [
+        item
+        for raw in info.get("formats") or ()
+        if isinstance(raw, dict)
+        if (item := _map_video(raw))
+    ]
     mapped.sort(
         key=lambda item: (
             max(int(part) for part in item.resolution.split("x")),
-            item.delivery_mode == DeliveryMode.DIRECT,
-            item.size_bytes,
+            item.download.strategy == DownloadStrategy.DIRECT,
+            item.size_bytes or 0,
         ),
         reverse=True,
     )
 
     deduplicated: list[VideoFormat] = []
-    visible: set[tuple[str, str, str, DeliveryMode]] = set()
+    visible: set[tuple[str, str, str, DownloadStrategy]] = set()
     for item in mapped:
-        key = (item.resolution, item.vcodec, item.ext, item.delivery_mode)
+        key = (item.resolution, item.vcodec, item.ext, item.download.strategy)
         if key not in visible:
             visible.add(key)
             deduplicated.append(item)
@@ -195,9 +271,7 @@ def map_inspection(info: dict[str, Any], affiliate_link: str | None) -> Inspecte
         uploader=str(info["uploader"]) if info.get("uploader") else None,
         description=str(info["description"]) if info.get("description") else None,
         videos=tuple(deduplicated),
-        audios=AUDIO_PRESETS,
+        audios=_audio_presets(),
         source=source,
-        is_tiktok=source == "tiktok",
-        affiliate_link=affiliate_link,
         raw_info=info,
     )

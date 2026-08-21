@@ -48,28 +48,41 @@ class CreateVideoDownloadRequest(APIModel):
         return value.strip()
 
 
+class DirectDownloadTargetResponse(APIModel):
+    strategy: Literal["direct"]
+    url: str
+    expires_at: datetime | None
+
+
+class BackendDownloadTargetResponse(APIModel):
+    strategy: Literal["backend"]
+
+
+DownloadTargetResponse = Annotated[
+    DirectDownloadTargetResponse | BackendDownloadTargetResponse,
+    Field(discriminator="strategy"),
+]
+
+
 class VideoFormatResponse(APIModel):
     format_id: str
     resolution: str
     label: str
-    is_render: bool
-    delivery_mode: Literal["direct", "processing"]
-    direct_link: str
-    size_bytes: int
-    size_text: str
-    vcodec: str
     ext: str
+    vcodec: str
+    acodec: str
+    size_bytes: int | None
+    size_text: str | None
+    download: DownloadTargetResponse
 
 
 class AudioFormatResponse(APIModel):
     format_id: str
     ext: str
     quality: str
-    is_render: bool
-    delivery_mode: Literal["direct", "processing"]
-    direct_link: str
-    size_bytes: int
-    size_text: str
+    size_bytes: int | None
+    size_text: str | None
+    download: DownloadTargetResponse
 
 
 class InspectVideoResponse(APIModel):
@@ -82,26 +95,11 @@ class InspectVideoResponse(APIModel):
     videos: list[VideoFormatResponse]
     audios: list[AudioFormatResponse]
     source: str
-    is_tiktok: bool
-    affiliate_link: str | None
-
-
-class DirectDownloadResponse(APIModel):
-    delivery_mode: Literal["direct"]
-    download_url: str
-    expires_at: datetime
 
 
 class ProcessingDownloadResponse(APIModel):
-    delivery_mode: Literal["processing"]
     job_id: str
     status: Literal["queued"]
-
-
-CreateVideoDownloadResponse = Annotated[
-    DirectDownloadResponse | ProcessingDownloadResponse,
-    Field(discriminator="delivery_mode"),
-]
 
 
 class DownloadJobResponse(APIModel):
