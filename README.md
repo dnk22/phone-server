@@ -4,11 +4,12 @@ Monorepo scaffold cho dashboard, master services, device agent, deploy helpers, 
 
 ## Cấu trúc
 
-- `dashboard-fe/`: React + Vite + TypeScript
-- `services-master/backend-py/`: FastAPI master server
-- `services-master/stream-node/`: Node.js stream relay
-- `device-agent/core-py/`: Python worker agent
-- `device-agent/stream-node/`: Node.js stream client
+- `web/`: React + Vite + TypeScript
+- `backend-master/fast-api/`: Core FastAPI public boundary
+- `backend-master/services/multimedia/`: independent Multimedia service
+- `backend-master/services/automation/`: Automation FastAPI, stream gateway, and Master stream producer
+- `device-agent/`: Python-only Worker for LAN/WAN presence and future automation
+- `shared/contracts/screen-stream/`: pure TypeScript screen-stream protocol source
 - `deploy/`: cấu hình đóng gói và deployment
 - `shared/`: types, constants, config mẫu
 
@@ -22,8 +23,7 @@ make run
 
 Nếu muốn chạy riêng từng phần, dùng các target:
 
-- `make run-dashboard`
-- `make run-master-backend`
-- `make run-master-stream`
-- `make run-device-core`
-- `make run-device-stream`
+- `make web-run`
+- `make backend-run`
+- `make automation-run`
+- `make worker-run`
