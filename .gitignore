@@ -27,3 +27,5 @@ backend-master/data/multimedia/*
 backend-master/runtimes/comfyui/ComfyUI/
 deploy/cloudflare/video-download-worker/.wrangler/
 .dev.vars
+.agents
+skills-lock.json
