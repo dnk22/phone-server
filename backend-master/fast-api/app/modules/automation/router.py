@@ -1,11 +1,41 @@
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.authorization.dependencies import require_permission
-from app.modules.automation.definitions import AUTO_WORKFLOW_LIST
-from app.modules.automation.schemas import AutomationWorkflowListResponse
+from app.core.authorization.types import PERMISSION_DEFINITION_ATTR
+from app.database.session import get_db_session
+from app.integrations.automation.client import AutomationServiceClient, get_automation_client
+from app.modules.automation.definitions import AUTO_DEVICE_CONTROL, AUTO_DEVICE_VIEW, AUTO_WORKFLOW_LIST
+from app.modules.automation.schemas import (
+    AutomationDevice,
+    AutomationDeviceListResponse,
+    AutomationStreamCreate,
+    AutomationStreamSession,
+    AutomationWorkflowListResponse,
+)
+from app.modules.identity.dependencies import AuthContext
+from app.modules.rbac import service as rbac_service
 from app.shared.schemas import ErrorResponse
 
 router = APIRouter(prefix="/automation", tags=["Automation"])
+
+
+async def get_device_stream_control_access(
+    auth_context: Annotated[AuthContext, Depends(require_permission(AUTO_DEVICE_VIEW))],
+    db_session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> bool:
+    if auth_context.user.is_system_admin:
+        return True
+    return await rbac_service.user_has_permission(
+        db_session,
+        user_id=auth_context.user_id,
+        permission_code=AUTO_DEVICE_CONTROL.code,
+    )
+
+
+setattr(get_device_stream_control_access, PERMISSION_DEFINITION_ATTR, AUTO_DEVICE_CONTROL)
 
 
 @router.get(
@@ -17,3 +47,82 @@ router = APIRouter(prefix="/automation", tags=["Automation"])
 )
 async def list_automation_workflows() -> AutomationWorkflowListResponse:
     return AutomationWorkflowListResponse(items=[])
+
+
+@router.get(
+    "/devices",
+    response_model=AutomationDeviceListResponse,
+    operation_id="listAutomationDevices",
+    dependencies=[Depends(require_permission(AUTO_DEVICE_VIEW))],
+    responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
+)
+async def list_automation_devices(
+    client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
+) -> AutomationDeviceListResponse:
+    return AutomationDeviceListResponse.model_validate(await client.get("/api/v1/devices"))
+
+
+@router.get(
+    "/devices/{device_id}",
+    response_model=AutomationDevice,
+    operation_id="getAutomationDevice",
+    dependencies=[Depends(require_permission(AUTO_DEVICE_VIEW))],
+    responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
+)
+async def get_automation_device(
+    device_id: str,
+    client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
+) -> AutomationDevice:
+    return AutomationDevice.model_validate(await client.get(f"/api/v1/devices/{device_id}"))
+
+
+@router.post(
+    "/devices/{device_id}/streams",
+    response_model=AutomationStreamSession,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="createAutomationDeviceStream",
+    responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
+)
+async def create_automation_device_stream(
+    device_id: str,
+    payload: AutomationStreamCreate,
+    can_control: Annotated[bool, Depends(get_device_stream_control_access)],
+    client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
+) -> AutomationStreamSession:
+    response = await client.post(
+        f"/api/v1/devices/{device_id}/streams",
+        {"profile": payload.profile, "allow_control": can_control},
+    )
+    return AutomationStreamSession.model_validate(response)
+
+
+@router.get(
+    "/devices/{device_id}/streams/{session_id}",
+    response_model=AutomationStreamSession,
+    operation_id="getAutomationDeviceStream",
+    dependencies=[Depends(require_permission(AUTO_DEVICE_VIEW))],
+    responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
+)
+async def get_automation_device_stream(
+    device_id: str,
+    session_id: str,
+    client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
+) -> AutomationStreamSession:
+    response = await client.get(f"/api/v1/devices/{device_id}/streams/{session_id}")
+    return AutomationStreamSession.model_validate(response)
+
+
+@router.delete(
+    "/devices/{device_id}/streams/{session_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="deleteAutomationDeviceStream",
+    dependencies=[Depends(require_permission(AUTO_DEVICE_VIEW))],
+    responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
+)
+async def delete_automation_device_stream(
+    device_id: str,
+    session_id: str,
+    client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
+) -> Response:
+    await client.delete(f"/api/v1/devices/{device_id}/streams/{session_id}")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

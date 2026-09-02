@@ -17,7 +17,8 @@
 
     /* Alias */
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@shared/screen-stream": ["../shared/contracts/screen-stream/index.ts"]
     },
 
     /* Linting */

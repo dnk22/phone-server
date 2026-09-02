@@ -37,6 +37,12 @@ export const API_ENDPOINTS = {
     register: '/auth/register',
   },
   automation: {
+    devices: '/automation/devices',
+    device: (deviceId: string) => `/automation/devices/${deviceId}`,
+    deviceStreams: (deviceId: string) =>
+      `/automation/devices/${deviceId}/streams`,
+    deviceStream: (deviceId: string, sessionId: string) =>
+      `/automation/devices/${deviceId}/streams/${sessionId}`,
     workflows: '/automation/workflows',
   },
   multimedia: {

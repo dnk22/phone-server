@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     PORT: int = 8000
     MULTIMEDIA_SERVICE_URL: str = "http://127.0.0.1:8200"
     MULTIMEDIA_SERVICE_TIMEOUT_SECONDS: float = 30.0
+    AUTOMATION_SERVICE_URL: str = "http://127.0.0.1:8300"
+    AUTOMATION_SERVICE_TIMEOUT_SECONDS: float = 10.0
 
     DATABASE_URL: str = ""
     MIGRATION_DATABASE_URL: str | None = None
@@ -157,6 +159,8 @@ class Settings(BaseSettings):
             raise ValueError("ALLOW_DEV_RESET_TOKEN_LOG cannot be true in production")
         if self.MULTIMEDIA_SERVICE_TIMEOUT_SECONDS <= 0:
             raise ValueError("MULTIMEDIA_SERVICE_TIMEOUT_SECONDS must be greater than zero")
+        if self.AUTOMATION_SERVICE_TIMEOUT_SECONDS <= 0:
+            raise ValueError("AUTOMATION_SERVICE_TIMEOUT_SECONDS must be greater than zero")
         return self
 
 

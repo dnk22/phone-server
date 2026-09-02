@@ -19,6 +19,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      '@shared/screen-stream': path.resolve(
+        __dirname,
+        '../shared/contracts/screen-stream/index.ts'
+      ),
     },
   },
   test: {
