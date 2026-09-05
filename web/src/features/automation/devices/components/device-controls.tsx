@@ -1,4 +1,5 @@
 import { Ellipsis, Home, RotateCcw, Square } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -11,6 +12,7 @@ import { type NavigationAction } from '../types/stream.types'
 type DeviceControlsProps = {
   canControl: boolean
   canRestart?: boolean
+  className?: string
   disabledReason?: string
   onNavigate: (action: NavigationAction) => void
   onRestart: () => void
@@ -25,12 +27,13 @@ const NAVIGATION_ACTIONS = [
 export function DeviceControls({
   canControl,
   canRestart = true,
+  className,
   disabledReason = 'Control permission required',
   onNavigate,
   onRestart,
 }: DeviceControlsProps) {
   return (
-    <div className='grid grid-cols-4 border-t'>
+    <div className={cn('grid grid-cols-4 border-t', className)}>
       {NAVIGATION_ACTIONS.map(({ action, label, icon: Icon }) => (
         <Button
           key={action}
@@ -42,14 +45,14 @@ export function DeviceControls({
           onClick={() => onNavigate(action)}
         >
           <Icon />
-          <span className='sr-only sm:not-sr-only'>{label}</span>
+          <span className='sr-only'>{label}</span>
         </Button>
       ))}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type='button' variant='ghost' className='h-11 rounded-none'>
             <Ellipsis />
-            <span className='sr-only sm:not-sr-only'>More</span>
+            <span className='sr-only'>More</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>

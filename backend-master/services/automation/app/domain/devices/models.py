@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+from app.domain.devices.health import DeviceHealth
+
 AgentLink = Literal["local", "lan", "wan"]
 ConnectionLabel = Literal["USB", "LAN", "Remote", "Local"]
 PresenceSource = Literal["adb_usb", "agent"]
@@ -54,8 +56,6 @@ class AdbDeviceProbe:
     model: str | None
     android_version: str | None
     resolution: str | None
-    battery: int | None
-    charging: bool | None
 
 
 @dataclass(slots=True)
@@ -70,6 +70,7 @@ class Device:
     charging: bool | None = None
     last_seen_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     capabilities: dict[str, bool] = field(default_factory=dict)
+    health: DeviceHealth | None = None
     stream_state: str = "idle"
     active_session_id: str | None = None
     selected_stream_transport: StreamTransport | None = None

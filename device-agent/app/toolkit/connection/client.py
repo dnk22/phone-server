@@ -11,6 +11,7 @@ import websockets
 from app.core.config import Settings
 from app.execution.handlers.messages import WorkerMessageHandler
 from app.toolkit.device_info.provider import heartbeat_payload
+from app.toolkit.health.collector import DeviceHealthCollector
 from app.toolkit.registration.client import Registration
 
 logger = logging.getLogger(__name__)
@@ -20,6 +21,10 @@ class WorkerConnection:
     def __init__(self, handler: WorkerMessageHandler, settings: Settings) -> None:
         self._handler = handler
         self._settings = settings
+        self._health = DeviceHealthCollector(
+            refresh_seconds=settings.health_refresh_seconds,
+            storage_refresh_seconds=settings.storage_health_refresh_seconds,
+        )
 
     async def connect(self, registration: Registration) -> None:
         async with websockets.connect(
@@ -37,7 +42,7 @@ class WorkerConnection:
             if not isinstance(ready_ack, dict) or ready_ack.get("type") != "ready.ack":
                 raise RuntimeError("Automation Master did not acknowledge Worker readiness")
             heartbeat = asyncio.create_task(
-                self._heartbeat(websocket, registration.heartbeat_interval_seconds, self._settings)
+                self._heartbeat(websocket, registration.heartbeat_interval_seconds)
             )
             try:
                 async for raw in websocket:
@@ -54,8 +59,9 @@ class WorkerConnection:
                 with suppress(asyncio.CancelledError):
                     await heartbeat
 
-    @staticmethod
-    async def _heartbeat(websocket: Any, interval: int, settings: Settings) -> None:
+    async def _heartbeat(self, websocket: Any, interval: int) -> None:
         while True:
-            await websocket.send(json.dumps(heartbeat_payload(settings), separators=(",", ":")))
+            health = await self._health.snapshot()
+            payload = heartbeat_payload(self._settings, health)
+            await websocket.send(json.dumps(payload, separators=(",", ":")))
             await asyncio.sleep(interval)

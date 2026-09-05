@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.application.devices.registry import network_from_payload
 from app.domain.devices.models import Device
+from app.domain.devices.health import DeviceHealth
 from app.domain.streams.models import StreamSession
 
 
@@ -50,6 +51,61 @@ class DeviceRegistrationResponse(APIModel):
     heartbeat_interval_seconds: int
 
 
+class BatteryHealthResponse(APIModel):
+    level_percent: int | None
+    charging: bool | None
+    temperature_c: float | None
+
+
+class CpuHealthResponse(APIModel):
+    usage_percent: float | None
+    temperature_c: float | None
+
+
+class ResourceUsageResponse(APIModel):
+    total_bytes: int | None
+    used_bytes: int | None
+    available_bytes: int | None
+    used_percent: float | None
+
+
+class DeviceHealthResponse(APIModel):
+    battery: BatteryHealthResponse
+    cpu: CpuHealthResponse
+    memory: ResourceUsageResponse
+    storage: ResourceUsageResponse
+    uptime_seconds: int | None
+    updated_at: datetime
+
+    @classmethod
+    def from_domain(cls, health: DeviceHealth) -> DeviceHealthResponse:
+        return cls(
+            battery=BatteryHealthResponse(
+                level_percent=health.battery.level_percent,
+                charging=health.battery.charging,
+                temperature_c=health.battery.temperature_c,
+            ),
+            cpu=CpuHealthResponse(
+                usage_percent=health.cpu.usage_percent,
+                temperature_c=health.cpu.temperature_c,
+            ),
+            memory=ResourceUsageResponse(
+                total_bytes=health.memory.total_bytes,
+                used_bytes=health.memory.used_bytes,
+                available_bytes=health.memory.available_bytes,
+                used_percent=health.memory.used_percent,
+            ),
+            storage=ResourceUsageResponse(
+                total_bytes=health.storage.total_bytes,
+                used_bytes=health.storage.used_bytes,
+                available_bytes=health.storage.available_bytes,
+                used_percent=health.storage.used_percent,
+            ),
+            uptime_seconds=health.uptime_seconds,
+            updated_at=health.updated_at,
+        )
+
+
 class DeviceResponse(APIModel):
     device_id: str
     name: str
@@ -58,6 +114,7 @@ class DeviceResponse(APIModel):
     resolution: str | None
     battery: int | None
     charging: bool | None
+    health: DeviceHealthResponse | None
     connected: bool
     connection_label: Literal["USB", "LAN", "Remote", "Local"]
     presence_sources: list[Literal["adb_usb", "agent"]]
@@ -78,6 +135,7 @@ class DeviceResponse(APIModel):
             resolution=device.resolution,
             battery=device.battery,
             charging=device.charging,
+            health=DeviceHealthResponse.from_domain(device.health) if device.health else None,
             connected=True,
             connection_label=device.connection_label,
             presence_sources=device.presence_sources,

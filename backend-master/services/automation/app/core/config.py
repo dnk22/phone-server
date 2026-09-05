@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     ADB_PATH: str = "adb"
     ADB_COMMAND_TIMEOUT_SECONDS: float = 8.0
     ADB_DISCOVERY_INTERVAL_SECONDS: float = 3.0
+    ADB_HEALTH_REFRESH_SECONDS: float = 10.0
+    ADB_STORAGE_HEALTH_REFRESH_SECONDS: float = 60.0
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -52,8 +54,16 @@ class Settings(BaseSettings):
             raise ValueError("SCREEN_STREAM_IDLE_TIMEOUT_SECONDS must be positive")
         if self.SCREEN_STREAM_PRODUCER_TIMEOUT_SECONDS <= 0:
             raise ValueError("SCREEN_STREAM_PRODUCER_TIMEOUT_SECONDS must be positive")
-        if self.ADB_COMMAND_TIMEOUT_SECONDS <= 0 or self.ADB_DISCOVERY_INTERVAL_SECONDS <= 0:
-            raise ValueError("ADB timeout and discovery interval must be positive")
+        if any(
+            value <= 0
+            for value in (
+                self.ADB_COMMAND_TIMEOUT_SECONDS,
+                self.ADB_DISCOVERY_INTERVAL_SECONDS,
+                self.ADB_HEALTH_REFRESH_SECONDS,
+                self.ADB_STORAGE_HEALTH_REFRESH_SECONDS,
+            )
+        ):
+            raise ValueError("ADB timeout, discovery, and health intervals must be positive")
         return self
 
 

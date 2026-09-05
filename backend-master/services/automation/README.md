@@ -29,6 +29,20 @@ merges USB and Agent presence without exposing the raw identifier. Configure
 `DEVICE_PHYSICAL_ID` to the Android `ro.serialno` value when the Agent cannot
 read it itself. IP addresses are never used as physical identity.
 
+## Device health
+
+The live registry keeps only the latest normalized battery, CPU, memory,
+storage, and uptime snapshot. USB devices are sampled by the Master through
+ADB; Agent devices attach their cached snapshot to the existing authenticated
+heartbeat. Health is returned by the existing device list/detail REST APIs and
+is never persisted.
+
+Fast USB metrics use `ADB_HEALTH_REFRESH_SECONDS` (10 seconds by default).
+Primary `/data` storage uses `ADB_STORAGE_HEALTH_REFRESH_SECONDS` (60 seconds
+by default). CPU usage is calculated from consecutive `/proc/stat` samples, so
+the first sample is null. CPU temperature is reported only when thermal sysfs
+provides an explicitly CPU-labelled sensor; unsupported devices return null.
+
 ## Streaming
 
 All scrcpy ownership is on the Master in v1. Python and the Device Agent never

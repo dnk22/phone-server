@@ -40,11 +40,8 @@ class AdbClient:
             self._shell(serial, "getprop", "ro.product.model"),
             self._shell(serial, "getprop", "ro.build.version.release"),
             self._shell(serial, "wm", "size"),
-            self._shell(serial, "dumpsys", "battery"),
         )
-        physical_id, model, android_version, raw_size, raw_battery = values
-        battery_match = re.search(r"level:\s*(\d+)", raw_battery)
-        powered_match = re.search(r"(?:AC|USB|Wireless) powered:\s*true", raw_battery)
+        physical_id, model, android_version, raw_size = values
         size_match = re.search(r"(?:Physical|Override) size:\s*(\d+x\d+)", raw_size)
         return AdbDeviceProbe(
             serial=serial,
@@ -53,9 +50,10 @@ class AdbClient:
             model=model.strip() or None,
             android_version=android_version.strip() or None,
             resolution=size_match.group(1) if size_match else None,
-            battery=int(battery_match.group(1)) if battery_match else None,
-            charging=bool(powered_match),
         )
+
+    async def shell(self, serial: str, *args: str) -> str:
+        return await self._shell(serial, *args)
 
     async def connect_tcpip(self, endpoint: str) -> None:
         output = await self._run("connect", endpoint)

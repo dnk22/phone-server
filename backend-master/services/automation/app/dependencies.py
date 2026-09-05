@@ -8,6 +8,7 @@ from app.application.streams.service import StreamService
 from app.core.config import get_settings
 from app.integrations.adb.client import AdbClient
 from app.integrations.adb.discovery import AdbDiscovery
+from app.integrations.adb.health import AdbHealthCollector
 from app.integrations.device_agents.connections import DeviceAgentConnections
 from app.integrations.stream_gateway.client import StreamGatewayClient
 from app.integrations.stream_producer.client import StreamProducerClient
@@ -19,9 +20,15 @@ class Container:
         self.devices = DeviceRegistry()
         self.connections = DeviceAgentConnections()
         self.adb = AdbClient(settings.ADB_PATH, settings.ADB_COMMAND_TIMEOUT_SECONDS)
+        self.adb_health = AdbHealthCollector(
+            self.adb,
+            refresh_seconds=settings.ADB_HEALTH_REFRESH_SECONDS,
+            storage_refresh_seconds=settings.ADB_STORAGE_HEALTH_REFRESH_SECONDS,
+        )
         self.adb_discovery = AdbDiscovery(
             self.adb,
             self.devices,
+            self.adb_health,
             settings.ADB_DISCOVERY_INTERVAL_SECONDS,
         )
         self.reachability = AdbReachabilityResolver(self.adb)

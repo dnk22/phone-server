@@ -24,11 +24,13 @@ def registration_payload(settings: Settings, identity: DeviceIdentity) -> dict[s
     }
 
 
-def heartbeat_payload(settings: Settings) -> dict[str, object]:
+def heartbeat_payload(
+    settings: Settings,
+    health: dict[str, object] | None,
+) -> dict[str, object]:
     return {
         "type": "heartbeat",
-        "battery": None,
-        "charging": None,
+        "health": health,
         "network": network_payload(settings),
     }
 

@@ -14,6 +14,7 @@ from app.domain.devices.models import (
     AgentRegistration,
     Device,
 )
+from app.domain.devices.health import DeviceHealth, health_from_payload
 
 
 class DeviceRegistry:
@@ -109,13 +110,22 @@ class DeviceRegistry:
             device.model = probe.model or device.model
             device.android_version = probe.android_version or device.android_version
             device.resolution = probe.resolution or device.resolution
-            device.battery = probe.battery
-            device.charging = probe.charging
             device.adb_usb = AdbUsbPresence(serial=probe.serial)
             device.capabilities["screen_stream"] = True
             device.last_seen_at = datetime.now(UTC)
             self._adb_devices[probe.serial] = device.device_id
             return device
+
+    async def update_adb_health(
+        self,
+        serial: str,
+        health: DeviceHealth,
+    ) -> None:
+        async with self._lock:
+            device_id = self._adb_devices.get(serial)
+            device = self._devices.get(device_id) if device_id else None
+            if device is not None and device.adb_usb is not None:
+                self._apply_health(device, health)
 
     async def remove_adb(self, serial: str) -> str | None:
         async with self._lock:
@@ -152,8 +162,12 @@ class DeviceRegistry:
         async with self._lock:
             device.last_seen_at = datetime.now(UTC)
             if message_type == "heartbeat":
-                device.battery = _optional_int(message.get("battery"))
-                device.charging = _optional_bool(message.get("charging"))
+                health = health_from_payload(message.get("health"))
+                if health is not None:
+                    self._apply_health(device, health)
+                else:
+                    device.battery = _optional_int(message.get("battery"))
+                    device.charging = _optional_bool(message.get("charging"))
                 network = message.get("network")
                 if isinstance(network, dict) and device.agent is not None:
                     device.agent.network = network_from_payload(network)
@@ -172,6 +186,14 @@ class DeviceRegistry:
             elif message_type == "command.result":
                 device.last_command_result = dict(message)
             return device
+
+    @staticmethod
+    def _apply_health(device: Device, health: DeviceHealth) -> None:
+        if device.health is not None and device.health.updated_at > health.updated_at:
+            return
+        device.health = health
+        device.battery = health.battery.level_percent
+        device.charging = health.battery.charging
 
     async def stale_agents(self, offline_after_seconds: int) -> list[str]:
         threshold = datetime.now(UTC) - timedelta(seconds=offline_after_seconds)

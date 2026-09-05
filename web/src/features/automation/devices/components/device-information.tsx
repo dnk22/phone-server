@@ -1,9 +1,13 @@
 import { BatteryCharging, BatteryMedium } from 'lucide-react'
+import { useHealthFreshness } from '../hooks/use-health-freshness'
 import { type AutomationDevice } from '../types/device.types'
 import {
-  formatLastSeen,
-  formatStreamState,
-} from '../utils/device-formatters'
+  formatBattery,
+  formatPercent,
+  formatResourceUsage,
+  formatTemperature,
+  formatUptime,
+} from '../utils/device-health-formatters'
 
 type InformationRowProps = {
   label: string
@@ -12,48 +16,81 @@ type InformationRowProps = {
 
 function InformationRow({ label, value }: InformationRowProps) {
   return (
-    <div className='flex items-start justify-between gap-3 border-b py-2 last:border-0'>
-      <dt className='text-xs text-muted-foreground'>{label}</dt>
-      <dd className='text-right text-xs font-medium'>{value}</dd>
+    <div className='flex min-h-9 items-center justify-between gap-4 border-b px-4 py-2 transition-colors odd:bg-muted/15 hover:bg-muted/30 last:border-b-0'>
+      <dt className='shrink-0 text-xs text-muted-foreground'>{label}</dt>
+      <dd className='min-w-0 text-right text-xs font-medium break-words'>
+        {value}
+      </dd>
     </div>
   )
 }
 
 export function DeviceInformation({ device }: { device: AutomationDevice }) {
-  const BatteryIcon = device.charging ? BatteryCharging : BatteryMedium
+  const health = device.health
+  const BatteryIcon = health?.battery.charging
+    ? BatteryCharging
+    : BatteryMedium
+  const freshness = useHealthFreshness(health?.updated_at ?? null)
 
   return (
-    <dl className='px-1'>
-      <InformationRow label='Model' value={device.model ?? 'Unknown'} />
-      <InformationRow
-        label='Android'
-        value={device.android_version ?? 'Unknown'}
-      />
-      <InformationRow
-        label='Resolution'
-        value={device.resolution ?? 'Unknown'}
-      />
-      <InformationRow
-        label='Battery'
-        value={
-          <span className='inline-flex items-center gap-1'>
-            <BatteryIcon className='size-3.5' />
-            {device.battery == null ? 'Unknown' : `${device.battery}%`}
-          </span>
-        }
-      />
-      <InformationRow
-        label='Connection'
-        value={device.connection_label}
-      />
-      <InformationRow
-        label='Stream status'
-        value={formatStreamState(device.stream_state)}
-      />
-      <InformationRow
-        label='Last seen'
-        value={formatLastSeen(device.last_seen_at)}
-      />
-    </dl>
+    <div className='pb-2'>
+      <section>
+        <dl>
+          <InformationRow label='Model' value={device.model ?? 'Unknown'} />
+          <InformationRow
+            label='Resolution'
+            value={device.resolution?.replace('x', ' × ') ?? 'Unknown'}
+          />
+        </dl>
+      </section>
+
+      <section>
+        <dl>
+          <InformationRow
+            label='Battery'
+            value={
+              <span className='inline-flex items-center gap-1.5'>
+                <BatteryIcon className='size-3.5 text-muted-foreground' />
+                {formatBattery(
+                  health?.battery.level_percent ?? null,
+                  health?.battery.charging ?? null
+                )}
+              </span>
+            }
+          />
+          <InformationRow
+            label='Battery temp'
+            value={formatTemperature(health?.battery.temperature_c ?? null)}
+          />
+          <InformationRow
+            label='CPU'
+            value={formatPercent(health?.cpu.usage_percent ?? null)}
+          />
+          <InformationRow
+            label='CPU temp'
+            value={formatTemperature(health?.cpu.temperature_c ?? null)}
+          />
+          <InformationRow
+            label='RAM'
+            value={
+              health ? formatResourceUsage(health.memory) : '—'
+            }
+          />
+          <InformationRow
+            label='Storage'
+            value={
+              health ? formatResourceUsage(health.storage) : '—'
+            }
+          />
+          <InformationRow
+            label='Uptime'
+            value={formatUptime(health?.uptime_seconds ?? null)}
+          />
+        </dl>
+        <p className='px-4 pt-2 text-right text-[10px] text-muted-foreground'>
+          {freshness ?? 'Waiting for health data'}
+        </p>
+      </section>
+    </div>
   )
 }

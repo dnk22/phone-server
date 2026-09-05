@@ -14,6 +14,14 @@ It does not run scrcpy, open a Gateway ingest WebSocket, or relay video.
 resolve Master -> HTTP bootstrap -> authenticated WS -> hello/ready -> heartbeat
 ```
 
+Each heartbeat includes the latest cached health snapshot. Battery, CPU,
+memory, and uptime refresh every `DEVICE_HEALTH_REFRESH_SECONDS` (10 seconds by
+default); storage refreshes every `DEVICE_STORAGE_HEALTH_REFRESH_SECONDS` (60
+seconds by default). Blocking platform reads run outside the WebSocket event
+loop. Storage uses Android `/data`, with `/storage/emulated/0` as a fallback.
+CPU temperature remains null unless an explicitly CPU-labelled thermal sensor
+is readable.
+
 Use `DEVICE_AGENT_LINK=local|lan|wan`. `DEVICE_PHYSICAL_ID` should match Android
 `ro.serialno` when automatic discovery is unavailable, allowing Master USB and
 Agent presence to deduplicate into one live device.

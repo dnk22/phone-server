@@ -6,14 +6,22 @@ from contextlib import suppress
 
 from app.application.devices.registry import DeviceRegistry
 from app.integrations.adb.client import AdbClient, AdbCommandError
+from app.integrations.adb.health import AdbHealthCollector
 
 logger = logging.getLogger(__name__)
 
 
 class AdbDiscovery:
-    def __init__(self, client: AdbClient, registry: DeviceRegistry, interval_seconds: float) -> None:
+    def __init__(
+        self,
+        client: AdbClient,
+        registry: DeviceRegistry,
+        health: AdbHealthCollector,
+        interval_seconds: float,
+    ) -> None:
         self._client = client
         self._registry = registry
+        self._health = health
         self._interval_seconds = interval_seconds
         self._known_serials: set[str] = set()
         self._task: asyncio.Task[None] | None = None
@@ -62,10 +70,14 @@ class AdbDiscovery:
         for serial in authorized:
             try:
                 await self._registry.upsert_adb(await self._client.probe(serial))
+                health = await self._health.refresh(serial)
+                if health is not None:
+                    await self._registry.update_adb_health(serial, health)
                 probed.add(serial)
             except AdbCommandError as exc:
                 logger.warning("ADB device probe failed.", extra={"adb_serial": serial, "error": str(exc)})
         for serial in self._known_serials - probed:
+            self._health.remove(serial)
             await self._registry.remove_adb(serial)
         self._known_serials = probed
         self.authorized_devices = len(probed)

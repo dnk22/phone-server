@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     adb_tcpip_ready: bool = Field(False, validation_alias="ADB_TCPIP_READY")
     adb_tcpip_port: int = Field(5555, validation_alias="ADB_TCPIP_PORT")
     overlay_adb_endpoint: str = Field("", validation_alias="OVERLAY_ADB_ENDPOINT")
+    health_refresh_seconds: float = Field(10, validation_alias="DEVICE_HEALTH_REFRESH_SECONDS")
+    storage_health_refresh_seconds: float = Field(
+        60,
+        validation_alias="DEVICE_STORAGE_HEALTH_REFRESH_SECONDS",
+    )
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
@@ -34,4 +39,6 @@ class Settings(BaseSettings):
             raise ValueError("ADB_TCPIP_PORT must be between 1 and 65535")
         if len(self.bootstrap_token) < 32:
             raise ValueError("DEVICE_AGENT_BOOTSTRAP_TOKEN must contain at least 32 characters")
+        if self.health_refresh_seconds <= 0 or self.storage_health_refresh_seconds <= 0:
+            raise ValueError("Device health refresh intervals must be positive")
         return self

@@ -17,7 +17,7 @@ const EMPTY_DEVICES: AutomationDevice[] = []
 
 function DeviceGridSkeleton() {
   return (
-    <div className='grid gap-4 md:grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3'>
+    <div className='grid gap-4 xl:grid-cols-2'>
       {Array.from({ length: 3 }).map((_, index) => (
         <Card key={index} className='gap-0 overflow-hidden py-0'>
           <div className='flex h-14 items-center justify-between border-b px-4'>
@@ -27,7 +27,7 @@ function DeviceGridSkeleton() {
             </div>
             <Skeleton className='h-6 w-16' />
           </div>
-          <div className='grid min-h-64 grid-cols-2'>
+          <div className='grid h-[23rem] grid-cols-2'>
             <Skeleton className='h-full rounded-none bg-neutral-900' />
             <div className='space-y-3 p-4'>
               <Skeleton className='h-8 w-full' />
@@ -129,7 +129,7 @@ export function AutomationDeviceListPage() {
       !devicesQuery.isError &&
       filteredDevices.length ? (
         isDesktopLayout ? (
-          <div className='grid gap-4 md:grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3'>
+          <div className='grid gap-4 xl:grid-cols-2'>
             {filteredDevices.map((device) => (
               <DeviceCard
                 key={device.device_id}

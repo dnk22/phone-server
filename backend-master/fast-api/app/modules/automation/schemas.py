@@ -15,6 +15,33 @@ class AutomationWorkflowListResponse(APIModel):
     items: list[AutomationWorkflowSummary]
 
 
+class AutomationBatteryHealth(APIModel):
+    level_percent: int | None
+    charging: bool | None
+    temperature_c: float | None
+
+
+class AutomationCpuHealth(APIModel):
+    usage_percent: float | None
+    temperature_c: float | None
+
+
+class AutomationResourceUsage(APIModel):
+    total_bytes: int | None
+    used_bytes: int | None
+    available_bytes: int | None
+    used_percent: float | None
+
+
+class AutomationDeviceHealth(APIModel):
+    battery: AutomationBatteryHealth
+    cpu: AutomationCpuHealth
+    memory: AutomationResourceUsage
+    storage: AutomationResourceUsage
+    uptime_seconds: int | None
+    updated_at: datetime
+
+
 class AutomationDevice(APIModel):
     device_id: str
     name: str
@@ -23,6 +50,7 @@ class AutomationDevice(APIModel):
     resolution: str | None
     battery: int | None
     charging: bool | None
+    health: AutomationDeviceHealth | None
     connected: bool
     connection_label: Literal["USB", "LAN", "Remote", "Local"]
     presence_sources: list[Literal["adb_usb", "agent"]]
