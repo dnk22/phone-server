@@ -11,21 +11,20 @@ export type DeviceBatteryHealth = {
 
 export type DeviceCpuHealth = {
   usage_percent: number | null
-  temperature_c: number | null
+  max_frequency_hz: number | null
 }
 
-export type DeviceResourceUsage = {
-  total_bytes: number | null
+export type DeviceCapacityHealth = {
   used_bytes: number | null
-  available_bytes: number | null
-  used_percent: number | null
+  physical_total_bytes: number | null
+  usable_total_bytes: number | null
 }
 
 export type DeviceHealth = {
   battery: DeviceBatteryHealth
   cpu: DeviceCpuHealth
-  memory: DeviceResourceUsage
-  storage: DeviceResourceUsage
+  memory: DeviceCapacityHealth
+  storage: DeviceCapacityHealth
   uptime_seconds: number | null
   updated_at: string
 }

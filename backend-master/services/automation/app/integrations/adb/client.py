@@ -63,10 +63,19 @@ class AdbClient:
         if state != "device":
             raise AdbCommandError("ADB TCP/IP endpoint is not usable")
 
+    async def reboot(self, target: str) -> None:
+        await self._run("-s", target, "reboot")
+
+    async def screenshot(self, target: str) -> bytes:
+        return await self._run_bytes("-s", target, "exec-out", "screencap", "-p")
+
     async def _shell(self, serial: str, *args: str) -> str:
         return await self._run("-s", serial, "shell", *args)
 
     async def _run(self, *args: str) -> str:
+        return (await self._run_bytes(*args)).decode(errors="replace")
+
+    async def _run_bytes(self, *args: str) -> bytes:
         try:
             process = await asyncio.create_subprocess_exec(
                 self._executable,
@@ -88,4 +97,4 @@ class AdbClient:
         if process.returncode != 0:
             message = stderr.decode(errors="replace").strip()
             raise AdbCommandError(message or "ADB command failed")
-        return stdout.decode(errors="replace")
+        return stdout

@@ -1,67 +1,26 @@
-import { useMemo, useState } from 'react'
 import { MonitorSmartphone, RefreshCw, Search } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Main } from '@/components/layout/Main'
 import { DeviceCard } from '../components/device-card'
 import { DeviceFocusDialog } from '../components/device-focus-dialog'
+import { DeviceGridSkeleton } from '../components/device-grid-skeleton'
 import { MobileDeviceList } from '../components/mobile-device-list'
-import { useAutomationDevices } from '../hooks/use-automation-devices'
-import { useMediaQuery } from '../hooks/use-media-query'
-import { type AutomationDevice } from '../types/device.types'
-
-const EMPTY_DEVICES: AutomationDevice[] = []
-
-function DeviceGridSkeleton() {
-  return (
-    <div className='grid gap-4 xl:grid-cols-2'>
-      {Array.from({ length: 3 }).map((_, index) => (
-        <Card key={index} className='gap-0 overflow-hidden py-0'>
-          <div className='flex h-14 items-center justify-between border-b px-4'>
-            <div className='space-y-1.5'>
-              <Skeleton className='h-4 w-28' />
-              <Skeleton className='h-3 w-20' />
-            </div>
-            <Skeleton className='h-6 w-16' />
-          </div>
-          <div className='grid h-[23rem] grid-cols-2'>
-            <Skeleton className='h-full rounded-none bg-neutral-900' />
-            <div className='space-y-3 p-4'>
-              <Skeleton className='h-8 w-full' />
-              <Skeleton className='h-3 w-full' />
-              <Skeleton className='h-3 w-4/5' />
-              <Skeleton className='h-3 w-full' />
-            </div>
-          </div>
-        </Card>
-      ))}
-    </div>
-  )
-}
+import { useDeviceList } from '../hooks/use-device-list'
 
 export function AutomationDeviceListPage() {
-  const devicesQuery = useAutomationDevices()
-  const isDesktopLayout = useMediaQuery('(min-width: 768px)')
-  const [search, setSearch] = useState('')
-  const [focusedDeviceId, setFocusedDeviceId] = useState<string | null>(null)
-
-  const devices = devicesQuery.data?.items ?? EMPTY_DEVICES
-  const focusedDevice = focusedDeviceId
-    ? (devices.find((device) => device.device_id === focusedDeviceId) ?? null)
-    : null
-  const filteredDevices = useMemo(() => {
-    const normalizedSearch = search.trim().toLocaleLowerCase()
-    return devices.filter((device) => {
-      const matchesSearch =
-        !normalizedSearch ||
-        device.name.toLocaleLowerCase().includes(normalizedSearch) ||
-        device.model?.toLocaleLowerCase().includes(normalizedSearch)
-      return matchesSearch
-    })
-  }, [devices, search])
+  const {
+    devicesQuery,
+    devices,
+    filteredDevices,
+    focusedDevice,
+    focusedDeviceId,
+    isDesktopLayout,
+    search,
+    setSearch,
+    focusDevice,
+  } = useDeviceList()
 
   const liveDeviceCount = devices.length
 
@@ -120,7 +79,8 @@ export function AutomationDeviceListPage() {
           <MonitorSmartphone className='mb-3 size-8 text-muted-foreground' />
           <p className='font-medium'>No devices found</p>
           <p className='mt-1 text-sm text-muted-foreground'>
-            Connect an authorized USB device or wait for a Device Agent handshake.
+            Connect an authorized USB device or wait for a Device Agent
+            handshake.
           </p>
         </div>
       ) : null}
@@ -136,7 +96,7 @@ export function AutomationDeviceListPage() {
                 device={device}
                 expanded={focusedDeviceId === device.device_id}
                 onExpandedChange={(expanded) =>
-                  setFocusedDeviceId(expanded ? device.device_id : null)
+                  focusDevice(expanded ? device.device_id : null)
                 }
               />
             ))}
@@ -144,7 +104,7 @@ export function AutomationDeviceListPage() {
         ) : (
           <MobileDeviceList
             devices={filteredDevices}
-            onSelect={(item) => setFocusedDeviceId(item.device_id)}
+            onSelect={(item) => focusDevice(item.device_id)}
           />
         )
       ) : null}
@@ -152,7 +112,7 @@ export function AutomationDeviceListPage() {
       {!isDesktopLayout ? (
         <DeviceFocusDialog
           device={focusedDevice}
-          onClose={() => setFocusedDeviceId(null)}
+          onClose={() => focusDevice(null)}
         />
       ) : null}
     </Main>

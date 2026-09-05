@@ -1,19 +1,18 @@
+import { resolveBrowserUrl } from '@/config/env'
+import {
+  isControlStateMessage,
+  parseJsonMessage,
+  SCREEN_STREAM_PROTOCOL_VERSION,
+} from '@shared/screen-stream'
+import { type StreamClientOptions } from '../types/stream-internal.types'
 import {
   type NavigationAction,
+  type PowerAction,
   type StreamClientSnapshot,
   type StreamMetadata,
-  type StreamSession,
   type TouchAction,
 } from '../types/stream.types'
 import { H264WebCodecsDecoder } from './h264-webcodecs-decoder'
-
-type StreamClientOptions = {
-  session: StreamSession
-  onSnapshot: (snapshot: StreamClientSnapshot) => void
-  onFrame: (frame: VideoFrame) => void
-}
-
-const PROTOCOL_VERSION = 1 as const
 
 export class DeviceStreamClient {
   private socket: WebSocket | null = null
@@ -22,6 +21,8 @@ export class DeviceStreamClient {
   private closedByClient = false
   private lastFrameNotificationAt = 0
   private decoder: H264WebCodecsDecoder | null = null
+  private audioMuted: boolean | null = null
+  private toggleAudioWhenStateArrives = false
 
   constructor(private readonly options: StreamClientOptions) {}
 
@@ -30,8 +31,11 @@ export class DeviceStreamClient {
   }
 
   connect() {
-    const { ws_url: url, token } = this.options.session.viewer
-    const socket = new WebSocket(url, ['screen-stream.v1', `token.${token}`])
+    const { ws_url, token } = this.options.session.viewer
+    const socket = new WebSocket(resolveBrowserUrl(ws_url), [
+      'screen-stream.v1',
+      `token.${token}`,
+    ])
     socket.binaryType = 'arraybuffer'
     this.socket = socket
 
@@ -59,7 +63,7 @@ export class DeviceStreamClient {
   sendTouch(action: TouchAction, pointerId: number, x: number, y: number) {
     this.sendControl({
       type: 'control.touch',
-      protocol_version: PROTOCOL_VERSION,
+      protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
       action,
       pointer_id: pointerId,
       x,
@@ -70,7 +74,7 @@ export class DeviceStreamClient {
   sendScroll(x: number, y: number, deltaX: number, deltaY: number) {
     this.sendControl({
       type: 'control.scroll',
-      protocol_version: PROTOCOL_VERSION,
+      protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
       x,
       y,
       delta_x: deltaX,
@@ -81,7 +85,57 @@ export class DeviceStreamClient {
   sendNavigation(action: NavigationAction) {
     this.sendControl({
       type: 'control.navigation',
-      protocol_version: PROTOCOL_VERSION,
+      protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+      action,
+    })
+  }
+
+  requestAudioState() {
+    this.sendControl({
+      type: 'control.audio.get',
+      protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+    })
+  }
+
+  setAudioState(value: { levelPercent?: number; muted?: boolean }) {
+    this.sendControl({
+      type: 'control.audio.set',
+      protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+      ...(value.levelPercent === undefined
+        ? {}
+        : { level_percent: value.levelPercent }),
+      ...(value.muted === undefined ? {} : { muted: value.muted }),
+    })
+  }
+
+  toggleAudioMute() {
+    if (this.audioMuted === null) {
+      this.toggleAudioWhenStateArrives = true
+      this.requestAudioState()
+      return
+    }
+    this.setAudioState({ muted: !this.audioMuted })
+  }
+
+  requestBrightnessState() {
+    this.sendControl({
+      type: 'control.brightness.get',
+      protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+    })
+  }
+
+  setBrightnessState(levelPercent: number) {
+    this.sendControl({
+      type: 'control.brightness.set',
+      protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+      level_percent: levelPercent,
+    })
+  }
+
+  pressPower(action: PowerAction) {
+    this.sendControl({
+      type: 'control.power',
+      protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
       action,
     })
   }
@@ -97,8 +151,8 @@ export class DeviceStreamClient {
     }
 
     try {
-      const message = JSON.parse(data) as Record<string, unknown>
-      if (message.protocol_version !== PROTOCOL_VERSION) return
+      const message = parseJsonMessage(data)
+      if (!message) return
       if (message.type === 'stream.init') {
         this.metadata = message as StreamMetadata
         if (this.metadata.codec !== 'h264') {
@@ -111,6 +165,19 @@ export class DeviceStreamClient {
           onError: (message) => this.emit('unavailable', message),
         })
         this.emit('live', null)
+        if (this.canControl) {
+          this.requestAudioState()
+          this.requestBrightnessState()
+        }
+      } else if (isControlStateMessage(message)) {
+        if (message.type === 'control.audio.state') {
+          this.audioMuted = message.muted
+          if (this.toggleAudioWhenStateArrives) {
+            this.toggleAudioWhenStateArrives = false
+            this.setAudioState({ muted: !message.muted })
+          }
+        }
+        this.options.onControlState(message)
       } else if (message.type === 'stream.error') {
         this.emit(
           'unavailable',
@@ -133,7 +200,9 @@ export class DeviceStreamClient {
     } catch (error) {
       this.emit(
         'unavailable',
-        error instanceof Error ? error.message : 'Unable to decode the device screen.'
+        error instanceof Error
+          ? error.message
+          : 'Unable to decode the device screen.'
       )
     }
   }

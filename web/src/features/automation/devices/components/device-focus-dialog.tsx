@@ -1,11 +1,6 @@
 import { useDeviceStream } from '../hooks/use-device-stream'
-import { type AutomationDevice } from '../types/device.types'
+import { type DeviceFocusDialogProps } from '../types/device-component.types'
 import { DeviceExpandedDialog } from './device-expanded-dialog'
-
-type DeviceFocusDialogProps = {
-  device: AutomationDevice | null
-  onClose: () => void
-}
 
 export function DeviceFocusDialog({ device, onClose }: DeviceFocusDialogProps) {
   const stream = useDeviceStream({

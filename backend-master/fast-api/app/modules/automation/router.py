@@ -17,7 +17,7 @@ from app.modules.automation.schemas import (
 )
 from app.modules.identity.dependencies import AuthContext
 from app.modules.rbac import service as rbac_service
-from app.shared.schemas import ErrorResponse
+from app.shared.schemas import ErrorResponse, MessageResponse
 
 router = APIRouter(prefix="/automation", tags=["Automation"])
 
@@ -74,6 +74,48 @@ async def get_automation_device(
     client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
 ) -> AutomationDevice:
     return AutomationDevice.model_validate(await client.get(f"/api/v1/devices/{device_id}"))
+
+
+@router.post(
+    "/devices/{device_id}/restart",
+    response_model=MessageResponse,
+    operation_id="restartAutomationDevice",
+    dependencies=[Depends(require_permission(AUTO_DEVICE_CONTROL))],
+    responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
+)
+async def restart_automation_device(
+    device_id: str,
+    client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
+) -> MessageResponse:
+    response = await client.post(f"/api/v1/devices/{device_id}/restart", {})
+    return MessageResponse.model_validate(response)
+
+
+@router.post(
+    "/devices/{device_id}/screenshot",
+    response_class=Response,
+    operation_id="captureAutomationDeviceScreenshot",
+    dependencies=[Depends(require_permission(AUTO_DEVICE_VIEW))],
+    responses={
+        200: {"content": {"image/png": {}}, "description": "Device screenshot"},
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+    },
+)
+async def capture_automation_device_screenshot(
+    device_id: str,
+    client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
+) -> Response:
+    downstream = await client.post_binary(f"/api/v1/devices/{device_id}/screenshot")
+    headers: dict[str, str] = {}
+    content_disposition = downstream.headers.get("content-disposition")
+    if content_disposition:
+        headers["Content-Disposition"] = content_disposition
+    return Response(
+        content=downstream.content,
+        media_type=downstream.headers.get("content-type", "image/png"),
+        headers=headers,
+    )
 
 
 @router.post(

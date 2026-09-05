@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Any
+from typing import Any, NoReturn
 
 import httpx
 from fastapi import status
@@ -29,22 +29,34 @@ class AutomationServiceClient:
     async def post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("POST", path, json=payload)
 
+    async def post_binary(self, path: str) -> httpx.Response:
+        response = await self._send("POST", path)
+        if response.is_success:
+            return response
+        self._raise_downstream_error(response)
+
     async def delete(self, path: str) -> None:
         await self._request("DELETE", path, allow_empty=True)
 
     async def _request(self, method: str, path: str, *, allow_empty: bool = False, **kwargs: Any) -> dict[str, Any]:
+        response = await self._send(method, path, **kwargs)
+        if not response.is_success:
+            self._raise_downstream_error(response)
+        if allow_empty and not response.content:
+            return {}
+        return self._parse_payload(response)
+
+    async def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         try:
-            response = await self._client.request(method, path, **kwargs)
+            return await self._client.request(method, path, **kwargs)
         except httpx.RequestError as exc:
             raise AppException(
                 code=ErrorCode.AUTOMATION_SERVICE_UNAVAILABLE,
                 message="Dịch vụ automation hiện không khả dụng.",
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             ) from exc
-        if response.is_success:
-            if allow_empty and not response.content:
-                return {}
-            return self._parse_payload(response)
+
+    def _raise_downstream_error(self, response: httpx.Response) -> NoReturn:
         payload = self._parse_payload(response)
         error = payload.get("error") if isinstance(payload, dict) else None
         raw_code = error.get("code") if isinstance(error, dict) else None

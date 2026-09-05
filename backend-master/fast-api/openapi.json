@@ -251,19 +251,64 @@
         "title": "AutomationBatteryHealth",
         "type": "object"
       },
-      "AutomationCpuHealth": {
+      "AutomationCapacityHealth": {
         "additionalProperties": false,
         "properties": {
-          "temperature_c": {
+          "physical_total_bytes": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Temperature C"
+            "title": "Physical Total Bytes"
+          },
+          "usable_total_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usable Total Bytes"
+          },
+          "used_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Bytes"
+          }
+        },
+        "required": [
+          "used_bytes",
+          "physical_total_bytes",
+          "usable_total_bytes"
+        ],
+        "title": "AutomationCapacityHealth",
+        "type": "object"
+      },
+      "AutomationCpuHealth": {
+        "additionalProperties": false,
+        "properties": {
+          "max_frequency_hz": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Frequency Hz"
           },
           "usage_percent": {
             "anyOf": [
@@ -279,7 +324,7 @@
         },
         "required": [
           "usage_percent",
-          "temperature_c"
+          "max_frequency_hz"
         ],
         "title": "AutomationCpuHealth",
         "type": "object"
@@ -436,10 +481,10 @@
             "$ref": "#/components/schemas/AutomationCpuHealth"
           },
           "memory": {
-            "$ref": "#/components/schemas/AutomationResourceUsage"
+            "$ref": "#/components/schemas/AutomationCapacityHealth"
           },
           "storage": {
-            "$ref": "#/components/schemas/AutomationResourceUsage"
+            "$ref": "#/components/schemas/AutomationCapacityHealth"
           },
           "updated_at": {
             "format": "date-time",
@@ -484,63 +529,6 @@
           "items"
         ],
         "title": "AutomationDeviceListResponse",
-        "type": "object"
-      },
-      "AutomationResourceUsage": {
-        "additionalProperties": false,
-        "properties": {
-          "available_bytes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Available Bytes"
-          },
-          "total_bytes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Total Bytes"
-          },
-          "used_bytes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Used Bytes"
-          },
-          "used_percent": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Used Percent"
-          }
-        },
-        "required": [
-          "total_bytes",
-          "used_bytes",
-          "available_bytes",
-          "used_percent"
-        ],
-        "title": "AutomationResourceUsage",
         "type": "object"
       },
       "AutomationStreamCreate": {
@@ -10695,6 +10683,196 @@
           }
         ],
         "summary": "Get Automation Device",
+        "tags": [
+          "Automation"
+        ]
+      }
+    },
+    "/api/v1/automation/devices/{device_id}/restart": {
+      "post": {
+        "operationId": "restartAutomationDevice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Restart Automation Device",
+        "tags": [
+          "Automation"
+        ]
+      }
+    },
+    "/api/v1/automation/devices/{device_id}/screenshot": {
+      "post": {
+        "operationId": "captureAutomationDeviceScreenshot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {}
+            },
+            "description": "Device screenshot"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Capture Automation Device Screenshot",
         "tags": [
           "Automation"
         ]

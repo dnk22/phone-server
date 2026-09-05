@@ -51,6 +51,10 @@ class DeviceRegistrationResponse(APIModel):
     heartbeat_interval_seconds: int
 
 
+class DeviceActionResponse(APIModel):
+    message: str
+
+
 class BatteryHealthResponse(APIModel):
     level_percent: int | None
     charging: bool | None
@@ -59,21 +63,20 @@ class BatteryHealthResponse(APIModel):
 
 class CpuHealthResponse(APIModel):
     usage_percent: float | None
-    temperature_c: float | None
+    max_frequency_hz: int | None
 
 
-class ResourceUsageResponse(APIModel):
-    total_bytes: int | None
+class CapacityHealthResponse(APIModel):
     used_bytes: int | None
-    available_bytes: int | None
-    used_percent: float | None
+    physical_total_bytes: int | None
+    usable_total_bytes: int | None
 
 
 class DeviceHealthResponse(APIModel):
     battery: BatteryHealthResponse
     cpu: CpuHealthResponse
-    memory: ResourceUsageResponse
-    storage: ResourceUsageResponse
+    memory: CapacityHealthResponse
+    storage: CapacityHealthResponse
     uptime_seconds: int | None
     updated_at: datetime
 
@@ -87,19 +90,17 @@ class DeviceHealthResponse(APIModel):
             ),
             cpu=CpuHealthResponse(
                 usage_percent=health.cpu.usage_percent,
-                temperature_c=health.cpu.temperature_c,
+                max_frequency_hz=health.cpu.max_frequency_hz,
             ),
-            memory=ResourceUsageResponse(
-                total_bytes=health.memory.total_bytes,
+            memory=CapacityHealthResponse(
                 used_bytes=health.memory.used_bytes,
-                available_bytes=health.memory.available_bytes,
-                used_percent=health.memory.used_percent,
+                physical_total_bytes=health.memory.physical_total_bytes,
+                usable_total_bytes=health.memory.usable_total_bytes,
             ),
-            storage=ResourceUsageResponse(
-                total_bytes=health.storage.total_bytes,
+            storage=CapacityHealthResponse(
                 used_bytes=health.storage.used_bytes,
-                available_bytes=health.storage.available_bytes,
-                used_percent=health.storage.used_percent,
+                physical_total_bytes=health.storage.physical_total_bytes,
+                usable_total_bytes=health.storage.usable_total_bytes,
             ),
             uptime_seconds=health.uptime_seconds,
             updated_at=health.updated_at,

@@ -1,6 +1,5 @@
+import { type NormalizedPoint } from '../types/stream-internal.types'
 import { type StreamMetadata } from '../types/stream.types'
-
-type NormalizedPoint = { x: number; y: number }
 
 export function normalizeScreenPoint(
   clientX: number,

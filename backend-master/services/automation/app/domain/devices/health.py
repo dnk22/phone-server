@@ -15,23 +15,21 @@ class BatteryHealth:
 @dataclass(frozen=True, slots=True)
 class CpuHealth:
     usage_percent: float | None = None
-    temperature_c: float | None = None
+    max_frequency_hz: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class MemoryHealth:
-    total_bytes: int | None = None
     used_bytes: int | None = None
-    available_bytes: int | None = None
-    used_percent: float | None = None
+    physical_total_bytes: int | None = None
+    usable_total_bytes: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class StorageHealth:
-    total_bytes: int | None = None
     used_bytes: int | None = None
-    available_bytes: int | None = None
-    used_percent: float | None = None
+    physical_total_bytes: int | None = None
+    usable_total_bytes: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,19 +61,17 @@ def health_from_payload(value: object) -> DeviceHealth | None:
         ),
         cpu=CpuHealth(
             usage_percent=_bounded_float(cpu.get("usage_percent"), 0, 100),
-            temperature_c=_temperature(cpu.get("temperature_c")),
+            max_frequency_hz=_non_negative_int(cpu.get("max_frequency_hz")),
         ),
         memory=MemoryHealth(
-            total_bytes=_non_negative_int(memory.get("total_bytes")),
             used_bytes=_non_negative_int(memory.get("used_bytes")),
-            available_bytes=_non_negative_int(memory.get("available_bytes")),
-            used_percent=_bounded_float(memory.get("used_percent"), 0, 100),
+            physical_total_bytes=_non_negative_int(memory.get("physical_total_bytes")),
+            usable_total_bytes=_non_negative_int(memory.get("usable_total_bytes")),
         ),
         storage=StorageHealth(
-            total_bytes=_non_negative_int(storage.get("total_bytes")),
             used_bytes=_non_negative_int(storage.get("used_bytes")),
-            available_bytes=_non_negative_int(storage.get("available_bytes")),
-            used_percent=_bounded_float(storage.get("used_percent"), 0, 100),
+            physical_total_bytes=_non_negative_int(storage.get("physical_total_bytes")),
+            usable_total_bytes=_non_negative_int(storage.get("usable_total_bytes")),
         ),
         uptime_seconds=_non_negative_int(value.get("uptime_seconds")),
         updated_at=updated_at,

@@ -18,7 +18,15 @@ from app.integrations.adb.client import AdbClient
 _BATTERY_LEVEL = re.compile(r"^\s*level:\s*(\d+)", re.MULTILINE)
 _BATTERY_TEMPERATURE = re.compile(r"^\s*temperature:\s*(-?\d+)", re.MULTILINE)
 _POWERED = re.compile(r"^\s*(?:AC|USB|Wireless) powered:\s*(true|false)", re.MULTILINE)
-_CPU_SENSOR = re.compile(r"(?:^|[-_\s])cpu(?:\d+|[-_\s]|$)", re.IGNORECASE)
+_DATA_FREE = re.compile(r"Data-Free:\s*(\d+)K\s*/\s*(\d+)K total")
+_SYSTEM_SIZE = re.compile(r"System Size:\s*(\d+)")
+_RAM_TIERS_BYTES = tuple(
+    value * 1024**3 for value in (2, 3, 4, 6, 8, 12, 16, 24)
+)
+_STORAGE_TIERS_BYTES = tuple(
+    value * 1_000_000_000
+    for value in (16, 32, 64, 128, 256, 512, 1024, 2048)
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +49,7 @@ class AdbHealthCollector:
         self._last_refresh: dict[str, float] = {}
         self._last_storage_refresh: dict[str, float] = {}
         self._cpu_times: dict[str, CpuTimes] = {}
+        self._cpu_max_frequency_hz: dict[str, int | None] = {}
         self._storage: dict[str, StorageHealth] = {}
 
     async def refresh(self, serial: str) -> DeviceHealth | None:
@@ -58,14 +67,47 @@ class AdbHealthCollector:
             self._client.shell(serial, "cat", "/proc/stat"),
             self._client.shell(serial, "cat", "/proc/meminfo"),
             self._client.shell(serial, "cat", "/proc/uptime"),
-            self._client.shell(serial, "sh", "-c", _CPU_THERMAL_SCRIPT),
         ]
+        discover_cpu_frequency = serial not in self._cpu_max_frequency_hz
+        if discover_cpu_frequency:
+            tasks.extend(
+                (
+                    self._client.shell(
+                        serial,
+                        "cat",
+                        "/sys/devices/system/cpu/cpufreq/policy*/cpuinfo_max_freq",
+                    ),
+                    self._client.shell(
+                        serial,
+                        "cat",
+                        "/sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq",
+                    ),
+                )
+            )
         if include_storage:
-            tasks.append(self._client.shell(serial, "df", "-k", "/data"))
+            tasks.extend(
+                (
+                    self._client.shell(serial, "dumpsys", "diskstats"),
+                    self._client.shell(serial, "df", "-k", "/data"),
+                )
+            )
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
+        result_index = 4
+        if discover_cpu_frequency:
+            self._cpu_max_frequency_hz[serial] = _parse_cpu_max_frequency(
+                "\n".join(
+                    _result_text(result)
+                    for result in results[result_index : result_index + 2]
+                )
+            )
+            result_index += 2
         if include_storage:
-            storage = _parse_storage(_result_text(results[5]))
+            storage = _parse_storage(
+                _result_text(results[result_index])
+                + "\n__DF__\n"
+                + _result_text(results[result_index + 1])
+            )
             if storage is not None:
                 self._storage[serial] = storage
             self._last_storage_refresh[serial] = now
@@ -81,7 +123,7 @@ class AdbHealthCollector:
             battery=_parse_battery(_result_text(results[0])),
             cpu=CpuHealth(
                 usage_percent=usage_percent,
-                temperature_c=_parse_cpu_temperature(_result_text(results[4])),
+                max_frequency_hz=self._cpu_max_frequency_hz.get(serial),
             ),
             memory=memory,
             storage=self._storage.get(serial, StorageHealth()),
@@ -93,17 +135,8 @@ class AdbHealthCollector:
         self._last_refresh.pop(serial, None)
         self._last_storage_refresh.pop(serial, None)
         self._cpu_times.pop(serial, None)
+        self._cpu_max_frequency_hz.pop(serial, None)
         self._storage.pop(serial, None)
-
-
-_CPU_THERMAL_SCRIPT = """
-for zone in /sys/class/thermal/thermal_zone*; do
-  if [ -r "$zone/type" ] && [ -r "$zone/temp" ]; then
-    printf '%s|' "$(cat "$zone/type" 2>/dev/null)"
-    cat "$zone/temp" 2>/dev/null
-  fi
-done
-""".strip()
 
 
 def _result_text(result: object) -> str:
@@ -136,7 +169,9 @@ def _parse_cpu_times(output: str) -> CpuTimes | None:
     if len(values) < 4:
         return None
     idle = values[3] + (values[4] if len(values) > 4 else 0)
-    return CpuTimes(total=sum(values), idle=idle)
+    non_idle_indexes = (0, 1, 2, 5, 6, 7)
+    non_idle = sum(values[index] for index in non_idle_indexes if index < len(values))
+    return CpuTimes(total=idle + non_idle, idle=idle)
 
 
 def _cpu_usage(previous: CpuTimes | None, current: CpuTimes | None) -> float | None:
@@ -158,36 +193,44 @@ def _parse_memory(output: str) -> MemoryHealth:
             values[match.group(1)] = int(match.group(2)) * 1024
     total = values.get("MemTotal")
     available = values.get("MemAvailable")
-    if available is None:
-        parts = [values.get(key) for key in ("MemFree", "Buffers", "Cached")]
-        available = sum(parts) if all(value is not None for value in parts) else None
     used = total - available if total is not None and available is not None else None
-    percent = round(used * 100 / total, 1) if used is not None and total else None
     return MemoryHealth(
-        total_bytes=total,
         used_bytes=used,
-        available_bytes=available,
-        used_percent=percent,
+        physical_total_bytes=_normalize_capacity(total, _RAM_TIERS_BYTES),
+        usable_total_bytes=total,
     )
 
 
 def _parse_storage(output: str) -> StorageHealth | None:
-    lines = [line.split() for line in output.splitlines() if line.strip()]
-    if len(lines) < 2 or len(lines[-1]) < 5:
+    data_match = _DATA_FREE.search(output)
+    usable_total = int(data_match.group(2)) * 1024 if data_match else None
+    available = int(data_match.group(1)) * 1024 if data_match else None
+    if usable_total is None or available is None:
+        df_output = output.partition("__DF__")[2]
+        columns = [line.split() for line in df_output.splitlines() if line.strip()]
+        if len(columns) >= 2 and len(columns[-1]) >= 5:
+            try:
+                usable_total = int(columns[-1][-5]) * 1024
+                available = int(columns[-1][-3]) * 1024
+            except ValueError:
+                pass
+    system_match = _SYSTEM_SIZE.search(output)
+    physical_total = (
+        int(system_match.group(1))
+        if system_match
+        else _normalize_capacity(usable_total, _STORAGE_TIERS_BYTES, minimum_ratio=0.6)
+    )
+    if usable_total is None and physical_total is None:
         return None
-    columns = lines[-1]
-    try:
-        total = int(columns[-5]) * 1024
-        used = int(columns[-4]) * 1024
-        available = int(columns[-3]) * 1024
-    except ValueError:
-        return None
-    percent = round(used * 100 / total, 1) if total else None
+    used = (
+        max(0, min(physical_total, physical_total - available))
+        if physical_total is not None and available is not None
+        else None
+    )
     return StorageHealth(
-        total_bytes=total,
         used_bytes=used,
-        available_bytes=available,
-        used_percent=percent,
+        physical_total_bytes=physical_total,
+        usable_total_bytes=usable_total,
     )
 
 
@@ -198,22 +241,31 @@ def _parse_uptime(output: str) -> int | None:
         return None
 
 
-def _parse_cpu_temperature(output: str) -> float | None:
-    temperatures: list[float] = []
-    for line in output.splitlines():
-        label, separator, raw_value = line.partition("|")
-        if not separator or not _CPU_SENSOR.search(label.strip()):
-            continue
+def _parse_cpu_max_frequency(output: str) -> int | None:
+    frequencies: list[int] = []
+    for raw_value in output.splitlines():
         try:
-            value = float(raw_value.strip())
+            value = int(raw_value.strip())
         except ValueError:
             continue
-        temperature = value / 1000 if abs(value) >= 1000 else value
-        valid = _valid_temperature(temperature)
-        if valid is not None:
-            temperatures.append(valid)
-    return round(max(temperatures), 1) if temperatures else None
+        if value > 0:
+            frequencies.append(value * 1000 if value < 100_000_000 else value)
+    return max(frequencies) if frequencies else None
 
 
 def _valid_temperature(value: float | None) -> float | None:
     return value if value is not None and -40 <= value <= 150 else None
+
+
+def _normalize_capacity(
+    value: int | None,
+    tiers: tuple[int, ...],
+    *,
+    minimum_ratio: float = 0.75,
+) -> int | None:
+    if value is None or value <= 0:
+        return None
+    return next(
+        (tier for tier in tiers if value <= tier and value / tier >= minimum_ratio),
+        None,
+    )

@@ -4,6 +4,7 @@ import {
   encodeVideoPacket,
   isControlMessage,
   parseJsonMessage,
+  type ControlMessage,
   type StreamProfile,
 } from "@shared/screen-stream";
 import {
@@ -26,6 +27,8 @@ export class SessionRuntime {
   private socket?: WebSocket;
   private closed = false;
   private configurationPacket?: ScrcpyVideoPacket;
+  private settingsControls: ControlMessage[] = [];
+  private processingSettingsControls = false;
 
   constructor(
     readonly input: StartStreamInput,
@@ -35,8 +38,14 @@ export class SessionRuntime {
     this.adapter.on("video", (packet: ScrcpyVideoPacket) => {
       if (this.socket?.readyState === WebSocket.OPEN) {
         if (packet.type === "configuration") this.configurationPacket = packet;
-        if (packet.type === "data" && packet.keyframe && this.configurationPacket) {
-          this.socket.send(encodeVideoPacket(this.configurationPacket), { binary: true });
+        if (
+          packet.type === "data" &&
+          packet.keyframe &&
+          this.configurationPacket
+        ) {
+          this.socket.send(encodeVideoPacket(this.configurationPacket), {
+            binary: true,
+          });
         }
         this.socket.send(encodeVideoPacket(packet), { binary: true });
       }
@@ -65,20 +74,23 @@ export class SessionRuntime {
         adbTarget: this.input.adbTarget,
         profile: this.input.profile,
       });
-      socket.send(JSON.stringify({
-        type: "stream.init",
-        protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
-        session_id: this.input.sessionId,
-        codec: status.codec,
-        width: status.width,
-        height: status.height,
-        rotation: status.rotation,
-      }));
+      socket.send(
+        JSON.stringify({
+          type: "stream.init",
+          protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+          session_id: this.input.sessionId,
+          codec: status.codec,
+          width: status.width,
+          height: status.height,
+          rotation: status.rotation,
+        }),
+      );
       socket.on("message", (data, isBinary) => {
         if (isBinary) return;
         const message = parseJsonMessage(data.toString());
-        if (message && isControlMessage(message)) void this.adapter.control(message);
-        if (message?.type === "stream.keyframe-request") void this.adapter.requestKeyframe();
+        if (message && isControlMessage(message)) this.dispatchControl(message);
+        if (message?.type === "stream.keyframe-request")
+          void this.adapter.requestKeyframe();
         if (message?.type === "stream.stop") void this.stop();
       });
       socket.on("close", () => void this.cleanup());
@@ -87,6 +99,58 @@ export class SessionRuntime {
       socket.close(1011, "adapter start failed");
       await this.cleanup();
       throw error;
+    }
+  }
+
+  private dispatchControl(message: ControlMessage): void {
+    if (!isSettingsControl(message)) {
+      void this.handleControl(message);
+      return;
+    }
+
+    if (message.type.endsWith(".set")) {
+      this.settingsControls = this.settingsControls.filter(
+        (pending) => pending.type !== message.type,
+      );
+    }
+    this.settingsControls.push(message);
+    if (!this.processingSettingsControls) void this.processSettingsControls();
+  }
+
+  private async processSettingsControls(): Promise<void> {
+    this.processingSettingsControls = true;
+    try {
+      while (this.settingsControls.length > 0) {
+        const message = this.settingsControls.shift();
+        if (message) await this.handleControl(message);
+      }
+    } finally {
+      this.processingSettingsControls = false;
+    }
+  }
+
+  private async handleControl(message: ControlMessage): Promise<void> {
+    try {
+      const response = await this.adapter.control(message);
+      if (response && this.socket?.readyState === WebSocket.OPEN) {
+        this.socket.send(JSON.stringify(response));
+      }
+    } catch (error) {
+      console.error("[producer] device control failed", {
+        session_id: this.input.sessionId,
+        action: message.type,
+        error: error instanceof Error ? error.message : "unknown error",
+      });
+      if (this.socket?.readyState === WebSocket.OPEN) {
+        this.socket.send(
+          JSON.stringify({
+            type: "control.error",
+            protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+            action: message.type,
+            message: "The device control could not be applied.",
+          }),
+        );
+      }
     }
   }
 
@@ -101,12 +165,14 @@ export class SessionRuntime {
 
   async stop(): Promise<Record<string, unknown>> {
     if (this.socket?.readyState === WebSocket.OPEN) {
-      this.socket.send(JSON.stringify({
-        type: "stream.stop",
-        protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
-        session_id: this.input.sessionId,
-        reason: "producer stop",
-      }));
+      this.socket.send(
+        JSON.stringify({
+          type: "stream.stop",
+          protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+          session_id: this.input.sessionId,
+          reason: "producer stop",
+        }),
+      );
       this.socket.close(1000, "producer stop");
     }
     await this.cleanup();
@@ -119,4 +185,11 @@ export class SessionRuntime {
     await this.adapter.stop();
     this.onClosed(this.input.sessionId);
   }
+}
+
+function isSettingsControl(message: ControlMessage): boolean {
+  return (
+    message.type.startsWith("control.audio.") ||
+    message.type.startsWith("control.brightness.")
+  );
 }

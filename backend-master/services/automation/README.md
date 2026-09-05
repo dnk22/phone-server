@@ -38,10 +38,20 @@ heartbeat. Health is returned by the existing device list/detail REST APIs and
 is never persisted.
 
 Fast USB metrics use `ADB_HEALTH_REFRESH_SECONDS` (10 seconds by default).
-Primary `/data` storage uses `ADB_STORAGE_HEALTH_REFRESH_SECONDS` (60 seconds
-by default). CPU usage is calculated from consecutive `/proc/stat` samples, so
-the first sample is null. CPU temperature is reported only when thermal sysfs
-provides an explicitly CPU-labelled sensor; unsupported devices return null.
+Storage uses `ADB_STORAGE_HEALTH_REFRESH_SECONDS` (60 seconds by default). CPU
+usage is calculated from consecutive aggregate `/proc/stat` samples, so the
+first sample is null. Maximum CPU frequency is read once from cpufreq and cached.
+
+RAM `usable_total_bytes` and `used_bytes` come from `MemTotal` and
+`MemTotal - MemAvailable`. Physical RAM is a conservative normalization of
+`MemTotal` to a standard hardware tier because Android does not expose reserved
+RAM in `/proc/meminfo`.
+
+Storage prefers `dumpsys diskstats`: `System Size` is the physical device tier,
+while `Data-Free` supplies `/data` usable and free capacity. Device-level used
+storage is physical capacity minus `/data` free space, accounting for capacity
+reserved outside `/data`. If diskstats is unavailable, `/data` plus conservative
+hardware-tier normalization is used as a fallback.
 
 ## Streaming
 
@@ -128,5 +138,11 @@ Core exposes only `/api/v1/automation/devices` and FE-facing stream lifecycle
 routes. ADB commands, Worker WS, producer IPC, Gateway internal REST, and ingest
 WS remain internal. `auto.device.view` controls viewing; `auto.device.control`
 is scoped into viewer sessions and enforced by the Gateway.
+
+Realtime media volume, brightness, and power controls use the same viewer
+WebSocket and are applied by the Master producer. Volume targets Android's
+media stream. Changing brightness switches Android from automatic to manual
+brightness before applying the requested level; producer state responses are
+the authoritative values shown by viewers.
 
 Primary Master platforms are macOS and Linux. Android as Master is best-effort.

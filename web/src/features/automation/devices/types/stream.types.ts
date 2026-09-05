@@ -1,3 +1,8 @@
+import {
+  type ControlAudioStateMessage,
+  type ControlBrightnessStateMessage,
+} from '@shared/screen-stream'
+
 export type StreamProfile = 'preview' | 'focus'
 export type StreamPresentationState =
   | 'idle'
@@ -39,3 +44,37 @@ export type StreamClientSnapshot = {
 
 export type TouchAction = 'down' | 'move' | 'up'
 export type NavigationAction = 'back' | 'home' | 'recent'
+export type PowerAction = 'press' | 'long_press'
+
+export type DeviceRealtimeControls = {
+  ready: boolean
+  canControl: boolean
+  audioState: ControlAudioStateMessage | null
+  brightnessState: ControlBrightnessStateMessage | null
+  requestAudioState: () => void
+  toggleAudioMute: () => void
+  setAudioState: (value: { levelPercent?: number; muted?: boolean }) => void
+  requestBrightnessState: () => void
+  setBrightnessState: (levelPercent: number) => void
+  pressPower: (action: PowerAction) => void
+}
+
+export type DeviceStreamController = {
+  snapshot: StreamClientSnapshot
+  session: StreamSession | null
+  canControl: boolean
+  isStarting: boolean
+  isStopping: boolean
+  retry: () => Promise<void>
+  stop: () => Promise<void>
+  sendTouch: (
+    action: TouchAction,
+    pointerId: number,
+    x: number,
+    y: number
+  ) => void
+  sendScroll: (x: number, y: number, deltaX: number, deltaY: number) => void
+  sendNavigation: (action: NavigationAction) => void
+  realtimeControls: DeviceRealtimeControls
+  setCanvasElement: (targetId: string, canvas: HTMLCanvasElement | null) => void
+}

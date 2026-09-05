@@ -1,37 +1,35 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { getApiErrorMessage } from '@/services/api/api-error'
+import { type ControlStateMessage } from '@shared/screen-stream'
+import { toast } from 'sonner'
 import { automationDeviceApi } from '../api/device-api'
+import { INITIAL_STREAM_SNAPSHOT } from '../constants/stream.constants'
 import { DeviceStreamClient } from '../lib/device-stream-client'
 import { StreamCanvasRenderer } from '../lib/stream-canvas-renderer'
+import { type UseDeviceStreamOptions } from '../types/stream-internal.types'
 import {
+  type DeviceStreamController,
   type NavigationAction,
-  type StreamClientSnapshot,
-  type StreamProfile,
   type StreamSession,
   type TouchAction,
 } from '../types/stream.types'
-
-const INITIAL_SNAPSHOT: StreamClientSnapshot = {
-  state: 'idle',
-  metadata: null,
-  frameCount: 0,
-  error: null,
-}
-
-type UseDeviceStreamOptions = {
-  deviceId: string
-  profile: StreamProfile
-  enabled: boolean
-}
 
 export function useDeviceStream({
   deviceId,
   profile,
   enabled,
-}: UseDeviceStreamOptions) {
-  const [snapshot, setSnapshot] = useState(INITIAL_SNAPSHOT)
+}: UseDeviceStreamOptions): DeviceStreamController {
+  const [snapshot, setSnapshot] = useState(INITIAL_STREAM_SNAPSHOT)
   const [session, setSession] = useState<StreamSession | null>(null)
+  const [audioState, setAudioState] = useState<Extract<
+    ControlStateMessage,
+    { type: 'control.audio.state' }
+  > | null>(null)
+  const [brightnessState, setBrightnessState] = useState<Extract<
+    ControlStateMessage,
+    { type: 'control.brightness.state' }
+  > | null>(null)
   const sessionRef = useRef<StreamSession | null>(null)
   const clientRef = useRef<DeviceStreamClient | null>(null)
   const canvasRendererRef = useRef<StreamCanvasRenderer | null>(null)
@@ -52,6 +50,8 @@ export function useDeviceStream({
     const activeSession = sessionRef.current
     sessionRef.current = null
     setSession(null)
+    setAudioState(null)
+    setBrightnessState(null)
     if (activeSession) {
       try {
         await stopStream(activeSession)
@@ -64,7 +64,7 @@ export function useDeviceStream({
   const stop = useCallback(async () => {
     generationRef.current += 1
     await releaseCurrent()
-    setSnapshot(INITIAL_SNAPSHOT)
+    setSnapshot(INITIAL_STREAM_SNAPSHOT)
   }, [releaseCurrent])
 
   const dispose = useCallback(() => {
@@ -81,7 +81,7 @@ export function useDeviceStream({
     await releaseCurrent()
     if (generation !== generationRef.current) return
 
-    setSnapshot({ ...INITIAL_SNAPSHOT, state: 'connecting' })
+    setSnapshot({ ...INITIAL_STREAM_SNAPSHOT, state: 'connecting' })
     try {
       const nextSession = await createStream()
       if (generation !== generationRef.current) {
@@ -98,13 +98,19 @@ export function useDeviceStream({
           canvasRendererRef.current ??= new StreamCanvasRenderer()
           canvasRendererRef.current.draw(frame)
         },
+        onControlState: (message) => {
+          if (message.type === 'control.audio.state') setAudioState(message)
+          else if (message.type === 'control.brightness.state')
+            setBrightnessState(message)
+          else toast.error(message.message)
+        },
       })
       clientRef.current = client
       client.connect()
     } catch (error) {
       if (generation !== generationRef.current) return
       setSnapshot({
-        ...INITIAL_SNAPSHOT,
+        ...INITIAL_STREAM_SNAPSHOT,
         state: 'unavailable',
         error: getApiErrorMessage(error),
       })
@@ -136,12 +142,64 @@ export function useDeviceStream({
     (action: NavigationAction) => clientRef.current?.sendNavigation(action),
     []
   )
+  const requestAudioState = useCallback(
+    () => clientRef.current?.requestAudioState(),
+    []
+  )
+  const updateAudioState = useCallback(
+    (value: { levelPercent?: number; muted?: boolean }) =>
+      clientRef.current?.setAudioState(value),
+    []
+  )
+  const toggleAudioMute = useCallback(
+    () => clientRef.current?.toggleAudioMute(),
+    []
+  )
+  const requestBrightnessState = useCallback(
+    () => clientRef.current?.requestBrightnessState(),
+    []
+  )
+  const updateBrightnessState = useCallback(
+    (levelPercent: number) =>
+      clientRef.current?.setBrightnessState(levelPercent),
+    []
+  )
+  const pressPower = useCallback(
+    (action: 'press' | 'long_press') => clientRef.current?.pressPower(action),
+    []
+  )
   const setCanvasElement = useCallback(
     (targetId: string, canvas: HTMLCanvasElement | null) => {
       canvasRendererRef.current ??= new StreamCanvasRenderer()
       canvasRendererRef.current.attach(targetId, canvas)
     },
     []
+  )
+  const realtimeControls = useMemo(
+    () => ({
+      ready: snapshot.state === 'live',
+      canControl: session?.viewer.can_control ?? false,
+      audioState,
+      brightnessState,
+      requestAudioState,
+      toggleAudioMute,
+      setAudioState: updateAudioState,
+      requestBrightnessState,
+      setBrightnessState: updateBrightnessState,
+      pressPower,
+    }),
+    [
+      audioState,
+      brightnessState,
+      pressPower,
+      requestAudioState,
+      requestBrightnessState,
+      session?.viewer.can_control,
+      snapshot.state,
+      toggleAudioMute,
+      updateAudioState,
+      updateBrightnessState,
+    ]
   )
 
   return {
@@ -155,8 +213,7 @@ export function useDeviceStream({
     sendTouch,
     sendScroll,
     sendNavigation,
+    realtimeControls,
     setCanvasElement,
   }
 }
-
-export type DeviceStreamController = ReturnType<typeof useDeviceStream>

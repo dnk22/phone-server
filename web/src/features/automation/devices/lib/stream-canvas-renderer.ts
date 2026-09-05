@@ -1,7 +1,4 @@
-type CanvasTarget = {
-  canvas: HTMLCanvasElement
-  context: CanvasRenderingContext2D
-}
+import { type CanvasTarget } from '../types/stream-internal.types'
 
 export class StreamCanvasRenderer {
   private readonly targets = new Map<string, CanvasTarget>()

@@ -1,15 +1,7 @@
-import { type DeviceResourceUsage } from '../types/device.types'
+import { GIBIBYTE } from '../constants/device-health.constants'
+import { type DeviceCapacityHealth } from '../types/device.types'
 
-const GIBIBYTE = 1024 ** 3
-
-export function formatBattery(
-  levelPercent: number | null,
-  charging: boolean | null
-) {
-  const level = levelPercent == null ? '—' : `${Math.round(levelPercent)}%`
-  const state = charging == null ? '—' : charging ? 'Charging' : 'Discharging'
-  return `${level} · ${state}`
-}
+const DECIMAL_GIGABYTE = 1_000_000_000
 
 export function formatPercent(value: number | null) {
   return value == null ? '—' : `${Math.round(value)}%`
@@ -19,15 +11,52 @@ export function formatTemperature(value: number | null) {
   return value == null ? '—' : `${value.toFixed(1)}°C`
 }
 
-export function formatResourceUsage(usage: DeviceResourceUsage) {
-  if (usage.used_bytes == null || usage.total_bytes == null) return '—'
+export function formatCpuFrequency(value: number | null) {
+  return value == null ? null : `${(value / 1_000_000_000).toFixed(2)} GHz`
+}
 
-  const used = formatGigabytes(usage.used_bytes)
-  const total = formatGigabytes(usage.total_bytes)
-  const percent = usage.used_percent == null
-    ? ''
-    : ` · ${Math.round(usage.used_percent)}%`
-  return `${used} / ${total} GB${percent}`
+export function formatMemoryMetric(usage: DeviceCapacityHealth | null) {
+  return formatCapacityMetric(usage, {
+    unitBytes: GIBIBYTE,
+    percentTotal: usage?.usable_total_bytes ?? null,
+  })
+}
+
+export function formatStorageMetric(usage: DeviceCapacityHealth | null) {
+  return formatCapacityMetric(usage, {
+    unitBytes: DECIMAL_GIGABYTE,
+    percentTotal: usage?.physical_total_bytes ?? null,
+  })
+}
+
+function formatCapacityMetric(
+  usage: DeviceCapacityHealth | null,
+  options: { unitBytes: number; percentTotal: number | null }
+) {
+  if (usage?.used_bytes == null || usage.physical_total_bytes == null) {
+    return { value: '—', detail: 'Unavailable' }
+  }
+
+  const used = formatGigabytes(usage.used_bytes, options.unitBytes, false)
+  const total = formatGigabytes(
+    usage.physical_total_bytes,
+    options.unitBytes,
+    true
+  )
+  const percent =
+    options.percentTotal && options.percentTotal > 0
+      ? ` · ${Math.round(
+          Math.max(
+            0,
+            Math.min(100, (usage.used_bytes * 100) / options.percentTotal)
+          )
+        )}%`
+      : ''
+
+  return {
+    value: `${used} GB`,
+    detail: `of ${total} GB${percent}`,
+  }
 }
 
 export function formatUptime(seconds: number | null) {
@@ -57,7 +86,10 @@ export function formatHealthUpdatedAt(value: string, now: number) {
   return `Updated ${elapsedHours}h ago`
 }
 
-function formatGigabytes(bytes: number) {
-  const value = bytes / GIBIBYTE
+function formatGigabytes(bytes: number, unitBytes: number, wholeTier: boolean) {
+  const value = bytes / unitBytes
+  if (wholeTier && Math.abs(value - Math.round(value)) < 0.05) {
+    return Math.round(value).toString()
+  }
   return value < 10 ? value.toFixed(1) : Math.round(value).toString()
 }

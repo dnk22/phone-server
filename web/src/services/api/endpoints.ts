@@ -39,6 +39,10 @@ export const API_ENDPOINTS = {
   automation: {
     devices: '/automation/devices',
     device: (deviceId: string) => `/automation/devices/${deviceId}`,
+    restartDevice: (deviceId: string) =>
+      `/automation/devices/${deviceId}/restart`,
+    screenshotDevice: (deviceId: string) =>
+      `/automation/devices/${deviceId}/screenshot`,
     deviceStreams: (deviceId: string) =>
       `/automation/devices/${deviceId}/streams`,
     deviceStream: (deviceId: string, sessionId: string) =>

@@ -4,10 +4,11 @@ import logging
 import secrets
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, WebSocket, WebSocketDisconnect, status
+from fastapi import APIRouter, Depends, Header, Response, WebSocket, WebSocketDisconnect, status
 
 from app.api.schemas import (
     DeviceListResponse,
+    DeviceActionResponse,
     DeviceRegistrationRequest,
     DeviceRegistrationResponse,
     DeviceResponse,
@@ -69,6 +70,30 @@ async def get_device(device_id: str, container: Container = Depends(get_containe
     device = await container.devices.get(device_id)
     await container.streams.refresh_device_states([device])
     return DeviceResponse.from_domain(device)
+
+
+@router.post("/api/v1/devices/{device_id}/restart", response_model=DeviceActionResponse)
+async def restart_device(
+    device_id: str,
+    container: Container = Depends(get_container),
+) -> DeviceActionResponse:
+    await container.device_actions.restart(device_id)
+    return DeviceActionResponse(message="Restart command sent")
+
+
+@router.post("/api/v1/devices/{device_id}/screenshot")
+async def capture_device_screenshot(
+    device_id: str,
+    container: Container = Depends(get_container),
+) -> Response:
+    screenshot = await container.device_actions.screenshot(device_id)
+    return Response(
+        content=screenshot.content,
+        media_type="image/png",
+        headers={
+            "Content-Disposition": f'attachment; filename="{screenshot.filename}"',
+        },
+    )
 
 
 @router.websocket("/ws/v1/device-agents")

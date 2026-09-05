@@ -1,5 +1,10 @@
 import { EventEmitter } from "node:events";
-import type { ControlMessage, StreamProfile } from "@shared/screen-stream";
+import {
+  SCREEN_STREAM_PROTOCOL_VERSION,
+  type ControlMessage,
+  type ControlStateMessage,
+  type StreamProfile,
+} from "@shared/screen-stream";
 
 export type StreamTransport = "adb_usb" | "adb_tcpip";
 
@@ -29,7 +34,9 @@ export abstract class ScrcpyAdapter extends EventEmitter {
   abstract start(input: ScrcpyStartInput): Promise<ScrcpyStatus>;
   abstract stop(): Promise<void>;
   abstract getStatus(): ScrcpyStatus;
-  abstract control(message: ControlMessage): Promise<void>;
+  abstract control(
+    message: ControlMessage,
+  ): Promise<ControlStateMessage | void>;
   abstract requestKeyframe(): Promise<void>;
 }
 
@@ -43,6 +50,8 @@ class MockScrcpyAdapter extends ScrcpyAdapter {
     height: 1280,
     rotation: 0,
   };
+  private audioLevel = 50;
+  private brightnessLevel = 50;
 
   async start(input: ScrcpyStartInput): Promise<ScrcpyStatus> {
     this.status = {
@@ -77,8 +86,38 @@ class MockScrcpyAdapter extends ScrcpyAdapter {
     return this.status;
   }
 
-  async control(message: ControlMessage): Promise<void> {
+  async control(message: ControlMessage): Promise<ControlStateMessage | void> {
     this.emit("control", message);
+    if (
+      message.type === "control.audio.get" ||
+      message.type === "control.audio.set"
+    ) {
+      if (message.type === "control.audio.set") {
+        if (message.level_percent !== undefined)
+          this.audioLevel = message.level_percent;
+        if (message.muted !== undefined)
+          this.audioLevel = message.muted ? 0 : Math.max(this.audioLevel, 50);
+      }
+      return {
+        type: "control.audio.state",
+        protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+        level_percent: this.audioLevel,
+        muted: this.audioLevel === 0,
+      };
+    }
+    if (
+      message.type === "control.brightness.get" ||
+      message.type === "control.brightness.set"
+    ) {
+      if (message.type === "control.brightness.set")
+        this.brightnessLevel = message.level_percent;
+      return {
+        type: "control.brightness.state",
+        protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+        level_percent: this.brightnessLevel,
+        mode: "manual",
+      };
+    }
   }
 
   async requestKeyframe(): Promise<void> {}

@@ -23,21 +23,20 @@ class AutomationBatteryHealth(APIModel):
 
 class AutomationCpuHealth(APIModel):
     usage_percent: float | None
-    temperature_c: float | None
+    max_frequency_hz: int | None
 
 
-class AutomationResourceUsage(APIModel):
-    total_bytes: int | None
+class AutomationCapacityHealth(APIModel):
     used_bytes: int | None
-    available_bytes: int | None
-    used_percent: float | None
+    physical_total_bytes: int | None
+    usable_total_bytes: int | None
 
 
 class AutomationDeviceHealth(APIModel):
     battery: AutomationBatteryHealth
     cpu: AutomationCpuHealth
-    memory: AutomationResourceUsage
-    storage: AutomationResourceUsage
+    memory: AutomationCapacityHealth
+    storage: AutomationCapacityHealth
     uptime_seconds: int | None
     updated_at: datetime
 

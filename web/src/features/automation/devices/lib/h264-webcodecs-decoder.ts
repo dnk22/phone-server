@@ -2,11 +2,7 @@ import {
   decodeVideoPacket,
   type EncodedVideoPacket,
 } from '@shared/screen-stream'
-
-type H264DecoderOptions = {
-  onFrame: (frame: VideoFrame) => void
-  onError: (message: string) => void
-}
+import { type H264DecoderOptions } from '../types/stream-internal.types'
 
 export class H264WebCodecsDecoder {
   private decoder: VideoDecoder | null = null
@@ -34,9 +30,10 @@ export class H264WebCodecsDecoder {
       this.lastTimestamp + 1
     )
     this.lastTimestamp = timestamp
-    const data = packet.keyframe && this.configuration
-      ? concatenate(this.configuration, packet.data)
-      : packet.data
+    const data =
+      packet.keyframe && this.configuration
+        ? concatenate(this.configuration, packet.data)
+        : packet.data
     this.decoder.decode(
       new EncodedVideoChunk({
         type: packet.keyframe ? 'key' : 'delta',
@@ -54,7 +51,9 @@ export class H264WebCodecsDecoder {
 
   private configure(packet: EncodedVideoPacket) {
     if (!('VideoDecoder' in window)) {
-      this.options.onError('This browser does not support WebCodecs video decoding.')
+      this.options.onError(
+        'This browser does not support WebCodecs video decoding.'
+      )
       return
     }
     this.configuration = packet.data.slice()
@@ -62,7 +61,9 @@ export class H264WebCodecsDecoder {
     this.decoder = new VideoDecoder({
       output: this.options.onFrame,
       error: (error) => {
-        this.options.onError(`Unable to decode the device screen: ${error.message}`)
+        this.options.onError(
+          `Unable to decode the device screen: ${error.message}`
+        )
       },
     })
     this.decoder.configure({
@@ -74,16 +75,17 @@ export class H264WebCodecsDecoder {
 
 function findAvcCodec(configuration: Uint8Array): string {
   for (let index = 0; index < configuration.length - 4; index += 1) {
-    const startCodeLength = configuration[index] === 0
-      && configuration[index + 1] === 0
-      && configuration[index + 2] === 1
-      ? 3
-      : configuration[index] === 0
-          && configuration[index + 1] === 0
-          && configuration[index + 2] === 0
-          && configuration[index + 3] === 1
-        ? 4
-        : 0
+    const startCodeLength =
+      configuration[index] === 0 &&
+      configuration[index + 1] === 0 &&
+      configuration[index + 2] === 1
+        ? 3
+        : configuration[index] === 0 &&
+            configuration[index + 1] === 0 &&
+            configuration[index + 2] === 0 &&
+            configuration[index + 3] === 1
+          ? 4
+          : 0
     if (!startCodeLength) continue
     const nalOffset = index + startCodeLength
     if ((configuration[nalOffset] ?? 0) % 32 !== 7) continue

@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from app.application.devices.reachability import AdbReachabilityResolver
 from app.application.devices.registry import DeviceRegistry
+from app.application.devices.actions import DeviceActionService
 from app.application.streams.service import StreamService
 from app.core.config import get_settings
 from app.integrations.adb.client import AdbClient
@@ -32,6 +33,11 @@ class Container:
             settings.ADB_DISCOVERY_INTERVAL_SECONDS,
         )
         self.reachability = AdbReachabilityResolver(self.adb)
+        self.device_actions = DeviceActionService(
+            devices=self.devices,
+            reachability=self.reachability,
+            adb=self.adb,
+        )
         self.gateway = StreamGatewayClient(
             base_url=settings.SCREEN_STREAM_GATEWAY_INTERNAL_URL,
             internal_token=settings.SCREEN_STREAM_INTERNAL_TOKEN,

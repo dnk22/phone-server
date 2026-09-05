@@ -1,7 +1,12 @@
 export const SCREEN_STREAM_PROTOCOL_VERSION = 1 as const;
 
 export type StreamProfile = "preview" | "focus";
-export type StreamStatus = "starting" | "streaming" | "stopping" | "stopped" | "error";
+export type StreamStatus =
+  | "starting"
+  | "streaming"
+  | "stopping"
+  | "stopped"
+  | "error";
 
 export type StreamInitMessage = {
   type: "stream.init";
@@ -78,19 +83,82 @@ export type ControlNavigationMessage = {
   action: "back" | "home" | "recent";
 };
 
+export type ControlAudioGetMessage = {
+  type: "control.audio.get";
+  protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
+};
+
+export type ControlAudioSetMessage = {
+  type: "control.audio.set";
+  protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
+  level_percent?: number;
+  muted?: boolean;
+};
+
+export type ControlAudioStateMessage = {
+  type: "control.audio.state";
+  protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
+  level_percent: number;
+  muted: boolean;
+};
+
+export type ControlBrightnessGetMessage = {
+  type: "control.brightness.get";
+  protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
+};
+
+export type ControlBrightnessSetMessage = {
+  type: "control.brightness.set";
+  protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
+  level_percent: number;
+};
+
+export type ControlBrightnessStateMessage = {
+  type: "control.brightness.state";
+  protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
+  level_percent: number;
+  mode: "automatic" | "manual";
+};
+
+export type ControlPowerMessage = {
+  type: "control.power";
+  protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
+  action: "press" | "long_press";
+};
+
+export type ControlErrorMessage = {
+  type: "control.error";
+  protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
+  action: string;
+  message: string;
+};
+
 export type AgentMessage =
   | StreamInitMessage
   | StreamReadyMessage
   | StreamStatusMessage
   | StreamErrorMessage
   | StreamStopMessage
-  | StreamKeyframeRequestMessage;
+  | StreamKeyframeRequestMessage
+  | ControlAudioStateMessage
+  | ControlBrightnessStateMessage
+  | ControlErrorMessage;
 
 export type ControlMessage =
   | ControlTouchMessage
   | ControlKeyMessage
   | ControlScrollMessage
-  | ControlNavigationMessage;
+  | ControlNavigationMessage
+  | ControlAudioGetMessage
+  | ControlAudioSetMessage
+  | ControlBrightnessGetMessage
+  | ControlBrightnessSetMessage
+  | ControlPowerMessage;
+
+export type ControlStateMessage =
+  | ControlAudioStateMessage
+  | ControlBrightnessStateMessage
+  | ControlErrorMessage;
 
 export type GatewayMessage = AgentMessage | ControlMessage;
 
@@ -103,14 +171,80 @@ export function parseJsonMessage(value: string): GatewayMessage | null {
     ) {
       return null;
     }
-    return candidate as GatewayMessage;
+    return isValidMessage(candidate) ? (candidate as GatewayMessage) : null;
   } catch {
     return null;
   }
 }
 
-export function isControlMessage(message: GatewayMessage): message is ControlMessage {
-  return message.type.startsWith("control.");
+export function isControlMessage(
+  message: GatewayMessage,
+): message is ControlMessage {
+  return [
+    "control.touch",
+    "control.key",
+    "control.scroll",
+    "control.navigation",
+    "control.audio.get",
+    "control.audio.set",
+    "control.brightness.get",
+    "control.brightness.set",
+    "control.power",
+  ].includes(message.type);
+}
+
+export function isControlStateMessage(
+  message: GatewayMessage,
+): message is ControlStateMessage {
+  return [
+    "control.audio.state",
+    "control.brightness.state",
+    "control.error",
+  ].includes(message.type);
+}
+
+function isValidMessage(message: Record<string, unknown>): boolean {
+  switch (message.type) {
+    case "control.audio.get":
+    case "control.brightness.get":
+      return true;
+    case "control.audio.set":
+      return (
+        (message.level_percent === undefined ||
+          isPercent(message.level_percent)) &&
+        (message.muted === undefined || typeof message.muted === "boolean") &&
+        (message.level_percent !== undefined || message.muted !== undefined)
+      );
+    case "control.audio.state":
+      return (
+        isPercent(message.level_percent) && typeof message.muted === "boolean"
+      );
+    case "control.brightness.set":
+      return isPercent(message.level_percent);
+    case "control.brightness.state":
+      return (
+        isPercent(message.level_percent) &&
+        ["automatic", "manual"].includes(String(message.mode))
+      );
+    case "control.power":
+      return ["press", "long_press"].includes(String(message.action));
+    case "control.error":
+      return (
+        typeof message.action === "string" &&
+        typeof message.message === "string"
+      );
+    default:
+      return true;
+  }
+}
+
+function isPercent(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 100
+  );
 }
 
 export const VIDEO_PACKET_HEADER_SIZE = 13;
@@ -126,19 +260,25 @@ export type EncodedVideoPacket = {
 };
 
 export function encodeVideoPacket(packet: EncodedVideoPacket): Uint8Array {
-  const result = new Uint8Array(VIDEO_PACKET_HEADER_SIZE + packet.data.byteLength);
+  const result = new Uint8Array(
+    VIDEO_PACKET_HEADER_SIZE + packet.data.byteLength,
+  );
   result.set(VIDEO_PACKET_MAGIC, 0);
-  result[4] = (packet.type === "configuration" ? VIDEO_PACKET_CONFIGURATION : 0)
-    | (packet.keyframe ? VIDEO_PACKET_KEYFRAME : 0);
+  result[4] =
+    (packet.type === "configuration" ? VIDEO_PACKET_CONFIGURATION : 0) |
+    (packet.keyframe ? VIDEO_PACKET_KEYFRAME : 0);
   new DataView(result.buffer).setBigInt64(5, packet.pts, false);
   result.set(packet.data, VIDEO_PACKET_HEADER_SIZE);
   return result;
 }
 
-export function decodeVideoPacket(value: ArrayBuffer): EncodedVideoPacket | null {
+export function decodeVideoPacket(
+  value: ArrayBuffer,
+): EncodedVideoPacket | null {
   if (value.byteLength < VIDEO_PACKET_HEADER_SIZE) return null;
   const bytes = new Uint8Array(value);
-  if (VIDEO_PACKET_MAGIC.some((byte, index) => bytes[index] !== byte)) return null;
+  if (VIDEO_PACKET_MAGIC.some((byte, index) => bytes[index] !== byte))
+    return null;
   const flags = bytes[4] ?? 0;
   return {
     type: flags & VIDEO_PACKET_CONFIGURATION ? "configuration" : "data",
