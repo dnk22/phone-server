@@ -1,9 +1,9 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
+import { normalizeApiError } from '@/services/api/api-error'
 import { Loader2, LogIn } from 'lucide-react'
 import { IconFacebook, IconGithub } from '@/assets/brand-icons'
-import { normalizeApiError } from '@/services/api/api-error'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
@@ -66,11 +66,17 @@ export function UserAuthForm({
         <FormField
           control={form.control}
           name='email'
+          autocomplete='email'
           render={({ field }) => (
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input placeholder='name@example.com' {...field} />
+                <Input
+                  placeholder='name@example.com'
+                  {...field}
+                  id='email'
+                  autoComplete='email'
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -79,11 +85,17 @@ export function UserAuthForm({
         <FormField
           control={form.control}
           name='password'
+          autocomplete='current-password'
           render={({ field }) => (
             <FormItem className='relative'>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <PasswordInput placeholder='********' {...field} />
+                <PasswordInput
+                  placeholder='********'
+                  {...field}
+                  id='password'
+                  autoComplete='current-password'
+                />
               </FormControl>
               <FormMessage />
               <Link
