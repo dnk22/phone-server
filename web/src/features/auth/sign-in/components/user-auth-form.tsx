@@ -66,7 +66,6 @@ export function UserAuthForm({
         <FormField
           control={form.control}
           name='email'
-          autocomplete='email'
           render={({ field }) => (
             <FormItem>
               <FormLabel>Email</FormLabel>
@@ -74,8 +73,9 @@ export function UserAuthForm({
                 <Input
                   placeholder='name@example.com'
                   {...field}
+                  type='email'
                   id='email'
-                  autoComplete='email'
+                  autoComplete='username'
                 />
               </FormControl>
               <FormMessage />
@@ -85,7 +85,6 @@ export function UserAuthForm({
         <FormField
           control={form.control}
           name='password'
-          autocomplete='current-password'
           render={({ field }) => (
             <FormItem className='relative'>
               <FormLabel>Password</FormLabel>
@@ -112,7 +111,7 @@ export function UserAuthForm({
             {form.formState.errors.root.message}
           </p>
         ) : null}
-        <Button className='mt-2' disabled={isLoading}>
+        <Button type='submit' className='mt-2' disabled={isLoading}>
           {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
           Sign in
         </Button>
