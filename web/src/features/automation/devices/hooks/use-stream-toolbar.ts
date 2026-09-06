@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  CONTROL_UPDATE_INTERVAL_MS,
   FULLSCREEN_EXIT_HIDE_DELAY_MS,
   SLIDER_AUTO_HIDE_DELAY_MS,
 } from '../constants/stream-toolbar.constants'
@@ -18,8 +17,6 @@ export function useStreamToolbar(
   const [fallbackFullscreen, setFallbackFullscreen] = useState(false)
   const [browserFullscreen, setBrowserFullscreen] = useState(false)
   const [exitControlVisible, setExitControlVisible] = useState(false)
-  const audioThrottle = useRef(createThrottleState())
-  const brightnessThrottle = useRef(createThrottleState())
   const exitTimerRef = useRef<number | null>(null)
   const controlTimerRef = useRef<number | null>(null)
   const isFullscreen = browserFullscreen || fallbackFullscreen
@@ -80,8 +77,6 @@ export function useStreamToolbar(
 
   useEffect(
     () => () => {
-      clearThrottle(audioThrottle.current)
-      clearThrottle(brightnessThrottle.current)
       clearExitTimer()
       clearControlTimer()
     },
@@ -146,34 +141,10 @@ export function useStreamToolbar(
     controls.requestBrightnessState()
   }, [controls, keepControlOpen])
 
-  const changeAudio = useCallback(
-    (value: number) => {
-      keepControlOpen()
-      scheduleThrottled(audioThrottle.current, value, (levelPercent) =>
-        controls.setAudioState({ levelPercent })
-      )
-    },
-    [controls, keepControlOpen]
-  )
-
   const commitAudio = useCallback(
     (value: number) => {
       keepControlOpen()
-      flushThrottle(audioThrottle.current, value, (levelPercent) =>
-        controls.setAudioState({ levelPercent })
-      )
-    },
-    [controls, keepControlOpen]
-  )
-
-  const changeBrightness = useCallback(
-    (value: number) => {
-      keepControlOpen()
-      scheduleThrottled(
-        brightnessThrottle.current,
-        value,
-        controls.setBrightnessState
-      )
+      controls.setAudioState({ levelPercent: value })
     },
     [controls, keepControlOpen]
   )
@@ -181,11 +152,7 @@ export function useStreamToolbar(
   const commitBrightness = useCallback(
     (value: number) => {
       keepControlOpen()
-      flushThrottle(
-        brightnessThrottle.current,
-        value,
-        controls.setBrightnessState
-      )
+      controls.setBrightnessState(value)
     },
     [controls, keepControlOpen]
   )
@@ -213,63 +180,8 @@ export function useStreamToolbar(
     openAudio,
     toggleAudio,
     openBrightness,
-    changeAudio,
     commitAudio,
-    changeBrightness,
     commitBrightness,
     pressPower,
   }
-}
-
-type ThrottleState = {
-  lastSentAt: number
-  timer: number | null
-  pendingValue: number | null
-}
-
-function createThrottleState(): ThrottleState {
-  return { lastSentAt: 0, timer: null, pendingValue: null }
-}
-
-function scheduleThrottled(
-  state: ThrottleState,
-  value: number,
-  send: (value: number) => void
-) {
-  state.pendingValue = value
-  const elapsed = performance.now() - state.lastSentAt
-  if (elapsed >= CONTROL_UPDATE_INTERVAL_MS) {
-    sendPending(state, send)
-  } else if (state.timer === null) {
-    state.timer = window.setTimeout(
-      () => sendPending(state, send),
-      CONTROL_UPDATE_INTERVAL_MS - elapsed
-    )
-  }
-}
-
-function flushThrottle(
-  state: ThrottleState,
-  value: number,
-  send: (value: number) => void
-) {
-  clearThrottle(state)
-  state.lastSentAt = performance.now()
-  send(value)
-}
-
-function sendPending(state: ThrottleState, send: (value: number) => void) {
-  if (state.pendingValue === null) return
-  const value = state.pendingValue
-  state.pendingValue = null
-  if (state.timer !== null) window.clearTimeout(state.timer)
-  state.timer = null
-  state.lastSentAt = performance.now()
-  send(value)
-}
-
-function clearThrottle(state: ThrottleState) {
-  if (state.timer !== null) window.clearTimeout(state.timer)
-  state.timer = null
-  state.pendingValue = null
 }

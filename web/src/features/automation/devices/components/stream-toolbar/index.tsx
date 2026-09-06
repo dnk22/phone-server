@@ -96,7 +96,6 @@ export function StreamToolbar({ controls, toolbar }: StreamToolbarProps) {
         <VerticalControlSlider
           label='Media volume'
           value={toolbar.audioLevel}
-          onChange={toolbar.changeAudio}
           onCommit={toolbar.commitAudio}
           onInteract={toolbar.keepControlOpen}
         />
@@ -105,7 +104,6 @@ export function StreamToolbar({ controls, toolbar }: StreamToolbarProps) {
         <VerticalControlSlider
           label='Brightness'
           value={toolbar.brightnessLevel}
-          onChange={toolbar.changeBrightness}
           onCommit={toolbar.commitBrightness}
           onInteract={toolbar.keepControlOpen}
         />
