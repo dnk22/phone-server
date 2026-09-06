@@ -133,6 +133,11 @@ export function useStreamToolbar(
     controls.toggleAudioMute()
   }, [closeControl, controls])
 
+  const toggleAudioForwarding = useCallback(() => {
+    closeControl()
+    void controls.toggleAudioForwarding()
+  }, [closeControl, controls])
+
   const openBrightness = useCallback(() => {
     setActiveControl((current) =>
       current === 'brightness' ? null : 'brightness'
@@ -179,6 +184,7 @@ export function useStreamToolbar(
     keepControlOpen,
     openAudio,
     toggleAudio,
+    toggleAudioForwarding,
     openBrightness,
     commitAudio,
     commitBrightness,

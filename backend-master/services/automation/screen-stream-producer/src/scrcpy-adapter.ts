@@ -3,6 +3,7 @@ import {
   SCREEN_STREAM_PROTOCOL_VERSION,
   type ControlMessage,
   type ControlStateMessage,
+  type StreamAudioStateMessage,
   type StreamProfile,
 } from "@shared/screen-stream";
 
@@ -21,11 +22,19 @@ export type ScrcpyStatus = {
   width: number;
   height: number;
   rotation: 0 | 90 | 180 | 270;
+  audioAvailable: boolean;
+  audioForwardingEnabled: boolean;
 };
 
 export type ScrcpyVideoPacket = {
   type: "configuration" | "data";
   keyframe: boolean;
+  pts: bigint;
+  data: Uint8Array;
+};
+
+export type ScrcpyAudioPacket = {
+  type: "configuration" | "data";
   pts: bigint;
   data: Uint8Array;
 };
@@ -37,6 +46,10 @@ export abstract class ScrcpyAdapter extends EventEmitter {
   abstract control(
     message: ControlMessage,
   ): Promise<ControlStateMessage | void>;
+  abstract getAudioForwardingState(): StreamAudioStateMessage;
+  abstract setAudioForwarding(
+    enabled: boolean,
+  ): Promise<StreamAudioStateMessage>;
   abstract requestKeyframe(): Promise<void>;
 }
 
@@ -49,6 +62,8 @@ class MockScrcpyAdapter extends ScrcpyAdapter {
     width: 720,
     height: 1280,
     rotation: 0,
+    audioAvailable: true,
+    audioForwardingEnabled: false,
   };
   private audioLevel = 50;
   private brightnessLevel = 50;
@@ -79,7 +94,11 @@ class MockScrcpyAdapter extends ScrcpyAdapter {
   async stop(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
-    this.status = { ...this.status, running: false };
+    this.status = {
+      ...this.status,
+      running: false,
+      audioForwardingEnabled: false,
+    };
   }
 
   getStatus(): ScrcpyStatus {
@@ -118,6 +137,26 @@ class MockScrcpyAdapter extends ScrcpyAdapter {
         mode: "manual",
       };
     }
+  }
+
+  getAudioForwardingState(): StreamAudioStateMessage {
+    return {
+      type: "stream.audio.state",
+      protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+      enabled: this.status.audioForwardingEnabled,
+      available: this.status.audioAvailable,
+      codec: this.status.audioAvailable ? "opus" : null,
+    };
+  }
+
+  async setAudioForwarding(
+    enabled: boolean,
+  ): Promise<StreamAudioStateMessage> {
+    this.status = {
+      ...this.status,
+      audioForwardingEnabled: enabled && this.status.audioAvailable,
+    };
+    return this.getAudioForwardingState();
   }
 
   async requestKeyframe(): Promise<void> {}

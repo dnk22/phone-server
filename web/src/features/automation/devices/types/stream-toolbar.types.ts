@@ -19,6 +19,7 @@ export type StreamToolbarController = {
   keepControlOpen: () => void
   openAudio: () => void
   toggleAudio: () => void
+  toggleAudioForwarding: () => void
   openBrightness: () => void
   commitAudio: (value: number) => void
   commitBrightness: (value: number) => void

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { getApiErrorMessage } from '@/services/api/api-error'
-import { type ControlStateMessage } from '@shared/screen-stream'
+import {
+  type ControlStateMessage,
+  type StreamAudioStateMessage,
+} from '@shared/screen-stream'
 import { toast } from 'sonner'
 import { automationDeviceApi } from '../api/device-api'
 import { INITIAL_STREAM_SNAPSHOT } from '../constants/stream.constants'
@@ -30,6 +33,8 @@ export function useDeviceStream({
     ControlStateMessage,
     { type: 'control.brightness.state' }
   > | null>(null)
+  const [audioForwardingState, setAudioForwardingState] =
+    useState<StreamAudioStateMessage | null>(null)
   const sessionRef = useRef<StreamSession | null>(null)
   const clientRef = useRef<DeviceStreamClient | null>(null)
   const canvasRendererRef = useRef<StreamCanvasRenderer | null>(null)
@@ -52,6 +57,7 @@ export function useDeviceStream({
     setSession(null)
     setAudioState(null)
     setBrightnessState(null)
+    setAudioForwardingState(null)
     if (activeSession) {
       try {
         await stopStream(activeSession)
@@ -104,6 +110,8 @@ export function useDeviceStream({
             setBrightnessState(message)
           else toast.error(message.message)
         },
+        onAudioForwardingState: setAudioForwardingState,
+        onAudioPlaybackError: (message) => toast.error(message),
       })
       clientRef.current = client
       client.connect()
@@ -155,6 +163,13 @@ export function useDeviceStream({
     () => clientRef.current?.toggleAudioMute(),
     []
   )
+  const requestAudioForwardingState = useCallback(
+    () => clientRef.current?.requestAudioForwardingState(),
+    []
+  )
+  const toggleAudioForwarding = useCallback(async () => {
+    await clientRef.current?.toggleAudioForwarding()
+  }, [])
   const requestBrightnessState = useCallback(
     () => clientRef.current?.requestBrightnessState(),
     []
@@ -180,23 +195,29 @@ export function useDeviceStream({
       ready: snapshot.state === 'live',
       canControl: session?.viewer.can_control ?? false,
       audioState,
+      audioForwardingState,
       brightnessState,
       requestAudioState,
       toggleAudioMute,
       setAudioState: updateAudioState,
+      requestAudioForwardingState,
+      toggleAudioForwarding,
       requestBrightnessState,
       setBrightnessState: updateBrightnessState,
       pressPower,
     }),
     [
       audioState,
+      audioForwardingState,
       brightnessState,
       pressPower,
       requestAudioState,
+      requestAudioForwardingState,
       requestBrightnessState,
       session?.viewer.can_control,
       snapshot.state,
       toggleAudioMute,
+      toggleAudioForwarding,
       updateAudioState,
       updateBrightnessState,
     ]

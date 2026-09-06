@@ -22,9 +22,11 @@ import {
   type ControlBrightnessStateMessage,
   type ControlMessage,
   type ControlStateMessage,
+  type StreamAudioStateMessage,
 } from "@shared/screen-stream";
 import {
   ScrcpyAdapter,
+  type ScrcpyAudioPacket,
   type ScrcpyStartInput,
   type ScrcpyStatus,
   type ScrcpyVideoPacket,
@@ -45,11 +47,20 @@ const profileOptions = {
 
 export class RealScrcpyAdapter extends ScrcpyAdapter {
   private client?: AdbScrcpyClient<AdbScrcpyOptionsLatest<true>>;
+  private audioClient?: AdbScrcpyClient<AdbScrcpyOptionsLatest<false>>;
+  private adbServer?: AdbServerClient;
   private adb?: Awaited<ReturnType<AdbServerClient["createAdb"]>>;
-  private reader?: ReadableStreamDefaultReader<
+  private audioAdb?: Awaited<ReturnType<AdbServerClient["createAdb"]>>;
+  private videoReader?: ReadableStreamDefaultReader<
     import("@yume-chan/scrcpy").ScrcpyMediaStreamPacket
   >;
-  private readTask?: Promise<void>;
+  private audioReader?: ReadableStreamDefaultReader<
+    import("@yume-chan/scrcpy").ScrcpyMediaStreamPacket
+  >;
+  private videoReadTask?: Promise<void>;
+  private audioReadTask?: Promise<void>;
+  private adbTarget?: string;
+  private serverUploadReadyAt = 0;
   private status: ScrcpyStatus = {
     running: false,
     adapter: `scrcpy-${SERVER_VERSION}`,
@@ -57,16 +68,24 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
     width: 0,
     height: 0,
     rotation: 0,
+    audioAvailable: false,
+    audioForwardingEnabled: false,
   };
 
   async start(input: ScrcpyStartInput): Promise<ScrcpyStatus> {
+    this.adbTarget = input.adbTarget;
     const serverPath = await findServerPath();
     const connector = new AdbServerNodeTcpConnector({
       host: process.env.ADB_SERVER_HOST ?? "127.0.0.1",
       port: Number(process.env.ADB_SERVER_PORT ?? 5037),
     });
     const server = new AdbServerClient(connector);
+    this.adbServer = server;
     this.adb = await server.createAdb({ serial: input.adbTarget });
+    const sdkLevel = Number.parseInt(
+      (await this.shell("getprop", "ro.build.version.sdk")).trim(),
+      10,
+    );
 
     const serverBytes = await readFile(serverPath);
     await AdbScrcpyClient.pushServer(
@@ -86,6 +105,7 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
         sendFrameMeta: true,
         tunnelForward: true,
         logLevel: "info",
+        scid: createScrcpyId(),
       },
       { version: SERVER_VERSION },
     );
@@ -94,6 +114,7 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
       DefaultServerPath,
       options,
     );
+    this.serverUploadReadyAt = Date.now() + 300;
     const video = await this.client.videoStream;
     if (!video || video.metadata.codec !== ScrcpyVideoCodecId.H264) {
       throw new Error("scrcpy did not provide an H.264 video stream");
@@ -106,25 +127,35 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
       width: video.metadata.width ?? profileOptions[input.profile].maxSize,
       height: video.metadata.height ?? profileOptions[input.profile].maxSize,
       rotation: 0,
+      audioAvailable: Number.isFinite(sdkLevel) && sdkLevel >= 30,
+      audioForwardingEnabled: false,
     };
     video.sizeChanged((size) => {
       this.status = { ...this.status, ...size };
     });
-    this.reader = video.stream.getReader();
-    this.readTask = this.readVideo();
+    this.videoReader = video.stream.getReader();
+    this.videoReadTask = this.readVideo();
     return this.status;
   }
 
   async stop(): Promise<void> {
-    this.status = { ...this.status, running: false };
-    await this.reader?.cancel().catch(() => undefined);
-    this.reader = undefined;
+    this.status = {
+      ...this.status,
+      running: false,
+      audioForwardingEnabled: false,
+    };
+    await this.stopAudioForwarding();
+    await this.videoReader?.cancel().catch(() => undefined);
+    this.videoReader = undefined;
     await this.client?.close().catch(() => undefined);
     this.client = undefined;
     await this.adb?.close().catch(() => undefined);
     this.adb = undefined;
-    await this.readTask?.catch(() => undefined);
-    this.readTask = undefined;
+    this.adbServer = undefined;
+    this.adbTarget = undefined;
+    this.serverUploadReadyAt = 0;
+    await this.videoReadTask?.catch(() => undefined);
+    this.videoReadTask = undefined;
   }
 
   getStatus(): ScrcpyStatus {
@@ -196,10 +227,49 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
     await this.client?.controller?.resetVideo();
   }
 
+  getAudioForwardingState(): StreamAudioStateMessage {
+    return {
+      type: "stream.audio.state",
+      protocol_version: SCREEN_STREAM_PROTOCOL_VERSION,
+      enabled: this.status.audioForwardingEnabled,
+      available: this.status.audioAvailable,
+      codec: this.status.audioAvailable ? "opus" : null,
+    };
+  }
+
+  async setAudioForwarding(
+    enabled: boolean,
+  ): Promise<StreamAudioStateMessage> {
+    if (!enabled) {
+      this.status = { ...this.status, audioForwardingEnabled: false };
+      await this.stopAudioForwarding();
+      return this.getAudioForwardingState();
+    }
+    if (!this.status.audioAvailable || this.status.audioForwardingEnabled) {
+      return this.getAudioForwardingState();
+    }
+
+    try {
+      await this.startAudioForwarding();
+    } catch (error) {
+      this.status = {
+        ...this.status,
+        audioAvailable: false,
+        audioForwardingEnabled: false,
+      };
+      await this.stopAudioForwarding();
+      console.error("[producer] scrcpy audio forwarding unavailable", {
+        error: error instanceof Error ? error.message : "unknown error",
+        output: scrcpyErrorOutput(error),
+      });
+    }
+    return this.getAudioForwardingState();
+  }
+
   private async readVideo(): Promise<void> {
     try {
-      while (this.reader) {
-        const { done, value } = await this.reader.read();
+      while (this.videoReader) {
+        const { done, value } = await this.videoReader.read();
         if (done) break;
         const packet: ScrcpyVideoPacket = {
           type: value.type,
@@ -212,6 +282,112 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
     } catch (error) {
       if (this.status.running) this.emit("failure", error);
     }
+  }
+
+  private async startAudioForwarding(): Promise<void> {
+    if (!this.adbServer || !this.adbTarget) {
+      throw new Error("ADB server connection is unavailable");
+    }
+    const audioAdb = await this.adbServer.createAdb({
+      serial: this.adbTarget,
+    });
+    this.audioAdb = audioAdb;
+    // The primary scrcpy instance removes its uploaded server asynchronously.
+    // Wait for that cleanup before uploading the audio-only instance's copy.
+    await delay(Math.max(0, this.serverUploadReadyAt - Date.now()));
+    const serverBytes = await readFile(await findServerPath());
+    await AdbScrcpyClient.pushServer(
+      audioAdb,
+      ReadableStream.from([new Uint8Array(serverBytes)]),
+    );
+    const options = new AdbScrcpyOptionsLatest(
+      {
+        audio: true,
+        audioCodec: "opus",
+        audioSource: "output",
+        audioDup: false,
+        control: false,
+        video: false,
+        sendCodecMeta: true,
+        sendDeviceMeta: false,
+        sendFrameMeta: true,
+        tunnelForward: false,
+        logLevel: "info",
+        scid: createScrcpyId(),
+      },
+      { version: SERVER_VERSION },
+    );
+    const client = await AdbScrcpyClient.start(
+      audioAdb,
+      DefaultServerPath,
+      options,
+    );
+    this.audioClient = client;
+    const audio = await client.audioStream;
+    if (!audio || audio.type !== "success") {
+      throw new Error(`scrcpy audio stream is ${audio?.type ?? "missing"}`);
+    }
+    if (audio.codec.optionValue !== "opus") {
+      throw new Error(`Unexpected scrcpy audio codec: ${audio.codec.optionValue}`);
+    }
+    this.status = { ...this.status, audioForwardingEnabled: true };
+    this.audioReader = audio.stream.getReader();
+    this.audioReadTask = this.readAudio();
+  }
+
+  private async stopAudioForwarding(): Promise<void> {
+    const reader = this.audioReader;
+    const client = this.audioClient;
+    const readTask = this.audioReadTask;
+    const audioAdb = this.audioAdb;
+    this.audioReader = undefined;
+    this.audioClient = undefined;
+    this.audioReadTask = undefined;
+    this.audioAdb = undefined;
+    await reader?.cancel().catch(() => undefined);
+    await client?.close().catch(() => undefined);
+    await audioAdb?.close().catch(() => undefined);
+    await readTask?.catch(() => undefined);
+  }
+
+  private async readAudio(): Promise<void> {
+    try {
+      while (this.audioReader) {
+        const { done, value } = await this.audioReader.read();
+        if (done) break;
+        const packet: ScrcpyAudioPacket = {
+          type: value.type,
+          pts: value.type === "data" ? (value.pts ?? 0n) : 0n,
+          data: value.data,
+        };
+        this.emit("audio", packet);
+      }
+      if (this.status.audioForwardingEnabled) this.handleAudioFailure();
+    } catch (error) {
+      if (this.status.audioForwardingEnabled) {
+        console.error("[producer] scrcpy audio stream failed", {
+          error: error instanceof Error ? error.message : "unknown error",
+        });
+        this.handleAudioFailure();
+      }
+    }
+  }
+
+  private handleAudioFailure(): void {
+    const client = this.audioClient;
+    const audioAdb = this.audioAdb;
+    this.audioReader = undefined;
+    this.audioClient = undefined;
+    this.audioReadTask = undefined;
+    this.audioAdb = undefined;
+    this.status = {
+      ...this.status,
+      audioAvailable: false,
+      audioForwardingEnabled: false,
+    };
+    this.emit("audio-state", this.getAudioForwardingState());
+    void client?.close().catch(() => undefined);
+    void audioAdb?.close().catch(() => undefined);
   }
 
   private async injectNavigation(action: "back" | "home" | "recent") {
@@ -449,4 +625,18 @@ function percentToNative(
 
 function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function createScrcpyId(): string {
+  return Math.floor(Math.random() * 0x7fff_ffff)
+    .toString(16)
+    .padStart(8, "0");
+}
+
+function scrcpyErrorOutput(error: unknown): readonly string[] | undefined {
+  if (!error || typeof error !== "object" || !("output" in error)) return;
+  const output = error.output;
+  return Array.isArray(output)
+    ? output.filter((line): line is string => typeof line === "string")
+    : undefined;
 }

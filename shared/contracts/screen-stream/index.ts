@@ -8,6 +8,14 @@ export type StreamStatus =
   | "stopped"
   | "error";
 
+export type StreamAudioCodec = "opus";
+
+export type StreamAudioMetadata = {
+  enabled: boolean;
+  available: boolean;
+  codec: StreamAudioCodec | null;
+};
+
 export type StreamInitMessage = {
   type: "stream.init";
   protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
@@ -16,6 +24,7 @@ export type StreamInitMessage = {
   width: number;
   height: number;
   rotation: 0 | 90 | 180 | 270;
+  audio: StreamAudioMetadata;
 };
 
 export type StreamReadyMessage = {
@@ -50,6 +59,22 @@ export type StreamKeyframeRequestMessage = {
   type: "stream.keyframe-request";
   protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
   session_id: string;
+};
+
+export type StreamAudioGetMessage = {
+  type: "stream.audio.get";
+  protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
+};
+
+export type StreamAudioSetMessage = {
+  type: "stream.audio.set";
+  protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
+  enabled: boolean;
+};
+
+export type StreamAudioStateMessage = StreamAudioMetadata & {
+  type: "stream.audio.state";
+  protocol_version: typeof SCREEN_STREAM_PROTOCOL_VERSION;
 };
 
 export type ControlTouchMessage = {
@@ -140,6 +165,7 @@ export type AgentMessage =
   | StreamErrorMessage
   | StreamStopMessage
   | StreamKeyframeRequestMessage
+  | StreamAudioStateMessage
   | ControlAudioStateMessage
   | ControlBrightnessStateMessage
   | ControlErrorMessage;
@@ -155,12 +181,19 @@ export type ControlMessage =
   | ControlBrightnessSetMessage
   | ControlPowerMessage;
 
+export type StreamAudioCommandMessage =
+  | StreamAudioGetMessage
+  | StreamAudioSetMessage;
+
 export type ControlStateMessage =
   | ControlAudioStateMessage
   | ControlBrightnessStateMessage
   | ControlErrorMessage;
 
-export type GatewayMessage = AgentMessage | ControlMessage;
+export type GatewayMessage =
+  | AgentMessage
+  | ControlMessage
+  | StreamAudioCommandMessage;
 
 export function parseJsonMessage(value: string): GatewayMessage | null {
   try {
@@ -203,8 +236,22 @@ export function isControlStateMessage(
   ].includes(message.type);
 }
 
+export function isStreamAudioCommandMessage(
+  message: GatewayMessage,
+): message is StreamAudioCommandMessage {
+  return ["stream.audio.get", "stream.audio.set"].includes(message.type);
+}
+
 function isValidMessage(message: Record<string, unknown>): boolean {
   switch (message.type) {
+    case "stream.init":
+      return isStreamAudioMetadata(message.audio);
+    case "stream.audio.get":
+      return true;
+    case "stream.audio.set":
+      return typeof message.enabled === "boolean";
+    case "stream.audio.state":
+      return isStreamAudioMetadata(message);
     case "control.audio.get":
     case "control.brightness.get":
       return true;
@@ -247,10 +294,23 @@ function isPercent(value: unknown): value is number {
   );
 }
 
-export const VIDEO_PACKET_HEADER_SIZE = 13;
-const VIDEO_PACKET_MAGIC = [0x50, 0x53, 0x53, 0x31] as const;
-const VIDEO_PACKET_CONFIGURATION = 1;
-const VIDEO_PACKET_KEYFRAME = 2;
+function isStreamAudioMetadata(value: unknown): value is StreamAudioMetadata {
+  if (!value || typeof value !== "object") return false;
+  const audio = value as Record<string, unknown>;
+  return (
+    typeof audio.enabled === "boolean" &&
+    typeof audio.available === "boolean" &&
+    (!audio.enabled || audio.available) &&
+    (audio.available ? audio.codec === "opus" : audio.codec === null)
+  );
+}
+
+export const MEDIA_PACKET_HEADER_SIZE = 13;
+export const VIDEO_PACKET_HEADER_SIZE = MEDIA_PACKET_HEADER_SIZE;
+const MEDIA_PACKET_MAGIC = [0x50, 0x53, 0x53, 0x31] as const;
+const MEDIA_PACKET_CONFIGURATION = 1;
+const MEDIA_PACKET_KEYFRAME = 2;
+const MEDIA_PACKET_AUDIO = 128;
 
 export type EncodedVideoPacket = {
   type: "configuration" | "data";
@@ -259,34 +319,75 @@ export type EncodedVideoPacket = {
   data: Uint8Array;
 };
 
+export type EncodedAudioPacket = {
+  type: "configuration" | "data";
+  pts: bigint;
+  data: Uint8Array;
+};
+
+export type EncodedMediaPacket =
+  | ({ media_type: "video" } & EncodedVideoPacket)
+  | ({ media_type: "audio" } & EncodedAudioPacket);
+
 export function encodeVideoPacket(packet: EncodedVideoPacket): Uint8Array {
-  const result = new Uint8Array(
-    VIDEO_PACKET_HEADER_SIZE + packet.data.byteLength,
-  );
-  result.set(VIDEO_PACKET_MAGIC, 0);
-  result[4] =
-    (packet.type === "configuration" ? VIDEO_PACKET_CONFIGURATION : 0) |
-    (packet.keyframe ? VIDEO_PACKET_KEYFRAME : 0);
-  new DataView(result.buffer).setBigInt64(5, packet.pts, false);
-  result.set(packet.data, VIDEO_PACKET_HEADER_SIZE);
-  return result;
+  return encodeMediaPacket({ media_type: "video", ...packet });
+}
+
+export function encodeAudioPacket(packet: EncodedAudioPacket): Uint8Array {
+  return encodeMediaPacket({ media_type: "audio", ...packet });
 }
 
 export function decodeVideoPacket(
   value: ArrayBuffer,
 ): EncodedVideoPacket | null {
-  if (value.byteLength < VIDEO_PACKET_HEADER_SIZE) return null;
-  const bytes = new Uint8Array(value);
-  if (VIDEO_PACKET_MAGIC.some((byte, index) => bytes[index] !== byte))
-    return null;
-  const flags = bytes[4] ?? 0;
+  const packet = decodeMediaPacket(value);
+  if (!packet || packet.media_type !== "video") return null;
   return {
-    type: flags & VIDEO_PACKET_CONFIGURATION ? "configuration" : "data",
-    keyframe: Boolean(flags & VIDEO_PACKET_KEYFRAME),
-    pts: new DataView(value).getBigInt64(5, false),
-    data: bytes.subarray(VIDEO_PACKET_HEADER_SIZE),
+    type: packet.type,
+    keyframe: packet.keyframe,
+    pts: packet.pts,
+    data: packet.data,
   };
 }
 
-// stream.init precedes binary video packets. The gateway relays each packet
+export function decodeMediaPacket(
+  value: ArrayBuffer,
+): EncodedMediaPacket | null {
+  if (value.byteLength < MEDIA_PACKET_HEADER_SIZE) return null;
+  const bytes = new Uint8Array(value);
+  if (MEDIA_PACKET_MAGIC.some((byte, index) => bytes[index] !== byte))
+    return null;
+  const flags = bytes[4] ?? 0;
+  const type = flags & MEDIA_PACKET_CONFIGURATION ? "configuration" : "data";
+  const pts = new DataView(value).getBigInt64(5, false);
+  const data = bytes.subarray(MEDIA_PACKET_HEADER_SIZE);
+  if (flags & MEDIA_PACKET_AUDIO) {
+    return { media_type: "audio", type, pts, data };
+  }
+  return {
+    media_type: "video",
+    type,
+    keyframe: Boolean(flags & MEDIA_PACKET_KEYFRAME),
+    pts,
+    data,
+  };
+}
+
+function encodeMediaPacket(packet: EncodedMediaPacket): Uint8Array {
+  const result = new Uint8Array(
+    MEDIA_PACKET_HEADER_SIZE + packet.data.byteLength,
+  );
+  result.set(MEDIA_PACKET_MAGIC, 0);
+  result[4] =
+    (packet.type === "configuration" ? MEDIA_PACKET_CONFIGURATION : 0) |
+    (packet.media_type === "video" && packet.keyframe
+      ? MEDIA_PACKET_KEYFRAME
+      : 0) |
+    (packet.media_type === "audio" ? MEDIA_PACKET_AUDIO : 0);
+  new DataView(result.buffer).setBigInt64(5, packet.pts, false);
+  result.set(packet.data, MEDIA_PACKET_HEADER_SIZE);
+  return result;
+}
+
+// stream.init precedes binary media packets. The gateway relays each packet
 // unchanged and never inspects, base64-encodes, or transcodes the payload.

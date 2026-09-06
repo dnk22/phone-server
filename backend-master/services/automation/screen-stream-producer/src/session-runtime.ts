@@ -1,13 +1,18 @@
 import { WebSocket } from "ws";
 import {
   SCREEN_STREAM_PROTOCOL_VERSION,
+  encodeAudioPacket,
   encodeVideoPacket,
   isControlMessage,
+  isStreamAudioCommandMessage,
   parseJsonMessage,
   type ControlMessage,
+  type StreamAudioCommandMessage,
+  type StreamAudioStateMessage,
   type StreamProfile,
 } from "@shared/screen-stream";
 import {
+  type ScrcpyAudioPacket,
   type ScrcpyAdapter,
   type ScrcpyVideoPacket,
   type StreamTransport,
@@ -27,8 +32,11 @@ export class SessionRuntime {
   private socket?: WebSocket;
   private closed = false;
   private configurationPacket?: ScrcpyVideoPacket;
+  private audioConfigurationPacket?: ScrcpyAudioPacket;
   private settingsControls: ControlMessage[] = [];
   private processingSettingsControls = false;
+  private audioCommands: StreamAudioCommandMessage[] = [];
+  private processingAudioCommands = false;
 
   constructor(
     readonly input: StartStreamInput,
@@ -48,6 +56,22 @@ export class SessionRuntime {
           });
         }
         this.socket.send(encodeVideoPacket(packet), { binary: true });
+      }
+    });
+    this.adapter.on("audio", (packet: ScrcpyAudioPacket) => {
+      if (packet.type === "configuration") {
+        this.audioConfigurationPacket = packet;
+      }
+      if (
+        this.adapter.getAudioForwardingState().enabled &&
+        this.socket?.readyState === WebSocket.OPEN
+      ) {
+        this.socket.send(encodeAudioPacket(packet), { binary: true });
+      }
+    });
+    this.adapter.on("audio-state", (state: StreamAudioStateMessage) => {
+      if (this.socket?.readyState === WebSocket.OPEN) {
+        this.socket.send(JSON.stringify(state));
       }
     });
     this.adapter.on("failure", (error: Error) => {
@@ -83,12 +107,20 @@ export class SessionRuntime {
           width: status.width,
           height: status.height,
           rotation: status.rotation,
+          audio: {
+            enabled: false,
+            available: status.audioAvailable,
+            codec: status.audioAvailable ? "opus" : null,
+          },
         }),
       );
       socket.on("message", (data, isBinary) => {
         if (isBinary) return;
         const message = parseJsonMessage(data.toString());
         if (message && isControlMessage(message)) this.dispatchControl(message);
+        if (message && isStreamAudioCommandMessage(message)) {
+          this.dispatchAudioCommand(message);
+        }
         if (message?.type === "stream.keyframe-request")
           void this.adapter.requestKeyframe();
         if (message?.type === "stream.stop") void this.stop();
@@ -99,6 +131,52 @@ export class SessionRuntime {
       socket.close(1011, "adapter start failed");
       await this.cleanup();
       throw error;
+    }
+  }
+
+  private dispatchAudioCommand(message: StreamAudioCommandMessage): void {
+    if (message.type === "stream.audio.set") {
+      this.audioCommands = this.audioCommands.filter(
+        (pending) => pending.type !== "stream.audio.set",
+      );
+    }
+    this.audioCommands.push(message);
+    if (!this.processingAudioCommands) void this.processAudioCommands();
+  }
+
+  private async processAudioCommands(): Promise<void> {
+    this.processingAudioCommands = true;
+    try {
+      while (this.audioCommands.length > 0) {
+        const message = this.audioCommands.shift();
+        if (message) await this.handleAudioCommand(message);
+      }
+    } finally {
+      this.processingAudioCommands = false;
+    }
+  }
+
+  private async handleAudioCommand(
+    message: StreamAudioCommandMessage,
+  ): Promise<void> {
+    if (
+      message.type === "stream.audio.set" &&
+      message.enabled &&
+      !this.adapter.getAudioForwardingState().enabled
+    ) {
+      this.audioConfigurationPacket = undefined;
+    }
+    const state =
+      message.type === "stream.audio.set"
+        ? await this.adapter.setAudioForwarding(message.enabled)
+        : this.adapter.getAudioForwardingState();
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    this.socket.send(JSON.stringify(state));
+    if (!state.enabled) this.audioConfigurationPacket = undefined;
+    if (state.enabled && this.audioConfigurationPacket) {
+      this.socket.send(encodeAudioPacket(this.audioConfigurationPacket), {
+        binary: true,
+      });
     }
   }
 

@@ -4,6 +4,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import {
   SCREEN_STREAM_PROTOCOL_VERSION,
   isControlMessage,
+  isStreamAudioCommandMessage,
   parseJsonMessage,
   type StreamInitMessage,
 } from "@shared/screen-stream";
@@ -240,7 +241,13 @@ viewerServer.on("connection", (viewer: WebSocket, _request: IncomingMessage, ses
     if (isBinary || !session.producer || session.producer.readyState !== WebSocket.OPEN) return;
     const raw = data.toString();
     const message = parseJsonMessage(raw);
-    if (session.allowControl && message && isControlMessage(message)) session.producer.send(raw);
+    if (
+      message &&
+      (isStreamAudioCommandMessage(message) ||
+        (session.allowControl && isControlMessage(message)))
+    ) {
+      session.producer.send(raw);
+    }
   });
   viewer.on("close", () => {
     session.viewers.delete(viewer);

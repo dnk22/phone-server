@@ -1,4 +1,12 @@
-import { LogOut, Maximize, Power, Sun, Volume2, VolumeX } from 'lucide-react'
+import {
+  Headphones,
+  LogOut,
+  Maximize,
+  Power,
+  Sun,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { type StreamToolbarProps } from '../../types/stream-toolbar.types'
@@ -6,7 +14,12 @@ import { LongPressButton } from './long-press-button'
 import { VerticalControlSlider } from './vertical-control-slider'
 
 export function StreamToolbar({ controls, toolbar }: StreamToolbarProps) {
-  const disabled = !controls.ready || !controls.canControl
+  const controlDisabled = !controls.ready || !controls.canControl
+  const forwardingEnabled =
+    controls.audioForwardingState?.enabled === true &&
+    controls.audioForwardingState.available
+  const forwardingDisabled =
+    !controls.ready || controls.audioForwardingState?.available !== true
   const AudioIcon = controls.audioState?.muted ? VolumeX : Volume2
 
   if (toolbar.isFullscreen) {
@@ -40,15 +53,40 @@ export function StreamToolbar({ controls, toolbar }: StreamToolbarProps) {
 
   return (
     <div
-      className='absolute top-1/2 right-0 z-30 flex w-10 -translate-y-1/2 flex-col border-y border-l border-neutral-700 bg-neutral-900/90 shadow-lg backdrop-blur-sm'
+      className='absolute top-2/4 right-0 z-30 flex w-10 -translate-y-1/2 flex-col rounded-l-lg bg-neutral-900/90 shadow-lg backdrop-blur-sm'
       onPointerDown={(event) => event.stopPropagation()}
       onPointerMove={(event) => event.stopPropagation()}
       onPointerUp={(event) => event.stopPropagation()}
       onPointerCancel={(event) => event.stopPropagation()}
     >
+      <Button
+        type='button'
+        size='icon'
+        variant='ghost'
+        disabled={forwardingDisabled}
+        aria-pressed={forwardingEnabled}
+        title={
+          forwardingDisabled
+            ? 'Device audio forwarding unavailable'
+            : forwardingEnabled
+              ? 'Stop forwarding device audio'
+              : 'Forward device audio'
+        }
+        className={cn(
+          'size-10 rounded-left text-neutral-200',
+          forwardingEnabled && 'bg-emerald-500/20 text-emerald-300'
+        )}
+        onClick={(event) => {
+          event.stopPropagation()
+          toolbar.toggleAudioForwarding()
+        }}
+      >
+        <Headphones />
+        <span className='sr-only'>Audio forwarding</span>
+      </Button>
       <LongPressButton
         label='Toggle media audio; hold for volume'
-        disabled={disabled}
+        disabled={controlDisabled}
         onPress={toolbar.toggleAudio}
         onLongPress={toolbar.openAudio}
       >
@@ -58,7 +96,7 @@ export function StreamToolbar({ controls, toolbar }: StreamToolbarProps) {
         type='button'
         size='icon'
         variant='ghost'
-        disabled={disabled}
+        disabled={controlDisabled}
         title='Screen brightness'
         className='size-10 rounded-none text-neutral-200'
         onClick={(event) => {
@@ -71,7 +109,7 @@ export function StreamToolbar({ controls, toolbar }: StreamToolbarProps) {
       </Button>
       <LongPressButton
         label='Power; hold for long press'
-        disabled={disabled}
+        disabled={controlDisabled}
         onPress={() => toolbar.pressPower('press')}
         onLongPress={() => toolbar.pressPower('long_press')}
       >

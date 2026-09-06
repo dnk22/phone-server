@@ -1,4 +1,7 @@
-import { type ControlStateMessage } from '@shared/screen-stream'
+import {
+  type ControlStateMessage,
+  type StreamAudioStateMessage,
+} from '@shared/screen-stream'
 import {
   type StreamClientSnapshot,
   type StreamProfile,
@@ -11,6 +14,12 @@ export type StreamClientOptions = {
   onSnapshot: (snapshot: StreamClientSnapshot) => void
   onFrame: (frame: VideoFrame) => void
   onControlState: (message: ControlStateMessage) => void
+  onAudioForwardingState: (message: StreamAudioStateMessage) => void
+  onAudioPlaybackError: (message: string) => void
+}
+
+export type OpusAudioPlayerOptions = {
+  onError: (message: string) => void
 }
 
 export type H264DecoderOptions = {

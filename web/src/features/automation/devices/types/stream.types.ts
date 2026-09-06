@@ -1,6 +1,8 @@
 import {
   type ControlAudioStateMessage,
   type ControlBrightnessStateMessage,
+  type StreamAudioStateMessage,
+  type StreamInitMessage,
 } from '@shared/screen-stream'
 
 export type StreamProfile = 'preview' | 'focus'
@@ -25,15 +27,7 @@ export type StreamSession = {
   viewer: StreamViewer
 }
 
-export type StreamMetadata = {
-  type: 'stream.init'
-  protocol_version: 1
-  session_id: string
-  codec: 'h264' | 'h265'
-  width: number
-  height: number
-  rotation: 0 | 90 | 180 | 270
-}
+export type StreamMetadata = StreamInitMessage
 
 export type StreamClientSnapshot = {
   state: StreamPresentationState
@@ -50,10 +44,13 @@ export type DeviceRealtimeControls = {
   ready: boolean
   canControl: boolean
   audioState: ControlAudioStateMessage | null
+  audioForwardingState: StreamAudioStateMessage | null
   brightnessState: ControlBrightnessStateMessage | null
   requestAudioState: () => void
   toggleAudioMute: () => void
   setAudioState: (value: { levelPercent?: number; muted?: boolean }) => void
+  requestAudioForwardingState: () => void
+  toggleAudioForwarding: () => Promise<void>
   requestBrightnessState: () => void
   setBrightnessState: (levelPercent: number) => void
   pressPower: (action: PowerAction) => void
