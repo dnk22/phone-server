@@ -121,3 +121,41 @@ class Registry(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await devices.get(identity)).presence_sources, ["agent"])
         await devices.disconnect_agent(identity)
         self.assertEqual(await devices.list(), [])
+
+
+class Boundaries(unittest.IsolatedAsyncioTestCase):
+    async def test_no_remote_or_loopback_adb(self):
+        from unittest.mock import AsyncMock
+        from app.application.devices.reachability import AdbReachabilityResolver
+        from app.core.errors import ServiceError
+        from app.domain.devices.models import AgentNetwork, AgentPresence, Device
+
+        adb = AsyncMock()
+        resolver = AdbReachabilityResolver(adb)
+        for link, host in [
+            ("lan", "127.0.0.1"), ("lan", "169.254.0.1"),
+            ("lan", "192.154.19.103"), ("wan", "192.168.1.1"),
+        ]:
+            network = AgentNetwork(lan_ip_candidate=host, adb_tcpip_ready=True, adb_tcpip_port=5555)
+            device = Device("id", "", "Phone", agent=AgentPresence("test", link, network))
+            with self.assertRaises(ServiceError):
+                await resolver.resolve(device)
+        adb.connect_tcpip.assert_not_called()
+
+    async def test_command_deadline_and_cleanup(self):
+        import asyncio
+        from unittest.mock import AsyncMock
+        from fastapi import HTTPException
+        from app.integrations.device_agents.connections import Command, Session, dispatch
+
+        cmd = Command(command_id=uuid4(), action="agent.version", params={})
+        with self.assertRaises(HTTPException) as offline:
+            await dispatch("missing", cmd)
+        self.assertEqual(offline.exception.status_code, 409)
+        session = Session(AsyncMock(), {})
+        session.ws.send_json.side_effect = asyncio.TimeoutError()
+        with patch.dict(live, {"target": session}):
+            with self.assertRaises(HTTPException) as timeout:
+                await dispatch("target", cmd)
+            self.assertEqual(timeout.exception.status_code, 504)
+            self.assertFalse(session.pending)

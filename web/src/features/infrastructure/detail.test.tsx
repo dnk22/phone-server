@@ -1,0 +1,62 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { expect, it } from 'vitest'
+import { render } from 'vitest-browser-react'
+import { Detail } from './detail'
+import { metric, type Node, state } from './nodes'
+
+const node: Node = {
+  device_id: 'device-' + 'a'.repeat(20),
+  name: 'Test',
+  online: true,
+  stale: false,
+  snapshot: null,
+  last_seen: null,
+  revoked_at: null,
+}
+
+async function detail(input: Node, permissions: string[]) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  })
+  client.setQueryData(['infra', 'permissions'], {
+    permissions,
+    is_system_admin: false,
+  })
+  return render(
+    <QueryClientProvider client={client}>
+      <Detail node={input} />
+    </QueryClientProvider>
+  )
+}
+
+it('distinguishes missing data, zero, stale data and a revoked installation', () => {
+  expect(metric(null, '%')).toBe('Unavailable')
+  expect(metric(0, '%')).toBe('0%')
+  expect(state({ ...node, online: null })).toBe('Unknown')
+  expect(state({ ...node, stale: true })).toBe('Stale')
+  expect(state({ ...node, revoked_at: '2026-01-01' })).toBe('Revoked')
+})
+
+it('hides log and control actions from a viewer', async () => {
+  const screen = await detail(node, ['infra.nodes.view'])
+  await screen.getByRole('tab', { name: 'Services' }).click()
+  expect(screen.getByRole('tab', { name: 'Logs' }).elements()).toHaveLength(0)
+  expect(
+    screen.getByRole('button', { name: 'Restart SSH' }).elements()
+  ).toHaveLength(0)
+})
+
+it('keeps offline data readable while blocking live operations', async () => {
+  const screen = await detail({ ...node, online: false }, [
+    'infra.nodes.logs',
+    'infra.nodes.control',
+  ])
+  await screen.getByRole('tab', { name: 'Services' }).click()
+  await expect
+    .element(screen.getByRole('button', { name: 'Restart SSH' }))
+    .toBeDisabled()
+  expect(screen.getByRole('tab', { name: 'Logs' }).elements()).toHaveLength(0)
+  await expect
+    .element(screen.getByText(/Offline · Live actions unavailable/))
+    .toBeVisible()
+})
