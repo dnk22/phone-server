@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useMutation } from '@tanstack/react-query'
 import { RotateCw } from 'lucide-react'
 import { apiClient } from '@/services/api/api-client'
@@ -102,7 +103,13 @@ function HealthCard({
   )
 }
 
-function Logs({ id }: { id: string }) {
+function Logs({
+  id,
+  actionsHost,
+}: {
+  id: string
+  actionsHost: HTMLDivElement | null
+}) {
   const [service, setService] = useState('device-agent')
   const logs = useMutation({
     mutationFn: async () => {
@@ -118,24 +125,28 @@ function Logs({ id }: { id: string }) {
   })
   return (
     <div className='space-y-3'>
-      <div className='flex flex-wrap items-center gap-2'>
-        <select
-          aria-label='Service'
-          className='h-8 cursor-pointer rounded-md border bg-card px-3 text-sm'
-          disabled={logs.isPending}
-          value={service}
-          onChange={(e) => {
-            logs.reset()
-            setService(e.target.value)
-          }}
-        >
-          <option value='device-agent'>Device Agent</option>
-          <option value='sshd'>SSH Server</option>
-        </select>
-        <Button size='sm' className='cursor-pointer' onClick={() => logs.mutate()} disabled={logs.isPending}>
-          {logs.isPending ? 'Reading…' : 'Read logs'}
-        </Button>
-      </div>
+      {actionsHost &&
+        createPortal(
+          <div className='flex flex-wrap items-center gap-2'>
+            <select
+              aria-label='Service'
+              className='h-8 cursor-pointer rounded-md border bg-card px-3 text-sm'
+              disabled={logs.isPending}
+              value={service}
+              onChange={(e) => {
+                logs.reset()
+                setService(e.target.value)
+              }}
+            >
+              <option value='device-agent'>Device Agent</option>
+              <option value='sshd'>SSH Server</option>
+            </select>
+            <Button size='sm' className='cursor-pointer' onClick={() => logs.mutate()} disabled={logs.isPending}>
+              {logs.isPending ? 'Reading…' : 'Read logs'}
+            </Button>
+          </div>,
+          actionsHost
+        )}
       {logs.isError && <p role='alert' className='text-sm text-destructive'>Logs unavailable.</p>}
       <div className='relative overflow-hidden rounded-md bg-zinc-950 text-zinc-100'>
         <div className='flex justify-end border-b border-zinc-800 px-2 py-1'>
@@ -159,6 +170,8 @@ function Logs({ id }: { id: string }) {
 
 export function Detail({ node }: { node: Node }) {
   const [confirmRestart, setConfirmRestart] = useState(false)
+  const [tab, setTab] = useState('Overview')
+  const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null)
   const { data } = usePermissions()
   const can = (key: string) =>
     data?.is_system_admin || data?.permissions.includes('infra.nodes.' + key)
@@ -177,13 +190,15 @@ export function Detail({ node }: { node: Node }) {
   const sv = s?.services
   const usage = resources(node)
   const online = state(node) === 'Online'
+  const canReadLogs = can('logs') && online
+  const activeTab = tab === 'Logs' && !canReadLogs ? 'Overview' : tab
   const restartDisabled = !online || restart.isPending || !sv?.sshd.enabled
   const capabilities = s
     ? Object.keys(s.device.capabilities).filter((key) => s.device.capabilities[key])
     : []
 
   return (
-    <Tabs defaultValue='Overview' className='min-w-0 gap-3'>
+    <Tabs value={activeTab} onValueChange={setTab} className='min-w-0 gap-3'>
       <div className='flex min-w-0 flex-wrap items-center justify-between gap-2'>
         <div className='max-w-full overflow-x-auto'>
           <TabsList className='h-9 min-w-max gap-1 rounded-md border bg-card p-1'>
@@ -192,7 +207,7 @@ export function Detail({ node }: { node: Node }) {
               'Health',
               'Services',
               'Network',
-              ...(can('logs') && online ? ['Logs'] : []),
+              ...(canReadLogs ? ['Logs'] : []),
             ].map((key) => (
               <TabsTrigger
                 key={key}
@@ -204,7 +219,10 @@ export function Detail({ node }: { node: Node }) {
             ))}
           </TabsList>
         </div>
-        {can('control') && (
+        {activeTab === 'Logs' && canReadLogs && (
+          <div ref={setActionsHost} role='group' aria-label='Log actions' className='ml-auto' />
+        )}
+        {activeTab === 'Services' && can('control') && (
           <>
             <Button
               size='sm'
@@ -217,7 +235,7 @@ export function Detail({ node }: { node: Node }) {
               {restart.isPending ? 'Restarting…' : 'Restart SSH'}
             </Button>
             <ConfirmDialog
-              open={confirmRestart}
+              open={confirmRestart && activeTab === 'Services'}
               onOpenChange={setConfirmRestart}
               title='Restart SSH service?'
               desc={
@@ -326,9 +344,9 @@ export function Detail({ node }: { node: Node }) {
         )}
       </TabsContent>
 
-      {can('logs') && online && (
+      {canReadLogs && (
         <TabsContent value='Logs'>
-          <Logs id={node.device_id} />
+          <Logs id={node.device_id} actionsHost={actionsHost} />
         </TabsContent>
       )}
     </Tabs>
