@@ -20,12 +20,13 @@ class Runtime(unittest.TestCase):
             patch("shutil.which", return_value="dumpsys"),
             patch("subprocess.run") as run,
         ):
-            run.return_value.stdout = "level: 0\ntemperature: 311\nUSB powered: false"
+            run.return_value.stdout = "level: 0\ntemperature: 311\nUSB powered: false\nstatus: 3"
             run.return_value.returncode = 0
-            self.assertEqual(
-                _collect_battery(),
-                dict(level_percent=0, temperature_c=31.1, charging=False),
-            )
+            battery = _collect_battery()
+            self.assertEqual(battery['level_percent'], 0)
+            self.assertEqual(battery['temperature_c'], 31.1)
+            self.assertIs(battery['charging'], False)
+            self.assertEqual(battery['status'], 'discharging')
 
     def test_commands(self):
         for name, args in [
