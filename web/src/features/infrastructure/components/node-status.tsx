@@ -7,6 +7,7 @@ export function NodeStatusBadge({ status }: { status: NodeStatus }) {
     <Badge
       variant='outline'
       className={cn(
+        'rounded-full px-2.5',
         status === 'Online'
           ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
           : 'bg-muted text-muted-foreground'
