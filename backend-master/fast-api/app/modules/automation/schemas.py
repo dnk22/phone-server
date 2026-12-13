@@ -1,6 +1,8 @@
 from datetime import datetime
 from typing import Literal
 
+from pydantic import Field
+
 from app.shared.schemas import APIModel
 
 
@@ -19,6 +21,15 @@ class AutomationBatteryHealth(APIModel):
     level_percent: int | None
     charging: bool | None
     temperature_c: float | None
+    status: Literal["unknown", "charging", "discharging", "not_charging", "full"] | None = None
+    health: Literal["unknown", "good", "overheat", "dead", "over_voltage", "unspecified_failure", "cold"] | None = None
+    plugged: bool | None = None
+    power_sources: list[Literal["ac", "usb", "wireless", "dock"]] | None = Field(None, max_length=4)
+    voltage_mv: int | None = Field(None, ge=0, le=30000, strict=True)
+    charge_counter_uah: int | None = Field(None, ge=0, le=100000000, strict=True)
+    max_charging_current_ua: int | None = Field(None, ge=0, le=100000000, strict=True)
+    max_charging_voltage_uv: int | None = Field(None, ge=0, le=100000000, strict=True)
+    technology: str | None = Field(None, max_length=32)
 
 
 class AutomationCpuHealth(APIModel):
@@ -32,10 +43,14 @@ class AutomationCapacityHealth(APIModel):
     usable_total_bytes: int | None
 
 
+class AutomationMemoryHealth(AutomationCapacityHealth):
+    available_bytes: int | None = Field(None, ge=0, strict=True)
+
+
 class AutomationDeviceHealth(APIModel):
     battery: AutomationBatteryHealth
     cpu: AutomationCpuHealth
-    memory: AutomationCapacityHealth
+    memory: AutomationMemoryHealth
     storage: AutomationCapacityHealth
     uptime_seconds: int | None
     updated_at: datetime
