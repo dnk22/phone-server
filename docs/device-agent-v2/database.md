@@ -1,14 +1,164 @@
-# DA-00.5 — Master local PostgreSQL (approved scope)
-Replace Supabase-hosted DB with ordinary self-hosted PostgreSQL on the same host as the single BE Master. Current target: Mac. In future the Master and its DB may move to a suitable Android/Linux host as optional workloads; no PostgreSQL installation on Agent-only nodes. No self-hosted Supabase stack, no cloud DB fallback, no new provider abstraction.
-## Independent service lifecycle (owner clarification)
-PostgreSQL is already installed on the current Mac; audit and reuse the installed version and existing cluster/service safely. PostgreSQL is a standalone OS-managed service, independent of the BE process and Device Agent. BE consumes its connection endpoint but does not spawn, supervise, initialize, stop or restart PostgreSQL as part of normal BE startup/shutdown. Closing make run, restarting BE, updating code or stopping Agent must leave PostgreSQL running. PostgreSQL can start/stop/restart/status separately through its existing native service manager (Homebrew services if applicable); document exact commands and optionally expose thin explicit Makefile targets db-start/db-stop/db-status/db-restart without hardcoding a machine-specific formula or adding an implicit dependency to backend-run/run. No duplicate DB process or separate cluster unless justified; never interrupt an existing shared PostgreSQL cluster or other projects without explicit authorization. BE readiness must report DB unavailability clearly; it must recover on reconnection or have a documented restart procedure, never fall back to cloud DB. Data persists independently of BE checkout and runtime. Verify BE stop/restart leaves PostgreSQL PID/start time and data unchanged; verify standalone DB start/stop/restart only in a safe dedicated service or controlled test, mark blocked if shared service cannot be interrupted. This checkpoint is executed alone before DA-01 onward for the current handoff.
-## Baseline audit
-Core FastAPI already uses SQLAlchemy/SQLModel, asyncpg runtime, psycopg Alembic, DATABASE_URL and optional MIGRATION_DATABASE_URL. Auth uses application-owned JWT/cookies/session tables, not Supabase Auth in the inspected code. The nine existing Alembic revisions contain no obvious Supabase-specific SQL references in the inspected migrations; verify actual schema/config/dependencies, extensions, roles, RLS, pooler flags and any other integrations before cutover. Actual untracked .env and live Supabase DB were not inspected. Existing runtime disables asyncpg statement cache; review pooler-specific settings and remove only unnecessary workarounds, retain correct pooling. Keep current models, auth, RBAC, catalog, subscription, navigation and API contracts; do not rewrite them for provider migration. Existing tracked farm.db is not the intended DB; audit provenance and remove only if confirmed obsolete; never migrate it blindly.
-## Implementation
-1. Audit PostgreSQL already installed on Mac; reuse the existing supported version and service manager, record major version. Do not reinstall or upgrade without a demonstrated blocker; no mandatory Docker. Initialize/start persistent local cluster under normal user/service manager, e.g. brew services if Homebrew is used; do not overwrite existing clusters. Use loopback listener (127.0.0.1, and IPv6 loopback only if needed), password/SCRAM auth and a dedicated non-superuser app role/database. Keep PostgreSQL data outside Git and separate from Agent Core. Default 5432 if free; resolve conflicts explicitly. Do not expose DB to LAN/WAN.
-2. Create local development DB (suggested phone_server_dev) and separate test DB. Set protected local env with DATABASE_URL=postgresql+asyncpg://<role>:<secret>@127.0.0.1:<port>/<database>; MIGRATION_DATABASE_URL optional postgresql+psycopg://... for same target; ensure both point to intended local DB. Use placeholders only in tracked .env.example; existing .gitignore pattern may require exception for example; no secret commits. Add/revise reproducible bootstrap/start/stop/status/docs and Makefile integration if appropriate. Never silently fall back to Supabase or SQLite; avoid destructive automatic init. Keep config portable for moving Master host later. Separate local database provisioning from device-agent installer. Do not require PostgreSQL on every node.
-3. Fresh local schema via existing Alembic history: inspect revisions, run alembic upgrade head and schema verification; no metadata.create_all at runtime. No need to squash migrations just to change hosting. Run existing catalog sync/check, seed_core and create_super_admin via existing CLI with protected password. Update BE docs and deployment examples to local PostgreSQL; correct stale Makefile target references. Audit and remove any unused Supabase-specific config/dependencies/pooler workarounds only after verification. Preserve app-level authentication and authorization; database grants must not make it public.
-4. Data decision: development baseline defaults to fresh local schema + seed (no mandatory cloud data migration or backward compatibility). Do not delete/modify existing Supabase DB/project or revoke credentials. If existing data must be retained, record owner-approved backup and selective application-schema pg_dump/pg_restore plan, verify version/extensions/ownership/ACL, foreign keys/sequence counts, preserve password hashes where applicable; exclude managed Supabase system schemas, never import blindly. Do not overwrite initialized local schema with conflicting full dump; choose restore strategy explicitly. Keep original remote data untouched. No live migration without appropriate access and explicit data decision.
-5. Run Master on Mac using local PostgreSQL only; verify all DB-dependent scripts and APIs, including login/session refresh, RBAC/catalog/subscriptions/navigation and device inventory/enrollment as DA-02 follows. Test actual DB connectivity with local server, schema at Alembic head, read/write transactions and persistence across DB/BE restart, readiness/unavailable behavior, isolated test DB, no active Supabase connection/config dependency. Do not claim successful cutover unless live tests pass. Backup/restore smoke with local disposable DB; document local backup/restore and moving DB with Master later.
-## Gate
-DA-00.5 must pass before DA-02 persistence implementation and DB-dependent integration tests. DA-01 may proceed independently. Evidence: PostgreSQL version/service/listen address, redacted connection target, migrations/schema verification, seed/admin/catalog results, API smoke, restart persistence, backup/restore, explicit data decision and remaining blockers. No secrets in evidence. If local Mac inaccessible, mark runtime gate BLOCKED and continue independent code/docs work; do not mark PASS based solely on config.
+# DA-00.5 — Master PostgreSQL on macOS
+
+**PARTIAL PASS, 2026-12-13.** The selected target is the existing PostgreSQL 19.0
+system installation under `/Library/PostgreSQL/19`, installed in the standard
+macOS installer layout. Its LaunchDaemon is `system/postgresql-19`
+(`RunAtLoad=true`, `KeepAlive=false`, OS user `postgres`, data in
+`/Library/PostgreSQL/19/data`). The old Homebrew 18 data directory has no
+matching Homebrew server binary. Leave it untouched.
+
+The existing service was running as PID 85007 with wildcard IPv4 and IPv6
+listeners on port 5432. Access to its roles, databases and HBA settings requires
+administrator credentials. Both local app connection attempts failed authentication.
+The Mac owner will restrict the listener and provision access. **The 5432 gate
+remains blocked.** Do not start DA-02 or assume the service is private based
+on the client URL alone.
+
+## Provision the existing cluster once
+
+Coordinate with all users of the cluster before changing the listener or
+restarting. Do not initialize another cluster. As a database administrator,
+inspect the current configuration and check for name collisions.
+
+```sh
+export PATH="/Library/PostgreSQL/19/bin:$PATH"
+psql -X -h 127.0.0.1 -p 5432 -U postgres -d postgres
+```
+
+```sql
+SHOW data_directory;
+SHOW listen_addresses;
+SHOW hba_file;
+SELECT type, database, user_name, address, auth_method, error FROM pg_hba_file_rules;
+SELECT datname, count(*) FROM pg_stat_activity GROUP BY datname;
+\du
+\l
+```
+
+Set `listen_addresses = '127.0.0.1'` in the active PostgreSQL configuration
+during an approved maintenance window. Place this rule before any broader
+matching HBA rule. Preserve other projects' access rules.
+
+```text
+host phone_server_dev,phone_server_test phone_server 127.0.0.1/32 scram-sha-256
+```
+
+After the coordinated restart, verify `SHOW listen_addresses` and
+`netstat -an -p tcp | grep '\.5432 .*LISTEN'`. Only loopback may be listening.
+In psql, run the following for **new names only**. Stop if any name is taken.
+Use the same generated password in the interactive prompt and protected local env.
+
+```sql
+SET password_encryption = 'scram-sha-256';
+CREATE ROLE phone_server LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+\password phone_server
+CREATE DATABASE phone_server_dev OWNER phone_server;
+CREATE DATABASE phone_server_test OWNER phone_server;
+REVOKE ALL ON DATABASE phone_server_dev FROM PUBLIC;
+REVOKE ALL ON DATABASE phone_server_test FROM PUBLIC;
+```
+
+## Service and application workflow
+
+Run from the repository root. The Make targets use the existing loaded LaunchDaemon.
+Start calls `sudo launchctl kickstart system/postgresql-19`. Status calls
+`launchctl print system/postgresql-19`. Stop uses PostgreSQL's native
+`sudo -u postgres /Library/PostgreSQL/19/bin/pg_ctl -D /Library/PostgreSQL/19/data stop -m smart -w`.
+Restart waits for a successful stop before starting. **Stop and restart affect
+all projects.** Close clients first. A smart shutdown may keep waiting for
+clients after the command times out. Check status before any further action.
+
+```sh
+make db-status
+make db-start    # only when stopped
+make db-stop     # maintenance only
+make db-restart  # maintenance only, from running state
+```
+
+For a new checkout, copy `backend-master/fast-api/.env.example` to `.env` in
+the same directory with mode 600. Fill in the three independent app secrets and
+URL-encoded password. Omit MIGRATION_DATABASE_URL to derive the psycopg URL.
+Remove stale exported overrides. Direct asyncpg connections use default statement
+caching and SQLAlchemy pool pre-ping. No hosted fallback or data import is used.
+The empty tracked farm.db dates to the initial scaffold and has no runtime references.
+
+```sh
+make backend-migrate       # catalog check, online Alembic, schema, sync, seed
+make backend-create-admin # interactive
+make backend-run          # or make run for the full stack
+curl -i http://127.0.0.1:8000/ready
+```
+
+Neither startup nor shutdown manages PostgreSQL or runs migrations. A database
+outage returns 503 on /ready and 200 with database unavailable on /health.
+Restore the service and recheck readiness. Restart Core after changing its env.
+For a safe outage test on a shared host, point a separate Core process at an
+unused loopback port with both URLs aligned, then restart it with the correct env.
+
+## Test database
+
+From backend-master/fast-api, use a private `.env.test` copied from the working
+local env with both URLs changed to phone_server_test, debug disabled and
+registration enabled. The integration test adds a unique regular user per run.
+Use an isolated shell with no stale exported settings.
+
+```sh
+.venv/bin/python - <<'PY'
+import os, subprocess, sys
+from dotenv import dotenv_values
+from sqlalchemy.engine import make_url
+settings = dotenv_values(".env.test")
+if not settings.get("DATABASE_URL"):
+    raise SystemExit("Missing test URL")
+env = {**os.environ, "MIGRATION_DATABASE_URL": "", **settings, "APP_ENV": "test"}
+env = {k: v for k, v in env.items() if v is not None}
+if make_url(env["DATABASE_URL"]).database != "phone_server_test":
+    raise SystemExit("Expected phone_server_test")
+subprocess.run(["make", "-C", "../..", "backend-migrate"], env=env, check=True)
+subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], env=env, check=True)
+PY
+```
+
+## Backup and restore
+
+Use matching PostgreSQL tools and interactive password prompts. Keep dumps
+outside Git with restricted permissions. Use a fresh destination, never overwrite
+the working schema. Run as the cluster administrator for database creation only.
+
+```sh
+set -e
+umask 077
+export PATH="/Library/PostgreSQL/19/bin:$PATH" PGHOST=127.0.0.1 PGPORT=5432
+archive=$(mktemp "$HOME/phone-server.XXXXXX")
+pg_dump -U phone_server -Fc -f "$archive" phone_server_dev
+restore_db="phone_server_restore_$(date +%s)"
+createdb -U postgres -O phone_server "$restore_db"
+pg_restore -U phone_server --exit-on-error --no-owner -d "$restore_db" "$archive"
+psql -U phone_server -d "$restore_db" -c 'SELECT version_num FROM alembic_version' -c 'SELECT count(*) FROM menus'
+# After verification only, remove the disposable copy
+dropdb -U postgres "$restore_db"
+```
+
+To relocate Master, restore into an empty local database with the same role,
+verify schema, counts and API access, then switch both local URLs together.
+Keep the source intact for rollback. No Supabase data or managed schemas were imported.
+
+## Validation evidence
+
+- Source baseline dev 3e22385. All nine revisions reviewed. OpenAPI export and
+  check matched 59 paths and 101 schemas. Full offline SQL generation fails at
+  0006 because it reads live query results. Use online migrations.
+- Temporary isolated PostgreSQL 19.0 on 127.0.0.1:5433 only, now stopped and
+  unregistered. SCRAM login, non-superuser, only plpgsql, no RLS policies.
+  Both fresh databases reached 20260808_0009. Schema and Alembic check passed.
+  Sync created 2 products, 4 features and 6 permissions. Seed created 4 menu
+  groups and 11 menus. Admin CLI succeeded. Two unittest checks passed including
+  HttpOnly, refresh, logout, 401/403, navigation, subscriptions and RBAC.
+- On that isolated service, stopping Core PID 87732 and launching 87734 kept
+  PostgreSQL PID 87571 and the admin login intact. Readiness went 200 → 503 → 200
+  across a DB outage. Direct launchctl bootout caused recovery with open clients.
+  A subsequent native pg_ctl stop and start confirmed clean shutdown. A disposable
+  restore matched the revision, one user, 11 menus and 6 permissions.
+- None of those isolated checks certify 5432. Repeat on the selected target
+  after provisioning, including browser login and persistence. No changes to
+  the shared service, remote database, Agent or later checkpoints.
