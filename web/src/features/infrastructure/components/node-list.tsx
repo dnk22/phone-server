@@ -11,8 +11,8 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { Detail } from '../detail'
-import { type Node, state } from '../nodes'
-import { NODE_STATES, type NodeSearch, RESOURCE_LABELS, resources } from '../presentation'
+import { type Node } from '../nodes'
+import { displayStatus, NODE_STATES, type NodeSearch, RESOURCE_LABELS, resources } from '../presentation'
 import { NodeStatusBadge } from './node-status'
 import { ResourceMeter } from './resource-meter'
 
@@ -27,7 +27,7 @@ export function NodeList({
 }) {
   const [search, setSearch] = useState('')
   const visible = nodes.filter((node) =>
-    (!selection.status || state(node) === selection.status) &&
+    (!selection.status || displayStatus(node) === selection.status) &&
     (node.name + ' ' + node.device_id).toLowerCase().includes(search.trim().toLowerCase())
   )
   return (
@@ -61,7 +61,7 @@ export function NodeList({
       ) : (
         <div className='space-y-2'>
           {visible.map((node) => {
-            const status = state(node)
+            const status = displayStatus(node)
             const open = selection.node === node.device_id
             const usage = resources(node)
             return (
