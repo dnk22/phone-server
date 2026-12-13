@@ -6,6 +6,7 @@ nodes = Table(
     SQLModel.metadata,
     Column("device_id", String(40), primary_key=True),
     Column("agent_id", Uuid, nullable=False, unique=True),
+    Column("usb_device_id", String(40), unique=True),
     Column("name", String(80), nullable=False),
     Column("credential_digest", String(64), unique=True),
     Column("last_seen", DateTime(timezone=True)),
@@ -17,6 +18,7 @@ tickets = Table(
     Column("digest", String(64), primary_key=True),
     Column("device_id", String(40), nullable=False),
     Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("usb_device_id", String(40)),
     Column("claim", String(64)),
 )
 audit = Table(

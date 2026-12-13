@@ -19,6 +19,9 @@ CORE_TABLES = {
     "user_subscriptions",
     "menus",
     "menu_groups",
+    "agent_nodes",
+    "agent_tickets",
+    "agent_audit",
 }
 
 REQUIRED_CONSTRAINTS = {
@@ -29,6 +32,7 @@ REQUIRED_CONSTRAINTS = {
     "features": {"uq_features_code"},
     "menus": {"uq_menus_code"},
     "menu_groups": {"uq_menu_groups_group_code"},
+    "agent_nodes": {"uq_agent_nodes_agent_id", "uq_agent_nodes_credential_digest", "uq_agent_nodes_usb_device_id"},
 }
 
 REQUIRED_INDEXES = {
@@ -38,6 +42,7 @@ REQUIRED_INDEXES = {
     "permissions": {"ix_permissions_feature_code"},
     "menus": {"ix_menus_product_code", "ix_menus_feature_code", "ix_menus_group_code"},
     "user_subscriptions": {"ix_user_subscriptions_user_product_status"},
+    "agent_audit": {"ix_agent_audit_device_id"},
 }
 
 
@@ -63,7 +68,15 @@ def _verify(engine: Engine) -> list[str]:
     if "alembic_version" not in table_names:
         errors.append("Missing alembic_version table.")
 
+    for table_name in ("agent_nodes", "agent_tickets"):
+        if table_name in table_names:
+            columns = {item["name"] for item in inspector.get_columns(table_name, schema="public")}
+            if "usb_device_id" not in columns:
+                errors.append(f"{table_name} missing usb_device_id")
+
     for table_name, expected_names in REQUIRED_CONSTRAINTS.items():
+        if table_name not in table_names:
+            continue
         actual_names = {
             item.get("name")
             for item in (
@@ -76,6 +89,8 @@ def _verify(engine: Engine) -> list[str]:
             errors.append(f"{table_name} missing constraints: {', '.join(sorted(missing_names))}")
 
     for table_name, expected_names in REQUIRED_INDEXES.items():
+        if table_name not in table_names:
+            continue
         actual_names = {item.get("name") for item in inspector.get_indexes(table_name, schema="public")}
         missing_names = expected_names - actual_names
         if missing_names:

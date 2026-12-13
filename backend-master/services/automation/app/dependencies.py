@@ -29,6 +29,8 @@ class Container:
             self.devices,
             self.adb_health,
             settings.ADB_DISCOVERY_INTERVAL_SECONDS,
+            core_url=settings.CORE_INTERNAL_URL,
+            internal_key=settings.AGENT_INTERNAL_KEY,
         )
         self.reachability = AdbReachabilityResolver(self.adb)
         self.device_actions = DeviceActionService(

@@ -46,3 +46,47 @@ View, log and control permissions are respectively `infra.nodes.view`,
 `infra.nodes.logs` and `infra.nodes.control`. Audit, invitations,
 reissue and revocation are system-admin operations. See generated
 `backend-master/fast-api/openapi.json` for HTTP paths and schemas.
+
+## Corrective P1 — confirmed USB reconciliation and dispatch freshness
+
+An Agent-first enrollment retains its original canonical device ID, installation
+ID and credential. When USB is attached later, a trusted local Master operator
+confirms the association with the authorized ADB device ID. The additive
+migration `20261213_0011` stores a unique USB association on the node and
+records USB-scoped invitations. It does not guess physical identities or
+rewrite existing IDs. Existing USB-first enrollments continue to deduplicate
+by their original canonical hash; an operator can explicitly record that
+self-association too. Revocation retains the association. Claims, linking,
+revocation and reissue serialize identity mutations; an outstanding invitation
+cannot create a duplicate after a link is confirmed.
+
+Stop streams and do not create new streams during the linking operation. Obtain
+the enrolled device ID from Infrastructure and the unlinked authorized USB
+device ID from Automation. Physically verify that both represent the same phone.
+On the trusted Master, with Core/Automation running:
+
+```sh
+cd backend-master/fast-api
+.venv/bin/python -m app.scripts.bind_agent_usb \
+  --device-id <enrolled-device-id> \
+  --usb-device-id <authorized-usb-device-id> --confirm
+```
+
+The command uses the local protected DB configuration and writes an audit event
+(`usb.bind`, local operator, actor null). It refuses absent USB devices, active
+streams, revoked or unknown installations, and conflicting associations.
+Restart Automation after binding (close streams first); its registry loads the
+persisted mapping before USB discovery. No Agent redeployment or reenrollment
+is necessary. The internal mapping endpoint is loopback-only, authenticated
+with the existing inter-service key and excluded from public OpenAPI. Set
+`CORE_INTERNAL_URL` on Automation when using a non-default Core port. On a cold
+start with Agent integration enabled, discovery waits for the mapping instead
+of publishing potentially duplicate USB identities. Standalone USB-only mode
+without an Agent internal key remains unchanged.
+
+Automation enforces freshness at command dispatch, not just in the UI.
+A command is rejected with HTTP 409 before transmission if the current
+session has no valid snapshot, snapshot age is outside -30 to 35 seconds, or
+the last accepted heartbeat is at least 30 seconds old. The session guard
+prevents selecting a session removed or replaced during dispatch. A command
+result is still correlated by its unique ID and the pending entry is cleaned up.

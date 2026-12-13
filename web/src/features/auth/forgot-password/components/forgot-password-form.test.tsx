@@ -1,54 +1,62 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, type RenderResult } from 'vitest-browser-react'
-import { userEvent, type Locator } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
+import { userEvent } from 'vitest/browser'
+import { authApi } from '../../api/auth.api'
 import { ForgotPasswordForm } from './forgot-password-form'
 
-const navigateMock = vi.fn()
-
-vi.mock('@tanstack/react-router', async (orig) => {
-  const actual = await orig<typeof import('@tanstack/react-router')>()
-  return { ...actual, useNavigate: () => navigateMock }
-})
-
-vi.mock('@/lib/utils', async (orig) => ({
-  ...(await orig()),
-  sleep: vi.fn(() => Promise.resolve()),
+vi.mock('../../api/auth.api', () => ({
+  authApi: { forgotPassword: vi.fn() },
 }))
 
+async function setup() {
+  const client = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  })
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <ForgotPasswordForm />
+    </QueryClientProvider>
+  )
+  return {
+    screen,
+    email: screen.getByRole('textbox', { name: /^Email$/i }),
+    submit: screen.getByRole('button', { name: /^Continue$/i }),
+  }
+}
+
 describe('ForgotPasswordForm', () => {
-  let screen: RenderResult
-  let emailInput: Locator
-  let continueButton: Locator
-
-  beforeEach(async () => {
+  beforeEach(() => {
     vi.clearAllMocks()
-
-    screen = await render(<ForgotPasswordForm />)
-    emailInput = screen.getByRole('textbox', { name: /^Email$/i })
-    continueButton = screen.getByRole('button', { name: /^Continue$/i })
+    vi.mocked(authApi.forgotPassword).mockResolvedValue({
+      message: 'Check your email.',
+    })
   })
 
   it('renders email field and continue button', async () => {
-    await expect.element(emailInput).toBeInTheDocument()
-    await expect.element(continueButton).toBeInTheDocument()
+    const { email, submit } = await setup()
+    await expect.element(email).toBeInTheDocument()
+    await expect.element(submit).toBeInTheDocument()
   })
 
   it('shows validation when submitting empty form', async () => {
-    await userEvent.click(continueButton)
+    const { screen, submit } = await setup()
+    await userEvent.click(submit)
     await expect
       .element(screen.getByText(/^Please enter your email\.$/i))
       .toBeInTheDocument()
+    expect(authApi.forgotPassword).not.toHaveBeenCalled()
   })
 
-  it('resets the form and navigates to /otp on success', async () => {
-    await userEvent.fill(emailInput, 'a@b.com')
-    await userEvent.click(continueButton)
-
+  it('requests a password reset through the API and resets the form', async () => {
+    const { email, submit } = await setup()
+    await userEvent.fill(email, 'a@b.com')
+    await userEvent.click(submit)
     await vi.waitFor(() =>
-      expect(navigateMock).toHaveBeenCalledWith({ to: '/otp' })
+      expect(authApi.forgotPassword).toHaveBeenCalledExactlyOnceWith({
+        email: 'a@b.com',
+      })
     )
-
-    // Form should reset on success
-    await expect.element(emailInput).toHaveValue('')
+    await expect.element(email).toHaveValue('')
   })
 })

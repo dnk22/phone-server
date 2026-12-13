@@ -21,8 +21,22 @@ class DeviceRegistry:
     def __init__(self) -> None:
         self._devices: dict[str, Device] = {}
         self._physical_devices: dict[str, str] = {}
+        self._usb_aliases: dict[str, str] = {}
         self._adb_devices: dict[str, str] = {}
         self._lock = asyncio.Lock()
+
+    async def configure_usb_aliases(self, aliases: dict[str, str]) -> None:
+        async with self._lock:
+            if self._adb_devices:
+                raise RuntimeError("Stop streams and restart Automation to change USB links")
+            self._usb_aliases = dict(aliases)
+
+    async def usb_identities(self) -> dict[str, str]:
+        async with self._lock:
+            return {
+                self._canonical_device_id(d.physical_id): d.device_id
+                for d in self._devices.values() if d.adb_usb is not None
+            }
 
     async def attach(self, device_id: str, agent_id: str, name: str, snapshot: dict):
         async with self._lock:
@@ -119,9 +133,17 @@ class DeviceRegistry:
         device.charging = health.battery.charging
 
     def _device_for_identity(self, physical_id: str, name: str) -> Device:
-        canonical_id = self._physical_devices.get(
-            physical_id
-        ) or self._canonical_device_id(physical_id)
+        raw_id = self._canonical_device_id(physical_id)
+        if raw_id in self._usb_aliases.values() and self._usb_aliases.get(raw_id) != raw_id:
+            raise ServiceError(
+                "USB_IDENTITY_CONFLICT",
+                "USB identity is reserved for a different confirmed physical device.",
+                status_code=409,
+            )
+        canonical_id = (
+            self._physical_devices.get(physical_id)
+            or self._usb_aliases.get(raw_id, raw_id)
+        )
         device = self._devices.get(canonical_id)
         if device is None:
             device = Device(device_id=canonical_id, physical_id=physical_id, name=name)

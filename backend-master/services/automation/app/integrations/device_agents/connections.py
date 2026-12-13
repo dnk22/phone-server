@@ -4,6 +4,7 @@ import asyncio
 import secrets
 import time
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -99,9 +100,22 @@ class Session:
     snapshot: dict = field(default_factory=dict)
     pending: dict = field(default_factory=dict)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    last_heartbeat: float = field(default_factory=time.monotonic)
+
+    def fresh(self) -> bool:
+        if time.monotonic() - self.last_heartbeat >= 30:
+            return False
+        try:
+            checked = datetime.fromisoformat(self.snapshot["checked_at"])
+            age = (datetime.now(UTC) - checked).total_seconds()
+        except (KeyError, TypeError, ValueError):
+            return False
+        return -30 <= age <= 35
 
     async def send(self, kind, **data):
         async with self.lock:
+            if kind == "command" and not self.fresh():
+                raise HTTPException(409, "Node telemetry stale")
             await asyncio.wait_for(
                 self.ws.send_json(dict(self.ids, type=kind, **data)), 4
             )
@@ -131,9 +145,10 @@ async def snapshots():
 
 @router.get("/usb")
 async def usb():
-    return {
-        "ids": [d.device_id for d in await get_container().devices.list() if d.adb_usb]
-    }
+    devices = get_container().devices
+    identities = await devices.usb_identities()
+    busy = [d.device_id for d in await devices.list() if d.active_session_id is not None]
+    return {"ids": list(identities.values()), "raw_ids": identities, "busy_ids": busy}
 
 
 @router.post("/{device_id}/disconnect")
@@ -150,24 +165,36 @@ async def disconnect(device_id: str):
 
 @router.post("/{device_id}/dispatch")
 async def dispatch(device_id: str, body: Command):
-    current = live.get(device_id)
-    if not current:
-        raise HTTPException(409, "Node offline")
     key = str(body.command_id)
-    if len(current.pending) >= 4 or key in current.pending:
-        raise HTTPException(429, "Busy")
-    future = asyncio.get_running_loop().create_future()
-    current.pending[key] = future
+    current = None
+    future = None
     try:
         async with asyncio.timeout(10):
-            await current.send(
-                "command", **body.model_dump(mode="json"), deadline=time.time() + 9
-            )
+            # Check and send against the same current session. Replacement or
+            # revocation cannot remove the session between these operations.
+            async with guard:
+                current = live.get(device_id)
+                if not current:
+                    raise HTTPException(409, "Node offline")
+                if not current.fresh():
+                    raise HTTPException(409, "Node telemetry stale")
+                if len(current.pending) >= 4 or key in current.pending:
+                    raise HTTPException(429, "Busy")
+                future = asyncio.get_running_loop().create_future()
+                current.pending[key] = future
+                await current.send(
+                    "command", **body.model_dump(mode="json"), deadline=time.time() + 9
+                )
             return await future
     except (TimeoutError, RuntimeError, OSError):
         raise HTTPException(504, "Outcome unknown") from None
     finally:
-        current.pending.pop(key, None)
+        if current and future is not None:
+            current.pending.pop(key, None)
+            if not future.done():
+                future.cancel()
+            elif not future.cancelled():
+                future.exception()
 
 
 def sample(msg, kind, ids):
@@ -196,6 +223,7 @@ async def socket(ws: WebSocket):
         session = Session(ws, ids)
         await session.send("hello")
         session.snapshot = sample(await session.receive(8), "ready", ids)
+        session.last_heartbeat = time.monotonic()
         async with guard:
             old = live.get(key)
             await devices.attach(key, str(node.agent_id), node.name, session.snapshot)
@@ -226,7 +254,8 @@ async def socket(ws: WebSocket):
                         )
                     continue
                 session.snapshot = sample(msg, "heartbeat", ids)
-                expires = time.monotonic() + 30
+                session.last_heartbeat = time.monotonic()
+                expires = session.last_heartbeat + 30
                 await devices.attach(
                     key, str(node.agent_id), node.name, session.snapshot
                 )

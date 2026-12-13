@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import get_settings
@@ -27,7 +27,19 @@ def event(device_id, action, actor=None, outcome="ok", command=None):
     )
 
 
+async def lock_identity(db):
+    # Serialize claims and USB bindings to protect the two identity namespaces.
+    await db.execute(text("SELECT pg_advisory_xact_lock(612130011)"))
+
+
 async def issue(db, actor, device_id=None, *, renew=False):
+    usb_device_id = device_id if not renew else None
+    if usb_device_id and await db.scalar(
+        select(nodes.c.device_id).where(
+            (nodes.c.device_id == usb_device_id) | (nodes.c.usb_device_id == usb_device_id)
+        )
+    ):
+        raise HTTPException(409, "USB device already enrolled or linked")
     device_id = device_id or "device-" + secrets.token_hex(10)
     token = secrets.token_urlsafe(32)
     expires = datetime.now(UTC) + timedelta(minutes=10)
@@ -36,6 +48,7 @@ async def issue(db, actor, device_id=None, *, renew=False):
             digest=digest(token),
             device_id=device_id,
             expires_at=expires,
+            usb_device_id=usb_device_id,
             claim="renew" if renew else None,
         )
     )
@@ -45,6 +58,7 @@ async def issue(db, actor, device_id=None, *, renew=False):
 
 
 async def claim(db, token, body):
+    await lock_identity(db)
     ticket = (
         await db.execute(
             select(tickets).where(tickets.c.digest == digest(token)).with_for_update()
@@ -83,9 +97,20 @@ async def claim(db, token, body):
                 if not restored.rowcount:
                     raise HTTPException(409, "Wrong or active installation")
             else:
+                # An invitation issued before an administrator linked this USB
+                # identity cannot create a second enrolled node afterwards.
+                if await db.scalar(
+                    select(nodes.c.device_id).where(
+                        nodes.c.usb_device_id == ticket.device_id
+                    )
+                ):
+                    raise HTTPException(409, "USB device already linked")
                 await db.execute(
                     nodes.insert().values(
-                        device_id=ticket.device_id, agent_id=body.agent_id, **values
+                        device_id=ticket.device_id,
+                        agent_id=body.agent_id,
+                        usb_device_id=ticket.usb_device_id,
+                        **values,
                     )
                 )
             await db.execute(

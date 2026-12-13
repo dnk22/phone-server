@@ -1,0 +1,75 @@
+"""Master-owned USB associations. No physical identity claim from an Agent."""
+
+import secrets
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import get_settings
+from app.database.session import get_db_session
+
+from .enrollment import event, lock_identity
+from .models import nodes
+from .transport import request
+
+router = APIRouter()
+
+
+async def bind_usb(db: AsyncSession, device_id: str, usb_device_id: str) -> bool:
+    """Local operator has verified the physical device and stopped its streams."""
+    live = await request("/usb")
+    observed = live.get("raw_ids", {})
+    if usb_device_id not in observed:
+        raise HTTPException(409, "USB device must be connected and authorized")
+    if set(live.get("busy_ids", ())) & {device_id, observed[usb_device_id]}:
+        raise HTTPException(409, "Stop active streams before linking")
+    if any(raw != usb_device_id and target == device_id for raw, target in observed.items()):
+        raise HTTPException(409, "Node already has another USB device attached")
+
+    await lock_identity(db)
+    node = (await db.execute(
+        select(nodes.c.device_id, nodes.c.usb_device_id)
+        .where(nodes.c.device_id == device_id, nodes.c.revoked_at.is_(None))
+        .with_for_update()
+    )).first()
+    if not node:
+        raise HTTPException(404, "Active enrolled node not found")
+    if node.usb_device_id == usb_device_id:
+        return False
+    if node.usb_device_id:
+        raise HTTPException(409, "Node already linked to a different USB identity")
+    if await db.scalar(select(nodes.c.device_id).where(
+        nodes.c.device_id != device_id,
+        (nodes.c.device_id == usb_device_id) | (nodes.c.usb_device_id == usb_device_id),
+    )):
+        raise HTTPException(409, "USB identity belongs to another node")
+    await db.execute(update(nodes).where(nodes.c.device_id == device_id).values(
+        usb_device_id=usb_device_id
+    ))
+    await db.execute(event(device_id, "usb.bind"))
+    return True
+
+
+@router.get("/internal/agent-usb-links", include_in_schema=False)
+async def links(
+    req: Request, response: Response, db: AsyncSession = Depends(get_db_session)
+) -> dict[str, str]:
+    # Core's internal service token is distinct from Agent and user credentials.
+    key = get_settings().AGENT_INTERNAL_KEY
+    if (
+        not req.client or req.client.host not in ("127.0.0.1", "::1")
+        or len(key) < 32
+        or not secrets.compare_digest(
+            req.headers.get("authorization", "").encode(), b"Bearer " + key.encode()
+        )
+    ):
+        raise HTTPException(401, "Unauthorized")
+    response.headers["Cache-Control"] = "no-store"
+    rows = await db.execute(
+        select(nodes.c.usb_device_id, nodes.c.device_id).where(
+            nodes.c.usb_device_id.is_not(None)
+        )
+    )
+    # Revoked credentials do not release a physical association.
+    return {usb: device for usb, device in rows}

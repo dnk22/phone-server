@@ -1,5 +1,5 @@
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -123,6 +123,49 @@ class Registry(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await devices.list(), [])
 
 
+    async def test_agent_first_usb_link_survives_registry_restart(self):
+        probe = AdbDeviceProbe("usb", "verified", "Phone", None, None, None)
+        raw = DeviceRegistry._canonical_device_id(probe.physical_id)
+        canonical = "device-" + "b" * 20
+        snapshot = dict(
+            device=dict(model=None, android_version=None, capabilities={}, link="lan"),
+            network={}, health={},
+        )
+        for usb_first in (False, True):
+            # Emulate a new Automation process loading the persisted Core map.
+            devices = DeviceRegistry()
+            await devices.configure_usb_aliases({raw: canonical})
+            if usb_first:
+                await devices.upsert_adb(probe)
+            await devices.attach(canonical, "agent", "Phone", snapshot)
+            await devices.upsert_adb(probe)
+            self.assertEqual(len(await devices.list()), 1)
+            self.assertEqual(await devices.usb_identities(), {raw: canonical})
+            self.assertEqual(
+                (await devices.get(canonical)).presence_sources, ["adb_usb", "agent"]
+            )
+            with self.assertRaises(RuntimeError):
+                await devices.configure_usb_aliases({})
+            await devices.remove_adb("usb")
+            self.assertEqual((await devices.get(canonical)).presence_sources, ["agent"])
+            await devices.upsert_adb(probe)
+            self.assertEqual(len(await devices.list()), 1)
+            await devices.disconnect_agent(canonical)
+            self.assertEqual((await devices.get(canonical)).presence_sources, ["adb_usb"])
+
+
+    async def test_reserved_identity_does_not_merge_another_physical_device(self):
+        from app.core.errors import ServiceError
+
+        devices = DeviceRegistry()
+        probe = AdbDeviceProbe("usb", "other", "Phone", None, None, None)
+        reserved = DeviceRegistry._canonical_device_id(probe.physical_id)
+        await devices.configure_usb_aliases({"device-" + "f" * 20: reserved})
+        with self.assertRaises(ServiceError):
+            await devices.upsert_adb(probe)
+        self.assertEqual(await devices.list(), [])
+
+
 class Boundaries(unittest.IsolatedAsyncioTestCase):
     async def test_no_remote_or_loopback_adb(self):
         from unittest.mock import AsyncMock
@@ -152,10 +195,49 @@ class Boundaries(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(HTTPException) as offline:
             await dispatch("missing", cmd)
         self.assertEqual(offline.exception.status_code, 409)
-        session = Session(AsyncMock(), {})
+        session = Session(AsyncMock(), {}, snapshot={"checked_at": datetime.now(UTC).isoformat()})
         session.ws.send_json.side_effect = asyncio.TimeoutError()
         with patch.dict(live, {"target": session}):
             with self.assertRaises(HTTPException) as timeout:
                 await dispatch("target", cmd)
             self.assertEqual(timeout.exception.status_code, 504)
             self.assertFalse(session.pending)
+
+    async def test_fresh_dispatch_returns_correlated_result(self):
+        from unittest.mock import AsyncMock
+        from app.integrations.device_agents.connections import Command, Session, dispatch
+
+        session = Session(AsyncMock(), {}, snapshot={"checked_at": datetime.now(UTC).isoformat()})
+        cmd = Command(command_id=uuid4(), action="agent.version", params={})
+
+        async def reply(message):
+            session.pending[message["command_id"]].set_result(
+                {"command_id": message["command_id"], "ok": True, "result": {"version": "2"}}
+            )
+
+        session.ws.send_json.side_effect = reply
+        with patch.dict(live, {"target": session}):
+            response = await dispatch("target", cmd)
+        self.assertEqual(response["command_id"], str(cmd.command_id))
+        self.assertTrue(response["ok"])
+        self.assertFalse(session.pending)
+
+    async def test_stale_dispatch_never_sends_command(self):
+        import time
+        from unittest.mock import AsyncMock
+        from fastapi import HTTPException
+        from app.integrations.device_agents.connections import Command, Session, dispatch
+
+        cmd = Command(command_id=uuid4(), action="service.restart", params={"service": "sshd"})
+        for sample_age, heartbeat_age in [(36, 0), (-31, 0), (0, 31)]:
+            session = Session(
+                AsyncMock(), {},
+                snapshot={"checked_at": (datetime.now(UTC) - timedelta(seconds=sample_age)).isoformat()},
+                last_heartbeat=time.monotonic() - heartbeat_age,
+            )
+            with patch.dict(live, {"target": session}):
+                with self.assertRaises(HTTPException) as stale:
+                    await dispatch("target", cmd)
+                self.assertEqual(stale.exception.status_code, 409)
+                session.ws.send_json.assert_not_called()
+                self.assertFalse(session.pending)
