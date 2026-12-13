@@ -4,7 +4,7 @@ import { apiClient } from '@/services/api/api-client'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { type Node, endpoint, metric, usePermissions, state } from './nodes'
-import { batteryPercent, RESOURCE_LABELS, resources } from './presentation'
+import { batteryPercent, displayStatus, offlineReason, RESOURCE_LABELS, resources } from './presentation'
 import { ResourceMeter } from './components/resource-meter'
 
 function Fields({
@@ -115,7 +115,8 @@ export function Detail({ node }: { node: Node }) {
       </div>
       {state(node) !== 'Online' && (
         <p role='status' className='text-sm text-muted-foreground'>
-          {state(node)} · Live actions unavailable
+          {displayStatus(node)} · Live actions unavailable
+          {offlineReason(node) && ' — ' + offlineReason(node)}
         </p>
       )}
       <TabsContent value='Overview' className='rounded-lg border px-3 sm:px-4'>
