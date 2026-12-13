@@ -12,8 +12,14 @@ subscriptions, navigation, and OpenAPI contract export.
    pip install -r requirements.txt
    ```
 
-3. Copy `.env.example` to `.env` and replace placeholder values.
-4. Run the API:
+3. Copy `.env.example` to a private `.env` (mode 600), replace the password
+   placeholder and set three independent secrets. Prepare `.env.test` with
+   separate secrets, APP_ENV=test and both URLs targeting phone_server_test.
+4. From the root run `make db-init` and `make db-status`. See the
+   [Mac PostgreSQL runbook](../../deploy/postgresql/README.md) for settings
+   and the [isolated integration test](../../docs/device-agent-v2/database.md#test-database).
+   Run `make backend-migrate` and `make backend-create-admin` from the repo root.
+5. Run the API:
 
    ```bash
    uvicorn app.main:app --reload
@@ -21,6 +27,10 @@ subscriptions, navigation, and OpenAPI contract export.
 
 ## Database
 
+The dedicated cluster defaults to `127.0.0.1:5433`, role `phone_server` and
+database `phone_server_dev`. Always include the explicit configured port.
+Use a numeric loopback IP, credentials and an explicit database name without URL
+query options. Both drivers must target the same host, port and database.
 The runtime application connects through `DATABASE_URL` using the async
 SQLAlchemy driver. Alembic uses `MIGRATION_DATABASE_URL` when provided. If it is
 omitted, `DATABASE_URL` is converted from `postgresql+asyncpg://` to
@@ -36,9 +46,11 @@ alembic current
 alembic history
 alembic upgrade head
 alembic downgrade -1
-alembic upgrade head --sql
 python -m app.scripts.verify_database_schema
 ```
+
+Revision 0006 and later backfills read live rows. Use online upgrades.
+Offline SQL generation cannot produce the full history.
 
 Migration rules:
 
@@ -153,19 +165,21 @@ Ownership rules:
 
 ```bash
 alembic upgrade head
-python -m app.scripts.create_super_admin --email admin@example.com
+python -m app.scripts.verify_database_schema
 python -m app.scripts.sync_catalog
 python -m app.scripts.seed_core
+python -m app.scripts.create_super_admin --email admin@example.com
 ```
 
 After sync, configure product metadata, plans, subscriptions, navigation, and
 plan permission assignments through Admin APIs as needed.
 
-The root Makefile target `migrate-master-backend` runs:
+The root Makefile target `backend-migrate` runs:
 
 ```text
 sync_catalog --check
 alembic upgrade head
+verify_database_schema
 sync_catalog
 seed_core
 ```
@@ -260,7 +274,6 @@ python -m app.scripts.check_openapi
 python -m app.scripts.check_openapi --check-file
 alembic heads
 alembic history
-alembic upgrade head --sql
 ```
 
 Run database-dependent checks only with the intended database environment:

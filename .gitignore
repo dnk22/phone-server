@@ -27,5 +27,12 @@ backend-master/data/multimedia/*
 backend-master/runtimes/comfyui/ComfyUI/
 deploy/cloudflare/video-download-worker/.wrangler/
 .dev.vars
+# Keep project-owned Codex skills versioned; ignore other local agent artifacts.
 .agents
+!/.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/phone-server-*/
+!/.agents/skills/phone-server-*/SKILL.md
 skills-lock.json

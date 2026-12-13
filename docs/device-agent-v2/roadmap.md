@@ -1,12 +1,12 @@
 # Device Agent V2 — implementation roadmap
-Approved by owner 2026-12-13. Baseline 63a3835498356aeaa0f6be3e620952fd59983f57. Read architecture.md, contracts.md and acceptance.md before coding. All implementation pending; DA-00 is approved documentation. DA-00.5 is the approved local PostgreSQL prerequisite; read database.md.
+Approved by owner 2026-12-13. Baseline 63a3835498356aeaa0f6be3e620952fd59983f57. Read architecture.md, contracts.md and acceptance.md before coding. DA-00.5 passed on macOS, DA-01 onward pending; DA-00 is approved documentation. DA-00.5 is the approved local PostgreSQL prerequisite; read database.md.
 ## Execution
 Start from latest dev. No V1 backward compatibility; replace both sides and remove obsolete code/config once replacements work. Preserve existing SSH/data/apps and current USB/LAN automation behavior. Functional-first, no empty layers/custom frameworks, no unrelated changes (Multimedia/Catalog/Subscription except minimal RBAC/nav integration). Do not expand scope. Record design corrections with rationale. Use feature branches per checkpoint or coherent batch; commit each checkpoint, self-review and run gates, merge to dev via repo workflow, main untouched, no force push. Codex may execute all approved checkpoints without repeated design approval. Continue independent tasks if blocked; report actual blockers. Update statuses and evidence as work progresses.
 ## Matrix
 | ID | Scope | Depends on | Status |
 |---|---|---|---|
 | DA-00 | Architecture & contract | — | APPROVED (docs) |
-| DA-00.5 | Master local PostgreSQL | DA-00 | PENDING |
+| DA-00.5 | Master local PostgreSQL | DA-00 | PASS ([2026-12-13 evidence](database.md#validation-evidence)) |
 | DA-01 | Agent Foundation | DA-00 | PENDING |
 | DA-02 | Master Enrollment & Registry | DA-00.5 | PENDING |
 | DA-03 | Connection & Protocol | DA-01, DA-02 | PENDING |
@@ -21,7 +21,7 @@ DA-00.5 and DA-01 are technically independent; owner requests DA-00.5 execution 
 ## DA-00 — Architecture & Contract
 Approved scope/boundaries, source layout, identity/enrollment, protocol, Master ownership, deployment and acceptance. Re-audit latest dev and finalize exact schemas/DB boundary in docs before code. Gate: no ambiguity about single Master, outbound-only Agent, core-only defaults.
 ## DA-00.5 — Master local PostgreSQL
-Replace hosted Supabase DB with the already installed native self-hosted PostgreSQL on current Master Mac. PostgreSQL is an independently OS-managed service; BE start/stop/restart never controls its lifecycle. See [database.md](database.md) for the full implementation and acceptance gate. Fresh local schema via Alembic and existing seed/admin/catalog flow; no mandatory data import, no modification of remote DB, no PostgreSQL dependency for Agent-only nodes. Gate: actual local DB, migrations/schema, API/RBAC/auth smoke, restart persistence, backup/restore and no Supabase runtime dependency. Must pass before DA-02.
+Replace hosted Supabase DB with the already installed native self-hosted PostgreSQL on current Master Mac. Use the dedicated phone-server cluster, preferred configurable port 5433, separate PGDATA and service; reuse the tested 5433 instance if suitable. Leave shared 5432 untouched. PostgreSQL is an independently OS-managed service; BE start/stop/restart never controls its lifecycle. See [database.md](database.md) for the full implementation and acceptance gate. Fresh local schema via Alembic and existing seed/admin/catalog flow; no mandatory data import, no modification of remote DB, no PostgreSQL dependency for Agent-only nodes. Gate: dedicated init/service/port isolation, actual local DB, frontend login, migrations/schema, API/RBAC/auth smoke, restart persistence, backup/restore and no Supabase runtime dependency. Must pass before DA-02.
 ## DA-01 — Agent Foundation
 Refactor toolkit into feature modules, config/logging/errors, entrypoint, persistent installation identity, platform probes, dependency audit (native Android/Bionic), unit test foundation. Reuse correct existing collectors. Gate: config/identity/restart/update/malformed state/distinct ID tests, secret redaction, Termux native import/entrypoint smoke (hardware portion marked blocked if unavailable), no mandatory Debian.
 ## DA-02 — Master Enrollment & Registry

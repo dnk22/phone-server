@@ -7,6 +7,26 @@ from typing import Annotated, Any
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
+
+
+def _local_target(value: str, driver: str) -> tuple[str, int, str]:
+    try:
+        url = make_url(value)
+    except (ArgumentError, ValueError):
+        raise ValueError("Invalid PostgreSQL URL") from None
+    if (
+        url.drivername != driver
+        or url.host not in ("127.0.0.1", "::1")
+        or url.port == 0
+        or not url.database
+        or not url.username
+        or not url.password
+        or url.query
+    ):
+        raise ValueError(f"Expected {driver} with credentials, loopback IP, database and no query options")
+    return url.host, url.port or 5432, url.database
 
 
 class Settings(BaseSettings):
@@ -71,6 +91,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=True,
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     @field_validator("CORS_ORIGINS", mode="before")
@@ -122,6 +143,12 @@ class Settings(BaseSettings):
             raise ValueError("COOKIE_SECURE must be true in production")
         if "*" in self.CORS_ORIGINS:
             raise ValueError("CORS_ORIGINS cannot include '*' while credentialed CORS is enabled")
+        if self.DATABASE_URL or self.MIGRATION_DATABASE_URL:
+            target = _local_target(self.DATABASE_URL, "postgresql+asyncpg")
+            if self.MIGRATION_DATABASE_URL and target != _local_target(
+                self.MIGRATION_DATABASE_URL, "postgresql+psycopg"
+            ):
+                raise ValueError("Runtime and migration URLs must target the same PostgreSQL database")
         if environment == "test":
             return self
         missing = [

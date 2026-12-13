@@ -17,11 +17,11 @@ def get_engine() -> AsyncEngine:
         _engine = create_async_engine(
             settings.DATABASE_URL,
             echo=settings.APP_DEBUG,
+            hide_parameters=True,
             pool_pre_ping=True,
             pool_size=settings.DB_POOL_SIZE,
             max_overflow=settings.DB_MAX_OVERFLOW,
             pool_recycle=settings.DB_POOL_RECYCLE_SECONDS,
-            connect_args={"statement_cache_size": 0},
         )
     return _engine
 
