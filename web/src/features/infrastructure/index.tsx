@@ -21,8 +21,21 @@ export function Infrastructure(props: InfrastructureProps) {
   const query = useNodes()
   const overview = props.page === 'overview'
   const unknownCount = (query.data ?? []).filter((node) => state(node) === 'Unknown').length
+  const refresh = (
+    <Button
+      size='icon'
+      variant='outline'
+      className='cursor-pointer'
+      aria-label='Refresh nodes'
+      disabled={query.isFetching}
+      onClick={() => void query.refetch()}
+    >
+      <RefreshCw className={cn(query.isFetching && 'animate-spin')} />
+    </Button>
+  )
   return (
     <Main className='flex min-w-0 flex-1 flex-col gap-5'>
+      {(overview || query.isPending || query.isError) && (
       <div className='flex items-center justify-between gap-3'>
         <div className='min-w-0'>
           <h2 className='text-2xl font-bold tracking-tight'>
@@ -33,17 +46,9 @@ export function Infrastructure(props: InfrastructureProps) {
           </p>
           <p className='mt-1 text-xs text-muted-foreground'>Updates every 5 seconds</p>
         </div>
-        <Button
-          size='icon'
-          variant='outline'
-          className='cursor-pointer'
-          aria-label='Refresh nodes'
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          <RefreshCw className={cn(query.isFetching && 'animate-spin')} />
-        </Button>
+        {refresh}
       </div>
+      )}
       {!query.isError && !query.isPending && unknownCount > 0 && (
         <div role='status' className='rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300'>
           Live connection status is unavailable for {unknownCount} {unknownCount === 1 ? 'node' : 'nodes'}.
@@ -70,14 +75,14 @@ export function Infrastructure(props: InfrastructureProps) {
           ) : (
             <>
               <Skeleton className='h-9 max-w-md' />
-              {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className='h-32 rounded-xl' />)}
+              {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className='h-20 rounded-md' />)}
             </>
           )}
         </div>
       ) : props.page === 'overview' ? (
         <InfrastructureOverview nodes={query.data ?? []} />
       ) : (
-        <NodeList nodes={query.data ?? []} selection={props.selection} onSelectionChange={props.onSelectionChange} />
+        <NodeList nodes={query.data ?? []} selection={props.selection} onSelectionChange={props.onSelectionChange} refresh={refresh} />
       )}
     </Main>
   )
