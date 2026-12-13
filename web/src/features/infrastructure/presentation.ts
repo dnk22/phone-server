@@ -1,15 +1,33 @@
 import { type Node, state } from './nodes'
 
-export const NODE_STATES = [
-  'Online',
-  'Stale',
-  'Offline',
-  'Unknown',
-  'Revoked',
-] as const
+// Display availability only. Keep the original state() for command guards
+// and diagnostic reasons; Offline does not mean the physical device is off.
+export const NODE_STATES = ['Online', 'Offline'] as const
 
 export type NodeStatus = (typeof NODE_STATES)[number]
 export type NodeSearch = { status?: NodeStatus; node?: string }
+
+export function displayStatus(node: Node): NodeStatus {
+  return state(node) === 'Online' ? 'Online' : 'Offline'
+}
+
+export function offlineReason(node: Node): string | null {
+  switch (state(node)) {
+    case 'Stale':
+      return 'Telemetry is out of date.'
+    case 'Unknown':
+      return 'Master could not obtain live connection status.'
+    case 'Revoked':
+      return 'Agent credential has been revoked.'
+    default:
+      return null
+  }
+}
+
+export function availabilityCounts(nodes: Node[]): Record<NodeStatus, number> {
+  const online = nodes.filter((node) => displayStatus(node) === 'Online').length
+  return { Online: online, Offline: nodes.length - online }
+}
 
 export function parseNodeSearch(search: Record<string, unknown>): NodeSearch {
   return {
