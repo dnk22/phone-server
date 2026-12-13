@@ -16,7 +16,8 @@ Monorepo scaffold cho dashboard, master services, device agent, deploy helpers, 
 ## Chạy
 
 Cài dependencies cho từng service và [chuẩn bị PostgreSQL trên máy Master](docs/device-agent-v2/database.md).
-Kiểm tra bằng `make db-status`. Nếu dịch vụ đã dừng, chạy `make db-start`.
+Trên macOS, chạy `make db-init` để đăng ký và khởi động [cluster riêng](deploy/postgresql/README.md)
+tại `127.0.0.1:5433`. Kiểm tra bằng `make db-status`. Nếu dịch vụ đã dừng, chạy `make db-start`.
 Sau khi cấu hình `backend-master/fast-api/.env`, chạy `make backend-migrate` và
 `make backend-create-admin` để khởi tạo lần đầu. PostgreSQL chạy độc lập với các tiến trình sau.
 

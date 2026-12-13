@@ -12,9 +12,12 @@ subscriptions, navigation, and OpenAPI contract export.
    pip install -r requirements.txt
    ```
 
-3. Copy `.env.example` to `.env` and replace placeholder values.
-4. Follow the [Mac PostgreSQL runbook](../../docs/device-agent-v2/database.md)
-   to provision the two local databases and start the standalone service.
+3. Copy `.env.example` to a private `.env` (mode 600), replace the password
+   placeholder and set three independent secrets. Prepare `.env.test` with
+   separate secrets, APP_ENV=test and both URLs targeting phone_server_test.
+4. From the root run `make db-init` and `make db-status`. See the
+   [Mac PostgreSQL runbook](../../deploy/postgresql/README.md) for settings
+   and the [isolated integration test](../../docs/device-agent-v2/database.md#test-database).
    Run `make backend-migrate` and `make backend-create-admin` from the repo root.
 5. Run the API:
 
@@ -24,6 +27,8 @@ subscriptions, navigation, and OpenAPI contract export.
 
 ## Database
 
+The dedicated cluster defaults to `127.0.0.1:5433`, role `phone_server` and
+database `phone_server_dev`. Always include the explicit configured port.
 Use a numeric loopback IP, credentials and an explicit database name without URL
 query options. Both drivers must target the same host, port and database.
 The runtime application connects through `DATABASE_URL` using the async

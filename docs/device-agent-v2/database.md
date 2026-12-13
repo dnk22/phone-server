@@ -1,8 +1,16 @@
 # DA-00.5 — Dedicated self-hosted PostgreSQL
-**PARTIAL PASS — dedicated cluster implementation/acceptance pending.** Owner decision: Phone Server uses its own PostgreSQL database cluster (one local instance initialized with initdb, not HA/replication). This supersedes the earlier choice of shared port 5432 and its blocked provisioning instructions. Continue existing PR #1; do not restart or configure the shared instance to finish this checkpoint.
+**PASS on macOS, 2026-12-13.** The dedicated development cluster is running.
+[Deployment, configuration, backup, relocation and rollback](../../deploy/postgresql/README.md)
+are maintained with the scripts. This checkpoint ends before DA-01.
 
-## Audit context
-Codex reported native PostgreSQL 19.0 binaries at /Library/PostgreSQL/19/bin, existing system/postgresql-19 LaunchDaemon with data at /Library/PostgreSQL/19/data and port 5432, wildcard listener and authentication unavailable. Leave that service, data, roles, HBA and configuration untouched. Leave old Homebrew data untouched. The temporary isolated 5433 cluster passed backend tests and was stopped/unregistered, data retained outside Git. Audit its actual owner, data path, PG_VERSION, configuration, databases, role, logs and service definition; reuse that cluster if suitable and exclusively Phone Server-owned. Otherwise create a dedicated cluster safely at a new path; preserve the old data. No need to access the shared cluster administrator or change its listener. Wildcard listener is a separate host-security observation, not proof of Internet exposure and not a DA-00.5 gate.
+## Deployment
+
+Reused the private PostgreSQL 19.0 instance from the earlier test on port 5433.
+The installed binaries are in `/Library/PostgreSQL/19/bin`. No reinstall,
+upgrade, new instance, cloud data import or changes to other clusters.
+Data remains under `~/Library/Application Support/PhoneServer/data`. The
+private peer socket is in its parent and the rotating logs are in the sibling
+`logs` directory. The Mac login user administers the dedicated cluster.
 
 ## Approved target
 | Item | Value |
@@ -21,15 +29,16 @@ Codex reported native PostgreSQL 19.0 binaries at /Library/PostgreSQL/19/bin, ex
 
 No HA, cluster replication, Docker requirement, Supabase stack or remote fallback. Dev/test are separate DBs within this dedicated development instance. PostgreSQL is optional for Agent-only devices. Do not force production/dev into the same instance later.
 
-## Implementation and portability
-- Add deploy/postgresql/ README, minimal configuration templates (postgresql.conf and pg_hba.conf or equivalent managed snippets) and thin scripts for init/start/stop/restart/status/backup/restore. Avoid a custom supervisor; reuse standard PostgreSQL tools and native service manager. Parameterize binary path, PGDATA, port, service label, log path and database names; no hardwired Mac installer paths in portable logic. Mac is the only live deployment required now; document how new Linux/Termux host can use its native supervisor, no claim those profiles are tested. Use safe memory/connection defaults for small hosts, no premature tuning.
-- On Mac create/reuse a dedicated launchd definition targeting the dedicated PGDATA and binary with persistent startup (document login vs boot behavior), non-root ownership and bounded logs. A user LaunchAgent may be sufficient for current development; do not require sudo or modify the system LaunchDaemon to manage the project. No simultaneous pg_ctl/launchd supervisors, duplicate processes or restart loop after manual stop. Use safe service stop semantics. Ensure all commands target the dedicated service and verify identity/PGDATA/port before actions. Never call system/postgresql-19 from project targets.
-- db-init idempotent: only initialize an empty/new owned directory, validate existing PG_VERSION/config before reuse, refuse conflicts or unsafe paths; never re-init/delete existing data. Use explicit loopback listener, restricted socket directory, SCRAM and minimal HBA. Provision dedicated administrator and app role/databases; preserve existing test data if reused, use fresh schema only when necessary. No Supabase migration or destructive changes. Keep all secrets in private env/state or interactive prompts; no credentials in tracked templates/logs.
-- Replace current Makefile wrappers that point to shared 5432 with dedicated-cluster wrappers: db-init, db-start, db-stop, db-restart, db-status, db-backup, db-restore. Restore must explicitly target a fresh disposable DB or require separate deliberate authorization for replacement; never overwrite active schema. Verify status shows actual service, data dir, port and readiness, not just a launchd registration. Do not implicitly start/stop PostgreSQL from make run, backend-run, or Agent installer.
-- Update backend-master/fast-api/.env.example, actual private .env/.env.test and README/Makefile to dedicated port 5433 (or chosen explicit port). DATABASE_URL and MIGRATION_DATABASE_URL must target same dedicated database; keep existing validated SQLAlchemy/asyncpg/psycopg/Alembic approach and direct connection settings. Default port configurable, no requirement to hardcode 5433 in BE code. Use local loopback now; future colocated Master works with configuration, no new provider abstraction. Review stale 5432 instructions everywhere. Keep actual .env mode 600 and do not expose secrets.
-- Fresh schema/seed as needed using existing online Alembic, schema verification, catalog sync, seed_core, admin CLI. Migration 0006 requires live data; offline SQL failure documented, not a requirement to rewrite migrations for hosting change.
+## Local workflow
 
-## Current workflow (target commands, not yet implemented)
+The seven explicit db targets call `deploy/postgresql/cluster.py`. The macOS
+LaunchAgent starts at user login, independent of the terminal. It does not
+restart a manually stopped database. The script validates the dedicated
+cluster identifier, launchd job, private paths and endpoint. It refuses the
+shared port and unmarked directories. Set both application URLs in private
+env files as described in the [Core README](../../backend-master/fast-api/README.md).
+Use online Alembic. Revision 0006 reads live data and cannot run as offline SQL.
+
 ```sh
 make db-init
 make db-start
@@ -39,7 +48,9 @@ make backend-create-admin
 make backend-run
 curl -i http://127.0.0.1:8000/ready
 ```
-Document final commands after implementation. Neither BE startup/shutdown nor make run manages DB lifecycle. /ready reports DB outage and recovers when database returns or documented BE restart needed. Use separate test database. Frontend browser login required for final acceptance.
+Run the admin command during initial setup. Check readiness from another terminal.
+Use `make db-stop` and `make db-restart` for explicit maintenance. Core and
+`make run` do not manage database lifecycle. Restart Core after editing its environment.
 
 ## Test database
 
@@ -67,45 +78,25 @@ PY
 
 ## Backup and restore
 
-Use matching PostgreSQL tools and interactive password prompts. Keep dumps
-outside Git with restricted permissions. Use a fresh destination, never overwrite
-the working schema. Run as the dedicated cluster administrator for database creation only. Replace postgres with the configured administrator role if different.
-
-```sh
-set -e
-umask 077
-export PGHOST=127.0.0.1 PGPORT=5433
-# Set PATH to the audited matching PostgreSQL tools for this host.
-archive=$(mktemp "$HOME/phone-server.XXXXXX")
-pg_dump -U phone_server -Fc -f "$archive" phone_server_dev
-restore_db="phone_server_restore_$(date +%s)"
-createdb -U postgres -O phone_server "$restore_db"
-pg_restore -U phone_server --exit-on-error --no-owner -d "$restore_db" "$archive"
-psql -U phone_server -d "$restore_db" -c 'SELECT version_num FROM alembic_version' -c 'SELECT count(*) FROM menus'
-# After verification only, remove the disposable copy
-dropdb -U postgres "$restore_db"
-```
-
-To relocate Master, install compatible PostgreSQL binaries on the target, initialize a new dedicated cluster from the same templates, provision roles and restore logical backups into empty databases. Use a compatible pg_dump/pg_restore version, check extensions and ownership, verify counts/schema/API, preserve Master auth/session/Agent secrets, then switch both URLs together. Quiesce writes and retire the old Master at cutover so only one Master is active. Keep source intact for rollback. Do not copy physical PGDATA across OS/architecture or import Supabase system schemas.
-
-
-## Final acceptance
-Re-run DB schema/online Alembic, seed/catalog/admin/auth/RBAC/subscriptions/navigation, test isolation, OpenAPI, browser login and backup/restore on actual persistent dedicated cluster. Validate db-init repeated, service commands, persistent auto-start registration, standalone stop/start/restart, same PostgreSQL PID during BE restart, readiness 200/503/200, retained data, SCRAM and app non-superuser, actual loopback listener, no Supabase runtime. Confirm existing 5432 service PID/config/data/listener unchanged (non-invasive observations only); no administrator access required for that service. Verify port conflict fails safely. Record actual evidence and update roadmap/PR #1; mark PASS only after gates met, otherwise list exact blockers. Do not begin DA-01.
+Use [the logical backup procedure](../../deploy/postgresql/README.md#logical-backup-and-disposable-restore)
+with `make db-backup` and `make db-restore`. Only fresh disposable destinations
+are accepted. Keep the source intact during relocation.
 
 ## Validation evidence
 
-- Source baseline dev 3e22385. All nine revisions reviewed. OpenAPI export and
-  check matched 59 paths and 101 schemas. Full offline SQL generation fails at
-  0006 because it reads live query results. Use online migrations.
-- Temporary isolated PostgreSQL 19.0 on 127.0.0.1:5433 only, now stopped and
-  unregistered. SCRAM login, non-superuser, only plpgsql, no RLS policies.
-  Both fresh databases reached 20260808_0009. Schema and Alembic check passed.
-  Sync created 2 products, 4 features and 6 permissions. Seed created 4 menu
-  groups and 11 menus. Admin CLI succeeded. Two unittest checks passed including
-  HttpOnly, refresh, logout, 401/403, navigation, subscriptions and RBAC.
-- On that isolated service, stopping Core PID 87732 and launching 87734 kept
-  PostgreSQL PID 87571 and the admin login intact. Readiness went 200 → 503 → 200
-  across a DB outage. Direct launchctl bootout caused recovery with open clients.
-  A subsequent native pg_ctl stop and start confirmed clean shutdown. A disposable
-  restore matched the revision, one user, 11 menus and 6 permissions.
-- Historical results above were collected on the temporary 5433 cluster before the dedicated-cluster decision. They are not final acceptance evidence for its persistent deployment. Re-run all gates on the selected dedicated cluster, including browser login, standalone lifecycle, and verification that 5432 remains untouched.
+macOS, 2026-12-13, PR #1, implementation 2c4439c after branch update ab24ade.
+Successful commands exited 0. Rejection tests deliberately returned nonzero.
+
+| Gate | Result |
+|---|---|
+| Service | `make db-init` twice and `make db-status` kept PID 89683. `make db-restart` returned ready with PID 90041. Clean shutdown recorded by PostgreSQL. |
+| Persistence | `plutil -lint` passed for `~/Library/LaunchAgents/phone-server-postgresql.plist`. Loaded in the login domain with RunAtLoad true, KeepAlive false. Login registration verified without logging out or rebooting. |
+| Isolation | netstat showed only 127.0.0.1:5433 for the dedicated server. SQL verified UTF8, SCRAM verifier and HBA, peer socket, app role without superuser, create-role or create-db. Both dev and test connected over TCP. Test registration changed the test user count from 2 to 3, dev stayed at 1. |
+| Migrations | `make backend-migrate` on both databases verified head 20260808_0009 and required indexes and constraints. `alembic check` reported no operations. Sync preserved 2 products, 4 features and 6 permissions with zero drift. Seed preserved 4 groups and 11 menus. Admin CLI confirmed the existing admin. |
+| Regression | `make backend-build`, Core import and `python -m app.scripts.check_openapi --check-file` passed, 59 paths and 101 schemas. All 3 unittest checks passed with the test env. |
+| Auth and APIs | Local HTTP smoke verified admin login, JWT signature and subject, refresh rotation, logout, users, products, features, plans, subscriptions, menus, effective permissions and navigation. Regular user checks included HttpOnly cookies and 401/403. |
+| Browser | Playwright with headless Chrome at 127.0.0.1:5173/sign-in returned 200 on login and navigation, redirected to /cms/automation/devices and returned 200 on auth/me after reload. |
+| Lifecycle | Core on port 18055 stopped as PID 90086 and restarted as 90088 while PostgreSQL retained PID 90041. `make db-stop` produced readiness 503 and health database unavailable. A temporary listener on 5433 survived a rejected db-start. After releasing it, `make db-start` recovered readiness 200 and admin access without restarting Core. PostgreSQL PID 90136. |
+| Backup | Custom pg_dump mode 600 restored into phone_server_restore_90158. Head, 1 user, 11 menus and 6 permissions matched dev. Removed disposable DB. Restore to active dev rejected. |
+| Shared service | Read-only observations before and after showed system/postgresql-19 PID 85007, the same binary, data path, plist and directory metadata, and unchanged wildcard 5432 listeners. No connection or config changes to this service during dedicated deployment. The wildcard binding is a separate host observation. |
+| Scope | No hosted runtime settings in active env files. No Agent changes, other host deployment, physical restart or fresh initdb performed. Linux and Termux remain untested. |
