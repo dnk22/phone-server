@@ -54,7 +54,7 @@ Both dev and isolated test databases reached `20261213_0010`.
 | Master outage | Stopped only the Agent TLS listener. Core and Web retained the node as offline, and local status/SSH continued. Listener restart recovered authenticated WSS and the same IDs. |
 | Optional app and runtime | Android 14 arm64, SELinux Enforcing, Termux 0.118.3, Boot 0.8.1, Widget 0.15, Python 3.14.6, OpenSSH 10.5p1, runit 2.3.1-1. Agent RSS was approximately 32 MiB after boot. TesterLab stayed running through Agent and SSH tests and returned HTTP 200 after reboot. |
 | Screen-off observation | Android was put in Dozing state at 14:55:47. All 31 observations from 14:56:16 to 15:26:16 had a fresh online snapshot and the same installation ID. USB remained attached for these samples. |
-| Physical USB removal | Pending. Strict key-only SSH over Wi-Fi and over the USB recovery forward were independently exercised. Confirm the no-cable case by physically removing USB, checking the Mac ADB list, performing Wi-Fi SSH and observing agent-only presence on the same node. |
+| Physical USB removal | PASS at 17:57 ICT. Owner unplugged USB and the Mac ADB list was empty. Strict key-only SSH succeeded over Wi-Fi on port 18022 with the original Ed25519 host key. Automation reported only `agent` on the same canonical node and Infrastructure reported online with a fresh snapshot. Agent and sshd retained PIDs 5849 and 5841. TesterLab returned HTTP 200. |
 | Fresh Android | Blocked. Only the migrated K20 was available. Run the deployment guide on a separate clean compatible Android, verify the minimal package list, then test simultaneous distinct agents, boot, recovery, update and uninstall. |
 
 The K20 initial deployment backup is `~/server/backups/install.zXXqgI`.

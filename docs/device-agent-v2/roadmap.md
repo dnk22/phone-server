@@ -16,7 +16,7 @@ Start from latest dev. No V1 backward compatibility; replace both sides and remo
 | DA-06 | Termux Deployment | DA-04, DA-05 | PARTIAL PASS |
 | DA-07 | Master API Integration | DA-02, DA-03, DA-04, DA-05 | PASS |
 | DA-08 | Web Master | DA-07 | PASS |
-| DA-09 | K20 Migration | DA-06, DA-07; full acceptance DA-08 | PARTIAL PASS |
+| DA-09 | K20 Migration | DA-06, DA-07; full acceptance DA-08 | PASS |
 | DA-10 | Fresh Device Deployment | DA-06, DA-08, DA-09 | BLOCKED |
 DA-00.5 and DA-01 are technically independent; owner requests DA-00.5 execution first as a standalone checkpoint, then resume DA-01 onward. DA-02 starts after DA-00.5. DA-04/05 and DA-06/07 can proceed in parallel once dependencies complete. Early K20 CLI testing before UI allowed.
 ## DA-00 — Architecture & Contract
@@ -48,8 +48,7 @@ Separate compatible clean Android without Debian/Node/PoC. Only supported provis
 ## Development acceptance
 
 The owner approved V2 with shared EDB 5432 retained. Focused verification results are recorded in acceptance.md. The wider browser suite still has failures in older auth form tests. DA-06 still
-requires a live uninstall on a disposable device. DA-09 still requires
-an unplugged Wi-Fi SSH test. DA-10 requires a second compatible Android.
+requires a live uninstall on a disposable device. DA-09 passed the unplugged Wi-Fi SSH test. DA-10 requires a second compatible Android.
 See [test results and remaining hardware gates](acceptance.md#v2-development-acceptance).
 
 ## Final
