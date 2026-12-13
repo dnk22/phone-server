@@ -10,9 +10,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
-_BATTERY_LEVEL = re.compile(r"^\s*level:\s*(\d+)", re.MULTILINE)
-_BATTERY_TEMPERATURE = re.compile(r"^\s*temperature:\s*(-?\d+)", re.MULTILINE)
-_POWERED = re.compile(r"^\s*(?:AC|USB|Wireless) powered:\s*(true|false)", re.MULTILINE)
+from .root_telemetry import RootTelemetry
+
+_POWERED = re.compile(r"^[ \t]*(AC|USB|Wireless|Dock) powered:[ \t]*(true|false)", re.MULTILINE)
+_STATUS = {1: "unknown", 2: "charging", 3: "discharging", 4: "not_charging", 5: "full"}
+_HEALTH = {1: "unknown", 2: "good", 3: "overheat", 4: "dead", 5: "over_voltage", 6: "unspecified_failure", 7: "cold"}
 _DATA_FREE = re.compile(r"Data-Free:\s*(\d+)K\s*/\s*(\d+)K total")
 _SYSTEM_SIZE = re.compile(r"System Size:\s*(\d+)")
 _RAM_TIERS_BYTES = tuple(value * 1024**3 for value in (2, 3, 4, 6, 8, 12, 16, 24))
@@ -41,6 +43,7 @@ class DeviceHealthCollector:
         *,
         refresh_seconds: float,
         storage_refresh_seconds: float,
+        root_telemetry: bool = False,
     ) -> None:
         self._refresh_seconds = refresh_seconds
         self._storage_refresh_seconds = storage_refresh_seconds
@@ -52,6 +55,7 @@ class DeviceHealthCollector:
         self._storage = _empty_capacity()
         self._latest: dict[str, object] | None = None
         self._lock = asyncio.Lock()
+        self.root = RootTelemetry(root_telemetry)
 
     async def snapshot(self) -> dict[str, object] | None:
         async with self._lock:
@@ -62,7 +66,7 @@ class DeviceHealthCollector:
             include_storage = (
                 now - self._last_storage_refresh >= self._storage_refresh_seconds
             )
-            fast_task = asyncio.to_thread(_collect_fast_health)
+            fast_task = asyncio.to_thread(_collect_fast_health, self.root)
             tasks = [fast_task]
             load_cpu_frequency = not self._cpu_max_frequency_loaded
             if load_cpu_frequency:
@@ -102,57 +106,94 @@ class DeviceHealthCollector:
             return self._latest
 
 
-def _collect_fast_health() -> FastHealth:
+def _collect_fast_health(root: RootTelemetry | None = None) -> FastHealth:
     return FastHealth(
-        battery=_collect_battery(),
-        cpu_times=_read_cpu_times(),
+        battery=_collect_battery(root),
+        cpu_times=_read_cpu_times(root),
         memory=_read_memory(),
         uptime_seconds=_read_uptime(),
     )
 
 
-def _collect_battery() -> dict[str, object]:
+def _collect_battery(root: RootTelemetry | None = None) -> dict[str, object]:
     executable = shutil.which("dumpsys")
     if executable is None and Path("/system/bin/dumpsys").is_file():
         executable = "/system/bin/dumpsys"
-    if executable is None:
-        return _empty_battery()
-    try:
-        result = subprocess.run(
-            [executable, "battery"],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=3,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return _empty_battery()
-    output = result.stdout if result.returncode == 0 else ""
-    level_match = _BATTERY_LEVEL.search(output)
-    temperature_match = _BATTERY_TEMPERATURE.search(output)
+    output = ""
+    if executable:
+        try:
+            result = subprocess.run(
+                [executable, "battery"], check=False, capture_output=True,
+                text=True, timeout=3,
+            )
+            output = result.stdout if result.returncode == 0 else ""
+        except (OSError, subprocess.SubprocessError):
+            pass
+    battery = _parse_battery(output)
+    # Keep a valid native sample; use a single root sample when essential
+    # fields are missing. Do not combine charging status from different reads.
+    if root and any(battery[k] is None for k in ("level_percent", "temperature_c", "charging")):
+        privileged = _parse_battery(root.read("battery") or "")
+        if privileged["level_percent"] is not None:
+            return privileged
+    return battery
+
+
+def _parse_battery(output: str) -> dict[str, object]:
+    def number(key: str, minimum: int, maximum: int) -> int | None:
+        match = re.search(r"^[ \t]*" + re.escape(key) + r":[ \t]*(-?\d+)[ \t]*$", output, re.MULTILINE)
+        if not match:
+            return None
+        value = int(match.group(1))
+        return value if minimum <= value <= maximum else None
+
+    level = number("level", 0, 100)
+    scale = number("scale", 1, 100000)
+    if scale is not None and scale != 100:
+        raw = number("level", 0, scale)
+        level = round(raw * 100 / scale) if raw is not None else None
+    status = _STATUS.get(number("status", 1, 5))
     powered = _POWERED.findall(output)
-    level = int(level_match.group(1)) if level_match else None
-    temperature = (
-        round(int(temperature_match.group(1)) / 10, 1) if temperature_match else None
-    )
+    sources = [name.lower() for name, value in powered if value == "true"]
+    temperature = number("temperature", -400, 1500)
+    technology = re.search(r"^[ \t]*technology:[ \t]*([^\r\n]{1,32})$", output, re.MULTILINE)
     return {
-        "level_percent": level if level is not None and 0 <= level <= 100 else None,
-        "charging": any(value == "true" for value in powered) if powered else None,
-        "temperature_c": _valid_temperature(temperature),
+        "level_percent": level,
+        "charging": None if status in (None, "unknown") else status == "charging",
+        "temperature_c": temperature / 10 if temperature is not None else None,
+        "status": status,
+        "health": _HEALTH.get(number("health", 1, 7)),
+        "plugged": bool(sources) if powered else None,
+        "power_sources": sources if powered else None,
+        "voltage_mv": number("voltage", 0, 30000),
+        "charge_counter_uah": number("Charge counter", 0, 100000000),
+        "max_charging_current_ua": number("Max charging current", 0, 100000000),
+        "max_charging_voltage_uv": number("Max charging voltage", 0, 100000000),
+        "technology": technology.group(1).strip() if technology else None,
     }
 
 
-def _read_cpu_times() -> CpuTimes | None:
+def _read_cpu_times(root: RootTelemetry | None = None) -> CpuTimes | None:
     try:
-        line = Path("/proc/stat").read_text().splitlines()[0]
+        output = Path("/proc/stat").read_text()
+    except OSError:
+        output = ""
+    parsed = _parse_cpu_times(output)
+    if parsed is None and root:
+        parsed = _parse_cpu_times(root.read("cpu") or "")
+    return parsed
+
+
+def _parse_cpu_times(output: str) -> CpuTimes | None:
+    line = next((line for line in output.splitlines() if line.startswith("cpu ")), "")
+    try:
         values = [int(value) for value in line.split()[1:]]
-    except (OSError, IndexError, ValueError):
+    except ValueError:
         return None
-    if not line.startswith("cpu ") or len(values) < 4:
+    if len(values) < 4 or any(value < 0 for value in values):
         return None
     idle = values[3] + (values[4] if len(values) > 4 else 0)
-    non_idle_indexes = (0, 1, 2, 5, 6, 7)
-    non_idle = sum(values[index] for index in non_idle_indexes if index < len(values))
+    non_idle = sum(values[index] for index in (0, 1, 2, 5, 6, 7) if index < len(values))
     return CpuTimes(total=idle + non_idle, idle=idle)
 
 
@@ -168,22 +209,30 @@ def _cpu_usage(previous: CpuTimes | None, current: CpuTimes | None) -> float | N
 
 
 def _read_memory() -> dict[str, object]:
-    values: dict[str, int] = {}
     try:
-        lines = Path("/proc/meminfo").read_text().splitlines()
+        output = Path("/proc/meminfo").read_text()
     except OSError:
-        return _empty_capacity()
-    for line in lines:
+        output = ""
+    return _parse_memory(output)
+
+
+def _parse_memory(output: str) -> dict[str, object]:
+    values: dict[str, int] = {}
+    for line in output.splitlines():
         match = re.match(r"(\w+):\s+(\d+)\s+kB", line)
         if match:
             values[match.group(1)] = int(match.group(2)) * 1024
     total = values.get("MemTotal")
     available = values.get("MemAvailable")
-    used = total - available if total is not None and available is not None else None
+    if total is None or total <= 0:
+        total = None
+    if total is None or available is None or not 0 <= available <= total:
+        available = None
     return {
-        "used_bytes": used,
+        "used_bytes": total - available if total is not None and available is not None else None,
         "physical_total_bytes": _normalize_capacity(total, _RAM_TIERS_BYTES),
         "usable_total_bytes": total,
+        "available_bytes": available,
     }
 
 
@@ -289,18 +338,6 @@ def _empty_capacity() -> dict[str, object]:
         "physical_total_bytes": None,
         "usable_total_bytes": None,
     }
-
-
-def _empty_battery() -> dict[str, object]:
-    return {
-        "level_percent": None,
-        "charging": None,
-        "temperature_c": None,
-    }
-
-
-def _valid_temperature(value: float | None) -> float | None:
-    return value if value is not None and -40 <= value <= 150 else None
 
 
 def _normalize_capacity(
