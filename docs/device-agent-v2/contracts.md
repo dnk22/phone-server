@@ -90,3 +90,43 @@ session has no valid snapshot, snapshot age is outside -30 to 35 seconds, or
 the last accepted heartbeat is at least 30 seconds old. The session guard
 prevents selecting a session removed or replaced during dispatch. A command
 result is still correlated by its unique ID and the pending entry is cleaned up.
+
+## DA-12 — additive health telemetry
+
+The V2 envelope and current endpoints remain unchanged. New fields are
+nullable and default to null when absent, so the upgraded Master accepts
+older V2 Agents. Upgrade Core/Automation before the Agent (older strict
+Automation snapshot validation rejects unknown fields). No new command or
+persisted metrics table is introduced.
+
+`snapshot.health.memory.available_bytes`: native MemAvailable in bytes.
+Used bytes = MemTotal - MemAvailable, usable total = MemTotal. A missing or
+invalid available value makes used/available null. The physical RAM tier is
+an estimate and must not be required for showing measured usable RAM.
+Storage retains its current semantics.
+
+Battery fields:
+| Field | Meaning |
+| --- | --- |
+| status | unknown / charging / discharging / not_charging / full |
+| health | Android qualitative health: unknown / good / overheat / dead / over_voltage / unspecified_failure / cold; not battery wear or percentage |
+| plugged | whether a reported power source is connected; null if no source data |
+| power_sources | ac / usb / wireless / dock, [] if reported unplugged, null if unavailable |
+| voltage_mv | reported battery voltage in millivolts |
+| charge_counter_uah | reported charge counter in microamp-hours; not design capacity |
+| max_charging_current_ua | reported maximum charging current in microamps, not measured instantaneous current |
+| max_charging_voltage_uv | reported maximum charging voltage in microvolts |
+| technology | bounded battery chemistry string |
+
+Existing charging is true only for Android status 2, false for 3/4/5,
+null for absent/unknown status. It is independent of plugged. Level is
+normalized by scale if provided. Agent and USB/ADB parsing agree. Existing
+level_percent and temperature_c remain unchanged in units. Missing or
+invalid readings stay null.
+
+Device capabilities include root_telemetry_enabled and
+root_telemetry_available booleans on enhanced Agents. Available means a
+local opt-in root probe succeeded and has not since failed; it is not a
+promise that every metric is readable. Capability false with opt-in enabled
+can also mean root has not been needed. The Agent process and SSH remain
+unprivileged. No root capability grants remote control privileges.
