@@ -123,6 +123,37 @@ class Registry(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await devices.list(), [])
 
 
+    async def test_agent_first_usb_link_survives_registry_restart(self):
+        probe = AdbDeviceProbe("usb", "verified", "Phone", None, None, None)
+        raw = DeviceRegistry._canonical_device_id(probe.physical_id)
+        canonical = "device-" + "b" * 20
+        snapshot = dict(
+            device=dict(model=None, android_version=None, capabilities={}, link="lan"),
+            network={}, health={},
+        )
+        for usb_first in (False, True):
+            # Emulate a new Automation process loading the persisted Core map.
+            devices = DeviceRegistry()
+            await devices.configure_usb_aliases({raw: canonical})
+            if usb_first:
+                await devices.upsert_adb(probe)
+            await devices.attach(canonical, "agent", "Phone", snapshot)
+            await devices.upsert_adb(probe)
+            self.assertEqual(len(await devices.list()), 1)
+            self.assertEqual(await devices.usb_identities(), {raw: canonical})
+            self.assertEqual(
+                (await devices.get(canonical)).presence_sources, ["adb_usb", "agent"]
+            )
+            with self.assertRaises(RuntimeError):
+                await devices.configure_usb_aliases({})
+            await devices.remove_adb("usb")
+            self.assertEqual((await devices.get(canonical)).presence_sources, ["agent"])
+            await devices.upsert_adb(probe)
+            self.assertEqual(len(await devices.list()), 1)
+            await devices.disconnect_agent(canonical)
+            self.assertEqual((await devices.get(canonical)).presence_sources, ["adb_usb"])
+
+
 class Boundaries(unittest.IsolatedAsyncioTestCase):
     async def test_no_remote_or_loopback_adb(self):
         from unittest.mock import AsyncMock
