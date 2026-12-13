@@ -1,13 +1,11 @@
+import { type BatteryTelemetry } from '@/lib/device-telemetry'
+
 export type DeviceConnectionLabel = 'USB' | 'LAN' | 'Remote' | 'Local'
 export type DevicePresenceSource = 'adb_usb' | 'agent'
 
 export type DeviceCapabilities = Record<string, boolean>
 
-export type DeviceBatteryHealth = {
-  level_percent: number | null
-  charging: boolean | null
-  temperature_c: number | null
-}
+export type DeviceBatteryHealth = BatteryTelemetry
 
 export type DeviceCpuHealth = {
   usage_percent: number | null
@@ -23,7 +21,7 @@ export type DeviceCapacityHealth = {
 export type DeviceHealth = {
   battery: DeviceBatteryHealth
   cpu: DeviceCpuHealth
-  memory: DeviceCapacityHealth
+  memory: DeviceCapacityHealth & { available_bytes?: number | null }
   storage: DeviceCapacityHealth
   uptime_seconds: number | null
   updated_at: string
