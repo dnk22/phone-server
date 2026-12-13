@@ -142,6 +142,71 @@ Required local checks:
 - Confirm no remote root action, no new permission, no DB migration,
   no new listener, no SELinux change. Roll back Agent first if needed.
 
-Implementation committed; static review only in connector environment.
-No runtime or hardware PASS claimed. Core generated OpenAPI not yet exported
-because the full application cannot be run in this environment.
+### DA-12 results on 13 December 2026 ICT
+
+Reviewed branch checkpoint `95c98c5` from dev `fe797b7`. The older Agent
+reported valid used and usable RAM when Wi-Fi was restored and remained
+compatible with the updated Master. The previously missing RAM issue did
+not reproduce. The pre-DA-12 Automation formatter did require an estimated
+physical RAM tier. DA-12 uses the measured usable total.
+
+| Finding | Severity | Correction and evidence |
+| --- | --- | --- |
+| DA12-F1 | P2 | Agent and USB CPU parsers could turn an impossible idle delta into 0% after counters changed. Invalid deltas now produce null. USB also drops its baseline after a failed read. The Agent fixture covers the impossible delta. |
+| DA12-F2 | P2 | An explicitly invalid battery scale could be read as percent and malformed memory units could match a prefix. Both parsers now reject those inputs. A complete native battery sample with Android status unknown is kept without a privileged retry. |
+| DA12-F3 | P1 validation | ES2020 TypeScript rejected `replaceAll` in the battery label. ESLint also rejected the existing Overview chart's mutable offset in the render callback. Replaced these with a regex replacement and cumulative counts, respectively. TypeScript, ESLint and Vite passed. |
+| DA12-F4 | P1 release artifact | Generated OpenAPI was missing the new response schemas. Exported with the Core script and verified the checked-in artifact. |
+
+| Automated gate | Result |
+| --- | --- |
+| Agent `python -m unittest discover -s tests` | 15 passed on Mac and on native Termux, exit 0. |
+| Automation `python -m unittest discover -s tests` | 11 passed, exit 0, including legacy and expanded WebSocket payloads and ADB parity. |
+| Core unittest discovery with `.env.test` | 6 passed, exit 0, on `phone_server_test` at 0011. Dev database remained at 0010. |
+| `app.scripts.export_openapi` and `app.scripts.check_openapi --check-file` | Exit 0, 69 paths and 109 schemas. |
+| Browser Vitest | 33 passed in 8 files, exit 0. Headless installed Chrome used a temporary Vite config with an isolated cache, React/React DOM deduplication, and prebundled Radix Select and AlertDialog. The initial run hit duplicate React hook contexts in the optimizer. |
+| ESLint, TypeScript, Vite and formatting | ESLint exit 0 with one existing React Refresh warning. `tsc -b` and `vite build` exit 0. Prettier exit 0 for changed web files. Global Prettier still flags 34 files, all among the 36 flagged on dev. |
+| Real Web | Infrastructure Overview and Nodes loaded. The K20 Health tab displayed expanded metrics at 390 px with zero page overflow. Automation Device Information displayed measured usable RAM and the same charging state on desktop. |
+
+### K20 telemetry comparison
+
+Live values vary between samples. The Agent heartbeat and both Master read
+APIs agreed on the final battery fields. Reference reads used native
+`/proc/meminfo` and fixed privileged `/proc/stat` and `dumpsys battery`.
+
+| Metric | Android reference | Agent and Master REST | Live Web |
+| --- | --- | --- | --- |
+| RAM | MemTotal 5,640,832 kB, MemAvailable 3,820,540 kB | Usable 5,776,211,968 B, available 3,909,931,008 B, used 1,866,280,960 B | Infrastructure 5.4 / 3.6 / 1.7 GiB. Automation 1.7 of 5.4 GiB, 32%. |
+| CPU | Two adjacent root counter windows implied about 2.7% and 5.6% | Sample 2.5%, max 2.8416 GHz | Automation 3% and 2.84 GHz on a nearby sample. |
+| Level, temperature, voltage | 77%, 260 deci-°C, 4044 mV | 77%, 26 °C, 4044 mV | 77%, 26 °C, 4.044 V. |
+| Status, power, health | status 3, all four power sources false, health 2 | Discharging, unplugged, good. Earlier plugged AC sample returned status not_charging and charging false. | Discharging in both views. Infrastructure shows Unplugged and Good. |
+| Charge, limits, chemistry | 2,619,528 µAh, 0 µA, 0 µV, Li-poly | Same raw units and values | 2,619.5 mAh, 0 mA, 0 V, Li-poly. |
+
+### Deployment and stability
+
+After the owner restored the shared Wi-Fi, Core and Automation had loaded
+DA-12, and the existing TLS ingress relayed the old Agent successfully.
+Installed release `abfa55d8055ac475` over Wi-Fi with local root opt-in.
+Previous release `525b0f770764233c` and private env backup
+`~/server/backups/da12.N50zT1/agent.env` are available for rollback.
+The installer and local comparison preserved credential state, identity,
+authorized keys and SSH fingerprint. Canonical node
+`device-184290df185e4f3fc4eb` remained unique.
+
+With root fallback temporarily off, K20 remained online with measured native
+RAM and null CPU usage and battery level. Re-enabled local fallback and
+confirmed both fields returned. Agent and sshd ran as Termux UID 10484.
+SELinux reported Enforcing. Root actions used fixed reads with three-second
+timeouts and sixty-second failure cooldowns. Denial and command bounds were
+tested without changing Magisk grants. Three process spot checks showed no
+lingering `su`, `cat` or `dumpsys` collectors.
+
+The owner shortened the observation to **60 seconds** and removed USB.
+From 21:38:17 to 21:39:17 ICT, 13 API checks saw 7 distinct fresh snapshots,
+one canonical node and agent-only presence. ADB was empty. No new disconnect
+log entries were counted. Agent PID 31021, sshd PID 5841, TesterLab PID 5840
+and the SSH fingerprint stayed stable. Key-only Wi-Fi SSH worked and TesterLab
+returned HTTP 200. This is a one-minute observation with process spot
+checks. Longer runtime and cumulative overhead were outside the revised gate.
+
+The existing DA-11 USB discovery limitation on the dev schema at 0010
+remains documented separately. DA-12 required no migration.

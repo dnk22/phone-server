@@ -70,14 +70,13 @@ battery/memory API contract and Web fields, focused tests and K20 acceptance.
 
 | Item | Status |
 | --- | --- |
-| DA-12.1 RAM path audit, validation and diagnostics | IMPLEMENTED — live cause not yet verified |
-| DA-12.2 Local root opt-in and capability | IMPLEMENTED |
-| DA-12.3 CPU root fallback | IMPLEMENTED |
-| DA-12.4 Battery root fallback | IMPLEMENTED |
-| DA-12.5 Charging semantics, API expansion and Web | IMPLEMENTED |
-| DA-12.6 Regression and K20 acceptance | PENDING |
+| DA-12.1 RAM path audit, validation and diagnostics | PASS — native RAM verified, prior missing value did not reproduce |
+| DA-12.2 Local root opt-in and capability | PASS |
+| DA-12.3 CPU root fallback | PASS |
+| DA-12.4 Battery root fallback | PASS |
+| DA-12.5 Charging semantics, API expansion and Web | PASS |
+| DA-12.6 Regression and K20 acceptance | PASS — owner-approved 60-second observation |
 
 Base dev fe797b7 includes merged UI PR #5. No new database migration,
 privileged Agent service, SSH configuration change, or new dependency.
-Generated Core OpenAPI export/check and runtime verification remain required
-before merge. See acceptance.md and the Termux deployment README.
+Core OpenAPI and the isolated test suite passed. K20 Wi-Fi telemetry, root-disabled regression and live browser verification are recorded in [acceptance.md](acceptance.md#da-12-results-on-13-december-2026-ict).

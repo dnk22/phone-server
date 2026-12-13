@@ -130,3 +130,10 @@ local opt-in root probe succeeded and has not since failed; it is not a
 promise that every metric is readable. Capability false with opt-in enabled
 can also mean root has not been needed. The Agent process and SSH remain
 unprivileged. No root capability grants remote control privileges.
+
+An explicitly invalid scale makes level unavailable. An absent scale preserves
+percent reporting when level is within 0–100. CPU usage requires consecutive
+valid counter samples. A failed read or a counter delta with idle time larger
+than total time leaves the percentage unavailable. A complete native battery
+sample with Android status unknown preserves that status and null charging
+without a privileged retry.
