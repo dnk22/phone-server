@@ -61,3 +61,22 @@ The K20 initial deployment backup is `~/server/backups/install.zXXqgI`.
 The Master dev backup was created before the additive migration in the
 private PhoneServer application support directory. For rollback and credential
 rotation, follow the [deployment guide](../../deploy/device-agent/termux/README.md).
+
+## Corrective P1 review (after PR #3 merge)
+
+Implementation branch `fix/device-agent-v2-p1` from merged V2
+`1bb14ea`. The original K20 observations above remain historical evidence;
+they do not certify this corrective change.
+
+| Finding | Implementation and required verification |
+|---|---|
+| P1-01 | Add migration 0011, confirmed USB association, protected lookup, and canonical registry reconciliation. Verify Agent-first then authorized USB linking, conflict/replay rejection, stable ID/credential, restart and USB detach/reattach; preserve original K20 USB-first behavior. |
+| P1-02 | Enforce current-session and telemetry freshness in Automation before sending commands. Verify fresh dispatch succeeds, stale/expired/future snapshots and offline sessions reject, no command is sent, pending commands are cleaned up. |
+| P1-03 | Update all eleven legacy auth form tests to real QueryClient context and current API/store/navigation contracts. Static baseline comparison confirmed the three original test files are unchanged since pre-V2 `9f634a7`. Run the full browser suite on baseline and corrective branch to establish runtime results. |
+
+Required before merging corrective PR: run online migrations and schema/Alembic
+checks against the isolated test DB, all Core and Automation tests, OpenAPI check,
+web lint/build and full browser suite, then focused K20/ADB smoke. Do not
+interrupt the existing K20 or mutate dev data solely to validate the new
+association; use disposable test identities and a controlled physical test
+where feasible. Runtime results are pending; no new PASS is claimed.
