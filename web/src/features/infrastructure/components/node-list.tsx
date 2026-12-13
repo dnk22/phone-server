@@ -40,7 +40,7 @@ export function NodeList({
   )
 
   return (
-    <section className='space-y-3' aria-label='Enrolled devices'>
+    <section className='@container space-y-3' aria-label='Enrolled devices'>
       <header className='flex flex-wrap items-center justify-between gap-3 border-b pb-3'>
         <div className='flex min-w-0 items-center gap-3'>
           <div className='flex size-9 shrink-0 items-center justify-center rounded-md border bg-card text-primary'>
@@ -106,7 +106,7 @@ export function NodeList({
             const ip = snapshot?.network.active_address
             return (
               <Card key={node.device_id} className={cn('min-w-0 gap-0 overflow-hidden rounded-md p-0 shadow-none transition-colors hover:border-ring/60', open && 'border-primary')}>
-                <div className='relative grid grid-cols-1 items-center gap-3 px-4 py-3 sm:grid-cols-12'>
+                <div className='relative grid grid-cols-1 items-center gap-3 px-4 py-3 @3xl:grid-cols-12'>
                   <button
                     type='button'
                     aria-expanded={open}
@@ -114,7 +114,7 @@ export function NodeList({
                     onClick={() => onSelectionChange({ ...selection, node: open ? undefined : node.device_id })}
                     className='absolute inset-0 cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring'
                   />
-                  <div className='pointer-events-none flex min-w-0 items-center gap-3 sm:col-span-4'>
+                  <div className='pointer-events-none flex min-w-0 items-center gap-3 @3xl:col-span-4'>
                     <div className='flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted/50'>
                       <Smartphone aria-hidden='true' className='size-4 text-muted-foreground' />
                     </div>
@@ -129,16 +129,16 @@ export function NodeList({
                       {status === 'Offline' && <div className='truncate text-xs text-muted-foreground'>Last seen: {node.last_seen ? new Date(node.last_seen).toLocaleString() : 'Never connected'}</div>}
                     </div>
                   </div>
-                  <div className='pointer-events-none flex min-w-0 items-center gap-1 sm:col-span-2'>
+                  <div className='pointer-events-none flex min-w-0 items-center gap-1 @3xl:col-span-2'>
                     <span className='break-all font-mono text-xs tabular-nums' title={ip ?? undefined}>{ip ?? '—'}</span>
-                    {ip && <CopyValue value={ip} label='IP address' className='pointer-events-auto relative z-10 px-1' />}
+                    {ip && <CopyValue value={ip} label={'IP address ' + ip} className='pointer-events-auto relative z-10 px-1' />}
                   </div>
-                  <div className='pointer-events-none grid min-w-0 grid-cols-3 gap-3 sm:col-span-4'>
+                  <div className='pointer-events-none grid min-w-0 grid-cols-3 gap-3 @3xl:col-span-4'>
                     {RESOURCE_LABELS.map((resource) => (
                       <ResourceMeter key={resource} label={resource === 'Memory' ? 'RAM' : resource} value={usage[resource]} compact />
                     ))}
                   </div>
-                  <div className='pointer-events-none flex items-center justify-end gap-2 sm:col-span-2'>
+                  <div className='pointer-events-none flex items-center justify-end gap-2 @3xl:col-span-2'>
                     <NodeStatusBadge status={status} />
                     <ChevronDown aria-hidden='true' className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180 text-primary')} />
                   </div>
