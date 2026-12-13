@@ -4,6 +4,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from asyncpg import PostgresError
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -56,6 +57,6 @@ async def check_database_connection() -> bool:
         async with async_session() as session:
             await session.execute(text("SELECT 1"))
         return True
-    except (SQLAlchemyError, OSError, TimeoutError):
-        logger.warning("Database connectivity check failed.", exc_info=True)
+    except (SQLAlchemyError, PostgresError, OSError):
+        logger.warning("Database connectivity check failed.")
         return False

@@ -61,6 +61,7 @@ ADB_SERVER_PORT ?= 5037
 	install run build \
 	web-install web-run web-build \
 	backend-install backend-run backend-build backend-migrate backend-create-admin \
+	db-start db-stop db-restart db-status \
 	media-install media-run media-build \
 	automation-install automation-run automation-build \
 	worker-install worker-run worker-build \
@@ -129,6 +130,24 @@ web-build:
 # Core Backend
 # ============================================================
 
+# Explicit management of the existing macOS system LaunchDaemon.
+# Stop/restart affect every database in the cluster.
+PG_ROOT ?= /Library/PostgreSQL/19
+DB_SERVICE ?= system/postgresql-19
+
+db-start:
+	sudo launchctl kickstart $(DB_SERVICE)
+
+db-stop:
+	sudo -u postgres "$(PG_ROOT)/bin/pg_ctl" -D "$(PG_ROOT)/data" stop -m smart -w
+
+db-restart:
+	$(MAKE) db-stop
+	$(MAKE) db-start
+
+db-status:
+	launchctl print $(DB_SERVICE)
+
 backend-install:
 	python3 -m venv $(BACKEND_VENV)
 	$(BACKEND_PYTHON) -m pip install --upgrade pip
@@ -146,6 +165,7 @@ backend-build:
 backend-migrate:
 	cd $(BACKEND_DIR) && .venv/bin/python -m app.scripts.sync_catalog --check
 	cd $(BACKEND_DIR) && .venv/bin/alembic upgrade head
+	cd $(BACKEND_DIR) && .venv/bin/python -m app.scripts.verify_database_schema
 	cd $(BACKEND_DIR) && .venv/bin/python -m app.scripts.sync_catalog
 	cd $(BACKEND_DIR) && .venv/bin/python -m app.scripts.seed_core
 
