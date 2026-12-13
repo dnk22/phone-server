@@ -48,3 +48,21 @@ it('shows unavailable telemetry without zero-valued meters and handles empty sea
   await userEvent.fill(screen.getByRole('textbox', { name: 'Search nodes' }), 'no match')
   await expect.element(screen.getByText('No matching nodes')).toBeVisible()
 })
+
+it('includes stale, unknown and revoked nodes in the Offline filter', async () => {
+  const nodes: Node[] = [
+    online,
+    offline,
+    { ...online, device_id: 'device-' + 'c'.repeat(20), name: 'Stale device', stale: true },
+    { ...online, device_id: 'device-' + 'd'.repeat(20), name: 'Unknown device', online: null },
+    { ...online, device_id: 'device-' + 'e'.repeat(20), name: 'Revoked device', revoked_at: '2026-12-13T00:00:00Z' },
+  ]
+  const screen = await render(
+    <NodeList nodes={nodes} selection={{ status: 'Offline' }} onSelectionChange={vi.fn()} />
+  )
+  await expect.element(screen.getByText('4 of 5 nodes')).toBeVisible()
+  for (const name of ['Offline device', 'Stale device', 'Unknown device', 'Revoked device']) {
+    await expect.element(screen.getByRole('button', { name: new RegExp(name + '.*Offline') })).toBeVisible()
+  }
+  expect(screen.getByRole('button', { name: /Online device/ }).elements()).toHaveLength(0)
+})
