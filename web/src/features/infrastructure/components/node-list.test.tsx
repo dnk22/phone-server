@@ -40,7 +40,7 @@ it('searches names and IDs and opens the matching node', async () => {
   expect(onSelectionChange).toHaveBeenCalledWith({ node: offline.device_id })
 })
 
-it('distinguishes missing telemetry and empty inventory from zero usage', async () => {
+it('shows unavailable telemetry without zero-valued meters and handles empty search', async () => {
   const screen = await render(
     <NodeList nodes={[online]} selection={{}} onSelectionChange={vi.fn()} />
   )
