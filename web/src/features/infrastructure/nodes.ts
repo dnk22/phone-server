@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/services/api/api-client'
+import { type BatteryTelemetry } from '@/lib/device-telemetry'
 
 type Capacity = {
   used_bytes: number | null
@@ -30,13 +31,9 @@ export type Node = {
       ssh_port: number
     }
     health: {
-      battery: {
-        level_percent: number | null
-        charging: boolean | null
-        temperature_c: number | null
-      }
+      battery: BatteryTelemetry
       cpu: { usage_percent: number | null; max_frequency_hz: number | null }
-      memory: Capacity
+      memory: Capacity & { available_bytes?: number | null }
       storage: Capacity
       uptime_seconds: number | null
     }
