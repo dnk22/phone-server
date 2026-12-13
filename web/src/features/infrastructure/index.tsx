@@ -1,123 +1,93 @@
-import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { ChevronRight, RefreshCw, Smartphone } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Main } from '@/components/layout/Main'
-import { Detail } from './detail'
+import { cn } from '@/lib/utils'
+import { NodeList } from './components/node-list'
+import { InfrastructureOverview } from './components/overview'
 import { state, useNodes } from './nodes'
+import { type NodeSearch } from './presentation'
 
-export function Infrastructure({ page }: { page: 'overview' | 'nodes' }) {
-  const [selected, select] = useState('')
-  const [filter, setFilter] = useState('')
+type InfrastructureProps =
+  | { page: 'overview' }
+  | {
+      page: 'nodes'
+      selection: NodeSearch
+      onSelectionChange: (selection: NodeSearch) => void
+    }
+
+export function Infrastructure(props: InfrastructureProps) {
   const query = useNodes()
-  const list = query.data ?? []
-  const overview = page === 'overview'
+  const overview = props.page === 'overview'
+  const unknownCount = (query.data ?? []).filter((node) => state(node) === 'Unknown').length
+  const refresh = (
+    <Button
+      size='icon'
+      variant='outline'
+      className='cursor-pointer'
+      aria-label='Refresh nodes'
+      disabled={query.isFetching}
+      onClick={() => void query.refetch()}
+    >
+      <RefreshCw className={cn(query.isFetching && 'animate-spin')} />
+    </Button>
+  )
   return (
     <Main className='flex min-w-0 flex-1 flex-col gap-5'>
-      <div className='flex items-center justify-between'>
-        <div>
-          <h2 className='text-2xl font-bold tracking-tight'>
-            {overview ? 'Infrastructure' : 'Nodes'}
-          </h2>
-          <p className='text-sm text-muted-foreground'>
-            Enrolled devices · Updates every 5 seconds
-          </p>
+      {(overview || query.isPending || query.isError) && (
+        <div className='flex items-center justify-between gap-3'>
+          <div className='min-w-0'>
+            <h2 className='text-2xl font-bold tracking-tight'>
+              {overview ? 'Infrastructure Overview' : 'Nodes'}
+            </h2>
+            <p className='mt-1 text-sm text-muted-foreground'>
+              {overview ? 'Monitor your infrastructure and server health.' : 'Manage enrolled server nodes.'}
+            </p>
+            <p className='mt-1 text-xs text-muted-foreground'>Updates every 5 seconds</p>
+          </div>
+          {refresh}
         </div>
-        <Button
-          size='icon'
-          variant='outline'
-          aria-label='Refresh nodes'
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          <RefreshCw />
-        </Button>
-      </div>
+      )}
+      {!query.isError && !query.isPending && unknownCount > 0 && (
+        <div role='status' className='rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300'>
+          Live connection status is unavailable for {unknownCount} {unknownCount === 1 ? 'node' : 'nodes'}.
+          These nodes are shown as Offline; this does not confirm a disconnection.
+        </div>
+      )}
       {query.isError ? (
-        <p role='alert'>
-          Node inventory unavailable. Check permissions and connection.
-        </p>
+        <Card role='alert' className='items-start gap-3 p-5'>
+          <p className='font-medium'>Node inventory unavailable</p>
+          <p className='text-sm text-muted-foreground'>Check permissions and connection.</p>
+          <Button variant='outline' disabled={query.isFetching} onClick={() => void query.refetch()}>Retry</Button>
+        </Card>
       ) : query.isPending ? (
-        <p>Loading inventory…</p>
-      ) : (
-        <>
+        <div role='status' aria-label='Loading inventory' className='space-y-4'>
           {overview ? (
-            <div className='grid grid-cols-2 gap-3 lg:grid-cols-5'>
-              {['Online', 'Stale', 'Offline', 'Unknown', 'Revoked'].map((k) => (
-                <Card key={k} className='gap-1 px-5'>
-                  <span className='text-sm text-muted-foreground'>{k}</span>
-                  <strong className='text-3xl tabular-nums'>
-                    {list.filter((n) => state(n) === k).length}
-                  </strong>
-                </Card>
-              ))}
-            </div>
+            <>
+              <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
+                {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className='h-28 rounded-xl' />)}
+              </div>
+              <div className='grid gap-4 xl:grid-cols-2'>
+                {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className='h-64 rounded-xl' />)}
+              </div>
+            </>
           ) : (
-            <Input
-              className='max-w-sm'
-              placeholder='Search name or device ID'
-              aria-label='Search nodes'
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            />
+            <>
+              <Skeleton className='h-9 max-w-md' />
+              {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className='h-20 rounded-md' />)}
+            </>
           )}
-          {overview && (
-            <div className='flex items-center justify-between'>
-              <h3 className='font-semibold'>Fleet status</h3>
-              <Button asChild variant='outline'>
-                <Link to='/cms/infrastructure/nodes'>View nodes</Link>
-              </Button>
-            </div>
-          )}
-          {!list.length && <p>No nodes enrolled.</p>}
-          {list
-            .filter((n) =>
-              (n.name + ' ' + n.device_id)
-                .toLowerCase()
-                .includes(filter.toLowerCase())
-            )
-            .map((node) => {
-              const open = selected === node.device_id
-              return (
-                <Card
-                  key={node.device_id}
-                  className='min-w-0 gap-1 px-4 py-4 sm:px-6'
-                >
-                  <button
-                    aria-expanded={open}
-                    className='flex w-full items-center gap-3 text-left'
-                    onClick={() => select(open ? '' : node.device_id)}
-                  >
-                    <Smartphone className='size-5 shrink-0 text-muted-foreground' />
-                    <span className='min-w-0 flex-1'>
-                      <span className='block truncate font-semibold'>
-                        {node.name}
-                      </span>
-                      <span className='text-xs text-muted-foreground'>
-                        {node.last_seen
-                          ? new Date(node.last_seen).toLocaleString()
-                          : 'Never connected'}
-                      </span>
-                    </span>
-                    <Badge
-                      variant={
-                        state(node) === 'Online' ? 'default' : 'secondary'
-                      }
-                    >
-                      {state(node)}
-                    </Badge>
-                    <ChevronRight
-                      className={open ? 'size-4 rotate-90' : 'size-4'}
-                    />
-                  </button>
-                  {open && <Detail node={node} />}
-                </Card>
-              )
-            })}
-        </>
+        </div>
+      ) : props.page === 'overview' ? (
+        <InfrastructureOverview nodes={query.data ?? []} />
+      ) : (
+        <NodeList
+          nodes={query.data ?? []}
+          selection={props.selection}
+          onSelectionChange={props.onSelectionChange}
+          refresh={refresh}
+        />
       )}
     </Main>
   )
