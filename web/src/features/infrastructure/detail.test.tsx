@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { expect, it } from 'vitest'
 import { render } from 'vitest-browser-react'
+import { page } from 'vitest/browser'
 import { Detail } from './detail'
 import { metric, type Node, state } from './nodes'
 
@@ -98,4 +99,15 @@ it('shows only the actions for the active node detail tab', async () => {
   await screen.getByRole('tab', { name: 'Overview' }).click()
   expect(screen.getByRole('button', { name: 'Read logs' }).elements()).toHaveLength(0)
   expect(screen.getByRole('combobox', { name: 'Service' }).elements()).toHaveLength(0)
+})
+
+it('uses the shared Select to choose a log source', async () => {
+  const screen = await detail(node, ['infra.nodes.logs'])
+  await screen.getByRole('tab', { name: 'Logs' }).click()
+  const source = screen.getByRole('combobox', { name: 'Service' })
+  await expect.element(source).toHaveTextContent('Device Agent')
+  await source.click()
+  await page.getByRole('option', { name: 'SSH Server', exact: true }).click()
+  await expect.element(source).toHaveTextContent('SSH Server')
+  await expect.element(screen.getByRole('button', { name: 'Read logs' })).toBeEnabled()
 })
