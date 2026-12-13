@@ -1,0 +1,2 @@
+#!/data/data/com.termux/files/usr/bin/sh
+exec sshd -D -e -f "$HOME/server/sshd_config" 2>&1

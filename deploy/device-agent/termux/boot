@@ -1,0 +1,9 @@
+#!/data/data/com.termux/files/usr/bin/bash
+umask 077
+export PREFIX=/data/data/com.termux/files/usr
+export PATH="$PREFIX/bin"
+mkdir -p "$PREFIX/var/log/sv"
+exec >"$PREFIX/var/log/sv/bootstrap.log" 2>&1
+date -Iseconds
+termux-wake-lock
+exec bash "$HOME/server/bootstrap.sh"

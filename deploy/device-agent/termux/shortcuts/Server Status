@@ -1,0 +1,3 @@
+#!/data/data/com.termux/files/usr/bin/bash
+"$HOME/bin/server-status"
+sleep 8
