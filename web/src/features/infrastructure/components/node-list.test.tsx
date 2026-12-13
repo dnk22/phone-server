@@ -66,3 +66,45 @@ it('includes stale, unknown and revoked nodes in the Offline filter', async () =
   }
   expect(screen.getByRole('button', { name: /Online device/ }).elements()).toHaveLength(0)
 })
+
+it('shows counted status buttons and sends the selected display filter', async () => {
+  const onSelectionChange = vi.fn()
+  const screen = await render(
+    <NodeList nodes={[online, offline]} selection={{}} onSelectionChange={onSelectionChange} />
+  )
+  await expect.element(screen.getByText('1 online · 1 offline')).toBeVisible()
+  await expect.element(screen.getByRole('button', { name: 'All (2)' })).toHaveAttribute('aria-pressed', 'true')
+  await screen.getByRole('button', { name: 'Offline (1)' }).click()
+  expect(onSelectionChange).toHaveBeenCalledWith({ status: 'Offline' })
+})
+
+it('filters by the reported IP and displays compact network identity', async () => {
+  const withAddress: Node = {
+    ...online,
+    snapshot: {
+      checked_at: '2026-12-13T00:00:00Z',
+      device: { version: '2.0.0', model: 'Phone', arch: 'aarch64', android_version: '14', link: 'lan', capabilities: {} },
+      network: { active_address: '192.0.2.10', interfaces: {}, ssh_port: 18022 },
+      health: {
+        cpu: { usage_percent: 0, max_frequency_hz: null },
+        memory: { used_bytes: null, usable_total_bytes: null, physical_total_bytes: null },
+        storage: { used_bytes: null, usable_total_bytes: null, physical_total_bytes: null },
+        battery: { level_percent: null, charging: null, temperature_c: null },
+        uptime_seconds: null,
+      },
+      services: {
+        sshd: { state: 'running', enabled: true },
+        'device-agent': { state: 'running', enabled: true },
+        boot: true, supervisor: true, ssh_listening: true,
+      },
+    },
+  }
+  const screen = await render(
+    <NodeList nodes={[withAddress, offline]} selection={{}} onSelectionChange={vi.fn()} />
+  )
+  await userEvent.fill(screen.getByRole('textbox', { name: 'Search nodes' }), '192.0.2.10')
+  await expect.element(screen.getByText('1 of 2 nodes')).toBeVisible()
+  await expect.element(screen.getByText('Android 14')).toBeVisible()
+  await expect.element(screen.getByRole('button', { name: 'Copy IP address 192.0.2.10' })).toBeVisible()
+  await expect.element(screen.getByRole('progressbar', { name: 'CPU' })).toHaveAttribute('aria-valuenow', '0')
+})
