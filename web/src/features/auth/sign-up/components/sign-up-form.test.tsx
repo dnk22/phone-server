@@ -13,7 +13,9 @@ vi.mock('../../api/auth.api', () => ({
   authApi: { register: vi.fn() },
 }))
 vi.mock('@/app/navigation/navigation.api', () => ({
-  navigationApi: { getMenus: vi.fn(async () => ({ groups: [], feature_codes: [] })) },
+  navigationApi: {
+    getMenus: vi.fn(async () => ({ groups: [], feature_codes: [] })),
+  },
 }))
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
@@ -21,7 +23,9 @@ vi.mock('@tanstack/react-router', async (original) => ({
 }))
 
 async function setup() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
   const screen = await render(
     <QueryClientProvider client={client}>
       <SignUpForm />
@@ -52,9 +56,15 @@ describe('SignUpForm', () => {
   it('shows validation messages when submitting empty form', async () => {
     const { screen, submit } = await setup()
     await userEvent.click(submit)
-    await expect.element(screen.getByText('Please enter your email.')).toBeInTheDocument()
-    await expect.element(screen.getByText('Please enter your password.')).toBeInTheDocument()
-    await expect.element(screen.getByText('Please confirm your password.')).toBeInTheDocument()
+    await expect
+      .element(screen.getByText('Please enter your email.'))
+      .toBeInTheDocument()
+    await expect
+      .element(screen.getByText('Please enter your password.'))
+      .toBeInTheDocument()
+    await expect
+      .element(screen.getByText('Please confirm your password.'))
+      .toBeInTheDocument()
     expect(authApi.register).not.toHaveBeenCalled()
   })
 
@@ -64,25 +74,42 @@ describe('SignUpForm', () => {
     await userEvent.fill(password, '12345678')
     await userEvent.fill(confirm, '87654321')
     await userEvent.click(submit)
-    await expect.element(screen.getByText("Passwords don't match.")).toBeInTheDocument()
+    await expect
+      .element(screen.getByText("Passwords don't match."))
+      .toBeInTheDocument()
     expect(authApi.register).not.toHaveBeenCalled()
   })
 
   it('disables submit while the API is pending and authenticates on success', async () => {
     let resolve!: (value: RegisterResponse) => void
     vi.mocked(authApi.register).mockImplementationOnce(
-      () => new Promise<RegisterResponse>((done) => { resolve = done })
+      () =>
+        new Promise<RegisterResponse>((done) => {
+          resolve = done
+        })
     )
     const { email, password, confirm, submit } = await setup()
     await userEvent.fill(email, 'a@b.com')
     await userEvent.fill(password, '12345678')
     await userEvent.fill(confirm, '12345678')
     await userEvent.click(submit)
-    await vi.waitFor(() => expect(authApi.register).toHaveBeenCalledExactlyOnceWith({ email: 'a@b.com', password: '12345678' }))
+    await vi.waitFor(() =>
+      expect(authApi.register).toHaveBeenCalledExactlyOnceWith({
+        email: 'a@b.com',
+        password: '12345678',
+      })
+    )
     await expect.element(submit).toBeDisabled()
-    const user = { id: 'test-user', email: 'a@b.com', is_active: true, is_system_admin: false }
+    const user = {
+      id: 'test-user',
+      email: 'a@b.com',
+      is_active: true,
+      is_system_admin: false,
+    }
     resolve({ user })
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/cms', replace: true }))
+    await vi.waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({ to: '/cms', replace: true })
+    )
     await expect.element(submit).toBeEnabled()
     expect(useAuthStore.getState().user).toEqual(user)
   })

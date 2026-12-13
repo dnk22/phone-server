@@ -10,7 +10,9 @@ vi.mock('../../api/auth.api', () => ({
 }))
 
 async function setup() {
-  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+  const client = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  })
   const screen = await render(
     <QueryClientProvider client={client}>
       <ForgotPasswordForm />
@@ -26,7 +28,9 @@ async function setup() {
 describe('ForgotPasswordForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(authApi.forgotPassword).mockResolvedValue({ message: 'Check your email.' })
+    vi.mocked(authApi.forgotPassword).mockResolvedValue({
+      message: 'Check your email.',
+    })
   })
 
   it('renders email field and continue button', async () => {
@@ -38,7 +42,9 @@ describe('ForgotPasswordForm', () => {
   it('shows validation when submitting empty form', async () => {
     const { screen, submit } = await setup()
     await userEvent.click(submit)
-    await expect.element(screen.getByText(/^Please enter your email\.$/i)).toBeInTheDocument()
+    await expect
+      .element(screen.getByText(/^Please enter your email\.$/i))
+      .toBeInTheDocument()
     expect(authApi.forgotPassword).not.toHaveBeenCalled()
   })
 
@@ -46,7 +52,11 @@ describe('ForgotPasswordForm', () => {
     const { email, submit } = await setup()
     await userEvent.fill(email, 'a@b.com')
     await userEvent.click(submit)
-    await vi.waitFor(() => expect(authApi.forgotPassword).toHaveBeenCalledExactlyOnceWith({ email: 'a@b.com' }))
+    await vi.waitFor(() =>
+      expect(authApi.forgotPassword).toHaveBeenCalledExactlyOnceWith({
+        email: 'a@b.com',
+      })
+    )
     await expect.element(email).toHaveValue('')
   })
 })

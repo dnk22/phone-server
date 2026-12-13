@@ -74,7 +74,6 @@ export function UserAuthForm({
                   placeholder='name@example.com'
                   {...field}
                   type='email'
-                  id='email'
                   autoComplete='username'
                 />
               </FormControl>
@@ -92,7 +91,6 @@ export function UserAuthForm({
                 <PasswordInput
                   placeholder='********'
                   {...field}
-                  id='password'
                   autoComplete='current-password'
                 />
               </FormControl>
