@@ -18,9 +18,12 @@ router = APIRouter()
 
 async def bind_usb(db: AsyncSession, device_id: str, usb_device_id: str) -> bool:
     """Local operator has verified the physical device and stopped its streams."""
-    observed = (await request("/usb")).get("raw_ids", {})
+    live = await request("/usb")
+    observed = live.get("raw_ids", {})
     if usb_device_id not in observed:
         raise HTTPException(409, "USB device must be connected and authorized")
+    if set(live.get("busy_ids", ())) & {device_id, observed[usb_device_id]}:
+        raise HTTPException(409, "Stop active streams before linking")
     if any(raw != usb_device_id and target == device_id for raw, target in observed.items()):
         raise HTTPException(409, "Node already has another USB device attached")
 
