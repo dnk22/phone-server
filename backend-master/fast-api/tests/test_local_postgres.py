@@ -14,7 +14,7 @@ from app.database.session import check_database_connection
 
 class DatabaseSettingsTest(unittest.TestCase):
     def test_rejects_remote_or_inconsistent_targets(self):
-        local = "postgresql+asyncpg://user:<password>@127.0.0.1:5432/phone_server_test"
+        local = "postgresql+asyncpg://user:<password>@127.0.0.1:5433/phone_server_test"
         for runtime, migration in [
             (local.replace("127.0.0.1", "example.org"), None),
             (local + "?host=example.org", None),

@@ -61,7 +61,7 @@ ADB_SERVER_PORT ?= 5037
 	install run build \
 	web-install web-run web-build \
 	backend-install backend-run backend-build backend-migrate backend-create-admin \
-	db-start db-stop db-restart db-status \
+	db-init db-start db-stop db-restart db-status db-backup db-restore \
 	media-install media-run media-build \
 	automation-install automation-run automation-build \
 	worker-install worker-run worker-build \
@@ -130,23 +130,9 @@ web-build:
 # Core Backend
 # ============================================================
 
-# Explicit management of the existing macOS system LaunchDaemon.
-# Stop/restart affect every database in the cluster.
-PG_ROOT ?= /Library/PostgreSQL/19
-DB_SERVICE ?= system/postgresql-19
-
-db-start:
-	sudo launchctl kickstart $(DB_SERVICE)
-
-db-stop:
-	sudo -u postgres "$(PG_ROOT)/bin/pg_ctl" -D "$(PG_ROOT)/data" stop -m smart -w
-
-db-restart:
-	$(MAKE) db-stop
-	$(MAKE) db-start
-
-db-status:
-	launchctl print $(DB_SERVICE)
+# Standalone infrastructure, never a dependency of application targets.
+db-init db-start db-stop db-restart db-status db-backup db-restore:
+	@python3 deploy/postgresql/cluster.py $(@:db-%=%)
 
 backend-install:
 	python3 -m venv $(BACKEND_VENV)

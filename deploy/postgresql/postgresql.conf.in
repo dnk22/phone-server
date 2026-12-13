@@ -1,0 +1,4 @@
+listen_addresses = '127.0.0.1'
+port = {port}
+unix_socket_directories = '{socket_dir}'
+password_encryption = 'scram-sha-256'
