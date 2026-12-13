@@ -8,7 +8,7 @@ Monorepo scaffold cho dashboard, master services, device agent, deploy helpers, 
 - `backend-master/fast-api/`: Core FastAPI public boundary
 - `backend-master/services/multimedia/`: independent Multimedia service
 - `backend-master/services/automation/`: Automation FastAPI, stream gateway, and Master stream producer
-- `device-agent/`: Python-only Worker for LAN/WAN presence and future automation
+- `device-agent/`: Native Termux Device Agent V2
 - `shared/contracts/screen-stream/`: pure TypeScript screen-stream protocol source
 - `deploy/`: cấu hình đóng gói và deployment
 - `shared/`: types, constants, config mẫu
@@ -30,10 +30,10 @@ Nếu muốn chạy riêng từng phần, dùng các target:
 - `make web-run`
 - `make backend-run`
 - `make automation-run`
-- `make worker-run`
+- `make agent-ingress` for a separately configured TLS listener
 
 ## Device Agent V2 — approved roadmap
 
 [Architecture, contracts, implementation roadmap and acceptance](docs/device-agent-v2/README.md)
 
-V2 is approved for implementation, not yet deployed. Follow these documents for new Agent work.
+V2 runs on the development Master and K20 Pro. See the [Termux deployment guide](deploy/device-agent/termux/README.md) and [acceptance evidence](docs/device-agent-v2/acceptance.md#v2-development-acceptance).

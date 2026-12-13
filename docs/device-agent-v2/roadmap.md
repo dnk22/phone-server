@@ -1,5 +1,5 @@
 # Device Agent V2 — implementation roadmap
-Approved by owner 2026-12-13. Baseline 63a3835498356aeaa0f6be3e620952fd59983f57. Read architecture.md, contracts.md and acceptance.md before coding. DA-00.5 passed on macOS, DA-01 onward pending; DA-00 is approved documentation. DA-00.5 is the approved local PostgreSQL prerequisite; read database.md.
+Approved by owner 2026-12-13. Baseline 63a3835498356aeaa0f6be3e620952fd59983f57. Read architecture.md, contracts.md and acceptance.md before coding. DA-00.5 passed on macOS, V2 development acceptance recorded below; DA-00 is approved documentation. DA-00.5 is the approved local PostgreSQL prerequisite; read database.md.
 ## Execution
 Start from latest dev. No V1 backward compatibility; replace both sides and remove obsolete code/config once replacements work. Preserve existing SSH/data/apps and current USB/LAN automation behavior. Functional-first, no empty layers/custom frameworks, no unrelated changes (Multimedia/Catalog/Subscription except minimal RBAC/nav integration). Do not expand scope. Record design corrections with rationale. Use feature branches per checkpoint or coherent batch; commit each checkpoint, self-review and run gates, merge to dev via repo workflow, main untouched, no force push. Codex may execute all approved checkpoints without repeated design approval. Continue independent tasks if blocked; report actual blockers. Update statuses and evidence as work progresses.
 ## Matrix
@@ -8,16 +8,16 @@ Start from latest dev. No V1 backward compatibility; replace both sides and remo
 | DA-00 | Architecture & contract | — | APPROVED (docs) |
 | DA-00.5 | Master local PostgreSQL | DA-00 | PASS ([2026-12-13 evidence](database.md#validation-evidence)) |
 | DA-00.5.1 | Postgres.app migration | DA-00.5 | PARTIAL PASS ([shared EDB retained](database.md)) |
-| DA-01 | Agent Foundation | DA-00 | PENDING |
-| DA-02 | Master Enrollment & Registry | DA-00.5 | PENDING |
-| DA-03 | Connection & Protocol | DA-01, DA-02 | PENDING |
-| DA-04 | Device Health & Network | DA-01, DA-03 | PENDING |
-| DA-05 | Core Service Management | DA-01, DA-03 | PENDING |
-| DA-06 | Termux Deployment | DA-04, DA-05 | PENDING |
-| DA-07 | Master API Integration | DA-02, DA-03, DA-04, DA-05 | PENDING |
-| DA-08 | Web Master | DA-07 | PENDING |
-| DA-09 | K20 Migration | DA-06, DA-07; full acceptance DA-08 | PENDING |
-| DA-10 | Fresh Device Deployment | DA-06, DA-08, DA-09 | PENDING |
+| DA-01 | Agent Foundation | DA-00 | PASS |
+| DA-02 | Master Enrollment & Registry | DA-00.5 | PASS |
+| DA-03 | Connection & Protocol | DA-01, DA-02 | PASS |
+| DA-04 | Device Health & Network | DA-01, DA-03 | PASS |
+| DA-05 | Core Service Management | DA-01, DA-03 | PASS |
+| DA-06 | Termux Deployment | DA-04, DA-05 | PARTIAL PASS |
+| DA-07 | Master API Integration | DA-02, DA-03, DA-04, DA-05 | PASS |
+| DA-08 | Web Master | DA-07 | PASS |
+| DA-09 | K20 Migration | DA-06, DA-07; full acceptance DA-08 | PARTIAL PASS |
+| DA-10 | Fresh Device Deployment | DA-06, DA-08, DA-09 | BLOCKED |
 DA-00.5 and DA-01 are technically independent; owner requests DA-00.5 execution first as a standalone checkpoint, then resume DA-01 onward. DA-02 starts after DA-00.5. DA-04/05 and DA-06/07 can proceed in parallel once dependencies complete. Early K20 CLI testing before UI allowed.
 ## DA-00 — Architecture & Contract
 Approved scope/boundaries, source layout, identity/enrollment, protocol, Master ownership, deployment and acceptance. Re-audit latest dev and finalize exact schemas/DB boundary in docs before code. Gate: no ambiguity about single Master, outbound-only Agent, core-only defaults.
@@ -45,5 +45,12 @@ Infrastructure > Overview, Nodes; detail tabs Overview, Health, Services, Networ
 Audit actual HS-03 runtime; adopt existing Termux/runit/SSH and scripts. Deploy V2 with Master on Mac; preserve Debian/TesterLab/toolchain, remove Core dependencies on PoC paths, optional services untouched. Real Wi-Fi SSH unplugged, recovery shortcuts, reboot/unlock, Agent/SSH crash, Master outage/reconnect, independent app, logs/UI, resource footprint and no duplicates. Gate: acceptance.md, actual evidence; report partial if unavailable.
 ## DA-10 — Fresh Device Deployment
 Separate compatible clean Android without Debian/Node/PoC. Only supported provisioning + new installer; distinct enrollment and identity, multi-Agent coexistence, visible in Master, SSH, telemetry, boot/recovery, repeat install/update/uninstall on safe disposable target. Gate: reproducible fresh install, no optional dependencies, actual device evidence and manual prerequisites. No separate device = BLOCKED/PARTIAL; K20 is not substitute.
+## Development acceptance
+
+The owner approved V2 with shared EDB 5432 retained. Focused verification results are recorded in acceptance.md. The wider browser suite still has failures in older auth form tests. DA-06 still
+requires a live uninstall on a disposable device. DA-09 still requires
+an unplugged Wi-Fi SSH test. DA-10 requires a second compatible Android.
+See [test results and remaining hardware gates](acceptance.md#v2-development-acceptance).
+
 ## Final
 Run automated and physical gates, record actual results, versions/timings/commits/commands and exact remaining steps. No fake PASS. Future: Cloudflare, secure WAN SSH/ADB, optional application management, web terminal, build/AI orchestration, historical metrics. No multi-Master.

@@ -34,3 +34,30 @@ Before interruptive tests ensure recovery and user readiness; use disposable cre
 ## Handoff
 Document final deployment/update/uninstall, enrollment/revoke, SSH, server-status/server-start/ssh-restart, sv status/log paths, Master LAN startup and future loopback co-location (not proof Android Master works).
 Final report: overall PASS/PARTIAL PASS/BLOCKED; checkpoint statuses DA-00..DA-10 including DA-00.5; baseline/final HEAD/branches/commits/PRs; changed files and architecture deviations; installed package/plugin versions, owned paths, core services/permissions/resources; test commands/counts/exit codes; physical device/duration/USB/reboot/unlock/recovery evidence; separate fresh device evidence; UI/security regression; blockers, rollback and exact manual steps; confirm no unrelated apps or production deployment changed. Update roadmap with actual evidence. Owner acceptance remains required for unverified items.
+
+## V2 development acceptance
+
+13 December 2026 ICT. Integration branch `feat/device-agent-v2` from
+`dev` at `9f634a7`. Owner approved V2 with shared EDB 5432 retained.
+Phone Server used the Postgres.app 19 loopback cluster on 5433.
+Both dev and isolated test databases reached `20261213_0010`.
+
+| Gate | Result and evidence |
+|---|---|
+| Foundation and telemetry | Five Agent unit tests passed on Mac and native K20. K20 reported 2.8416 GHz maximum CPU frequency, 5,776,211,968 bytes usable RAM, 64 GB normalized storage tier and boot uptime. Termux could not read CPU usage or battery and temperature with its existing permissions. ADB independently reported 79% and 27.2 °C before reboot. |
+| Master DB, API and protocol | Four Core tests passed against the isolated test DB. Covered RBAC, unknown inputs, invalid and expired invitations, claim retry, replay, revoke and same-installation reissue. Four Automation tests passed for malformed handshake, replacement, USB dedup, command timeout and ADB endpoint policy. Generated OpenAPI check passed with 69 paths and 107 schemas. |
+| Development UI | Typecheck, ESLint and Vite build passed. Chrome signed in and retained auth on reload. Infrastructure loaded overview and details, read logs and restarted SSH with confirmation. Both operations returned HTTP 200. On 390 px viewport there was zero page overflow. Offline rendered unavailable metrics. All three focused Infrastructure browser tests passed with Chrome. The full browser suite had 5 passing and 11 failing tests. The older auth form tests render without the QueryClient provider required by their hooks. |
+| USB Automation and streaming | The same canonical K20 ID exposed both Agent and USB presence. Chrome received actual H.264 stream frames and decoded them into a 496 × 1080 canvas. Recent and Home controls were exercised with 65 binary frames received by the end. K20 LAN was outside RFC1918 and raw ADB remained unprovisioned. |
+| Install and lifecycle | K20 installed the pinned pure Python wheel in a release-local venv. Update, rollback, update and repeat install retained identity, credential, authorized keys and the host key. Release changed from `32f59b3e5e9cd9c2` to `525b0f770764233c`. Test install, update and uninstall in a temporary Termux tree passed with service calls stubbed. |
+| Supervisor and recovery | Manual Agent down persisted across bootstrap. Agent crash changed PID 16883 to 16914. sshd crash changed PID 15902 to 16971 and SSH resumed. The launcher Restart SSH shortcut changed the SSH PID while the V2 listener was down and kept TesterLab PID 6041. The Server Status shortcut was tapped and the status script passed over SSH. Launcher accessibility inspection did not capture the transient status output. |
+| Reboot and Wi-Fi | Reboot completed, Android reported `RUNNING_UNLOCKED`, and the Boot log recorded service-daemon startup at 14:54:35. Agent PID 5849 and sshd PID 5841 started without a manual Termux command. WSS returned under the same canonical ID. Wi-Fi was disabled for six seconds and restored to the same address without restarting the Agent. |
+| Master outage | Stopped only the Agent TLS listener. Core and Web retained the node as offline, and local status/SSH continued. Listener restart recovered authenticated WSS and the same IDs. |
+| Optional app and runtime | Android 14 arm64, SELinux Enforcing, Termux 0.118.3, Boot 0.8.1, Widget 0.15, Python 3.14.6, OpenSSH 10.5p1, runit 2.3.1-1. Agent RSS was approximately 32 MiB after boot. TesterLab stayed running through Agent and SSH tests and returned HTTP 200 after reboot. |
+| Screen-off observation | Android was put in Dozing state at 14:55:47. All 31 observations from 14:56:16 to 15:26:16 had a fresh online snapshot and the same installation ID. USB remained attached for these samples. |
+| Physical USB removal | Pending. Strict key-only SSH over Wi-Fi and over the USB recovery forward were independently exercised. Confirm the no-cable case by physically removing USB, checking the Mac ADB list, performing Wi-Fi SSH and observing agent-only presence on the same node. |
+| Fresh Android | Blocked. Only the migrated K20 was available. Run the deployment guide on a separate clean compatible Android, verify the minimal package list, then test simultaneous distinct agents, boot, recovery, update and uninstall. |
+
+The K20 initial deployment backup is `~/server/backups/install.zXXqgI`.
+The Master dev backup was created before the additive migration in the
+private PhoneServer application support directory. For rollback and credential
+rotation, follow the [deployment guide](../../deploy/device-agent/termux/README.md).

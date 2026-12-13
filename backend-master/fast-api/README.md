@@ -290,3 +290,12 @@ python -m app.scripts.verify_database_schema
 connectivity separately.
 
 `GET /ready` returns HTTP 503 when the database is unavailable.
+
+## Device Agent V2
+
+Core authenticates Agent credentials and authorizes Infrastructure inventory,
+logs and SSH restart. Run the local migration and catalog sync using
+`make backend-migrate`. Types and routes are in the generated OpenAPI contract.
+The Agent-facing TLS listener serves enrollment and the WebSocket from the
+same origin. Start it separately using the deployment guide.
+[Termux and Master provisioning](../../deploy/device-agent/termux/README.md)

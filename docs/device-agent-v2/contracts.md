@@ -16,3 +16,33 @@ Initial allowlist: device.info, device.health, network.status, service.list, ser
 Core REST user-facing APIs: node list/detail, latest health/core/network, bounded logs, SSH restart. Automation internal dispatch; distinct view/control/log permissions in catalog/RBAC/navigation. Infrastructure Overview/Nodes includes enrolled offline nodes, Automation retains live/reachable view, shared canonical inventory. Poll Master initially. Existing screen-stream/ADB protocol unchanged except needed identity integration. WAN presence not WAN ADB reachability.
 ## Security gates
 Reject wrong/expired/replayed/revoked credentials, duplicate identity misuse, cross-origin paths, stale session, mismatched target/version, unauthorized command/logs, oversized messages. Separate credentials per device; revoke disposable test Agent only. No credentials committed or logged.
+
+## Implementation details
+
+System-admin invitations are issued at `POST /api/v1/infrastructure/invitations`.
+The optional `usb_device_id` must be present on live USB at issue time.
+The enrollment body accepts `agent_id` (UUIDv4), `name` (1–80 characters)
+and `proof` (43 base64url characters). A successful reply contains
+`agent_id`, `device_id`, `credential` and `ws_path`. The credential is
+derived using HMAC with domain separation for retries with the same proof.
+The database keeps the credential digest. Revocation clears it and expires
+open invitations. The `/nodes/{device_id}/reissue` endpoint issues a
+replacement invitation for the same revoked installation. Keep the
+installation ID and proof when applying it.
+
+The shared WebSocket envelope contains `type`, `protocol_version` (2),
+`agent_id`, `device_id` and `session_id`. Ready and heartbeat also carry
+`snapshot` with `checked_at`, `device`, `network`, `health` and
+`services`. Commands carry `action`, `params`, `command_id` and a
+Unix-seconds `deadline`. Results carry `command_id`, `ok` and `result`.
+Automation sends internal `seen` acknowledgements to Core for last-seen
+persistence. Core forwards ready acknowledgements to the Agent. The
+Agent listener limits frames to 64 KiB. Automation dispatches at most four
+commands per session. The Core API returns `online: null` when it cannot
+query Automation, and returns `online: false` when Automation reports no
+active session. Live actions are unavailable on stale or disconnected nodes.
+
+View, log and control permissions are respectively `infra.nodes.view`,
+`infra.nodes.logs` and `infra.nodes.control`. Audit, invitations,
+reissue and revocation are system-admin operations. See generated
+`backend-master/fast-api/openapi.json` for HTTP paths and schemas.

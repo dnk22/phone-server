@@ -12,22 +12,16 @@ USB presence does not require a Device Agent:
 Android -> USB ADB -> Master ADB discovery -> Automation live registry
 ```
 
-LAN and WAN presence require the Python Device Agent:
+The Agent enrolls through Core and connects outbound over WSS. Core
+authenticates each connection and forwards it to loopback-only Automation.
+Automation publishes presence after ready and expires it after 30 seconds
+without a heartbeat. PostgreSQL retains the enrolled node and last-seen time
+through Core. Automation retains only live device sources.
 
-```text
-Device Agent -> HTTP bootstrap -> authenticated persistent WS
-             -> hello/ready -> heartbeat -> Automation live registry
-```
-
-HTTP bootstrap alone is not connected state. The device becomes live only
-after session authentication and the `hello`/`ready` handshake. Agent
-disconnect or heartbeat expiry removes only Agent presence. USB removal removes
-only USB presence. A device is deleted when neither source remains.
-
-The physical identity key is hashed into a deterministic public `device_id` and
-merges USB and Agent presence without exposing the raw identifier. Configure
-`DEVICE_PHYSICAL_ID` to the Android `ro.serialno` value when the Agent cannot
-read it itself. IP addresses are never used as physical identity.
+Issue the invitation with the canonical ID of a currently connected USB
+device to merge USB and Agent presence. Names and claimed network addresses
+have no effect on device identity. Agent-only enrollment receives a Master ID.
+See the [deployment guide](../../../deploy/device-agent/termux/README.md).
 
 ## Device health
 
@@ -112,8 +106,6 @@ From the repository root:
 ```sh
 make automation-install
 make automation-run
-make worker-install
-make worker-run
 ```
 
 Automation defaults to `8300`, Gateway to `8301`, and producer IPC to
@@ -134,8 +126,8 @@ When the last viewer disconnects, the Gateway keeps the producer alive for
 same device during that window reuses the active session; otherwise the
 Gateway stops the producer when the idle timeout expires.
 
-Core exposes only `/api/v1/automation/devices` and FE-facing stream lifecycle
-routes. ADB commands, Worker WS, producer IPC, Gateway internal REST, and ingest
+Core exposes `/api/v1/automation/devices` and FE-facing stream lifecycle
+routes. ADB commands, internal Agent relay, producer IPC, Gateway internal REST, and ingest
 WS remain internal. `auto.device.view` controls viewing; `auto.device.control`
 is scoped into viewer sessions and enforced by the Gateway.
 
