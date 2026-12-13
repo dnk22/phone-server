@@ -34,7 +34,13 @@ export function useUserProfileForm({
 }: UseUserProfileFormArgs) {
   const isCreate = mode === 'create'
   const form = useForm<UserFormValues>({
-    resolver: zodResolver(isCreate ? createUserFormSchema : updateUserFormSchema),
+    resolver: (values, context, options) => {
+      const schema = isCreate ? createUserFormSchema : updateUserFormSchema
+      return zodResolver(schema)(values, context, {
+        ...options,
+        names: undefined,
+      })
+    },
     defaultValues: user ? userDetailToFormValues(user) : defaultValues,
   })
 

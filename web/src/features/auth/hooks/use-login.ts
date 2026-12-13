@@ -27,7 +27,8 @@ export function useLogin(redirectTo?: string) {
         redirectTo,
         navigation,
         isKnownRoute: (pathname) => {
-          const finalMatch = router.matchRoutes(pathname).at(-1)
+          const matches = router.matchRoutes(pathname)
+          const finalMatch = matches[matches.length - 1]
           const normalize = (value: string) => value.replace(/\/+$/, '') || '/'
           return finalMatch
             ? normalize(finalMatch.pathname) === normalize(pathname)
