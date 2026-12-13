@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.authorization.dependencies import require_permission, require_system_admin
 from app.database.session import get_db_session
 from app.modules.identity.dependencies import AuthContext
+from app.modules.automation.schemas import AutomationDeviceHealth
 
 from .definitions import CONTROL, LOGS, VIEW
 from .enrollment import event, issue, lock_identity
@@ -36,6 +37,14 @@ class Ticket(BaseModel):
     expires_at: datetime
 
 
+class NodeSnapshot(BaseModel):
+    checked_at: datetime
+    device: dict
+    network: dict
+    health: AutomationDeviceHealth
+    services: dict
+
+
 class Node(BaseModel):
     device_id: str
     agent_id: UUID
@@ -44,7 +53,7 @@ class Node(BaseModel):
     last_seen: datetime | None
     revoked_at: datetime | None
     stale: bool
-    snapshot: dict | None
+    snapshot: NodeSnapshot | None
 
 
 class Result(BaseModel):
