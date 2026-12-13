@@ -12,7 +12,7 @@ from app.database.session import get_db_session
 from app.modules.identity.dependencies import AuthContext
 
 from .definitions import CONTROL, LOGS, VIEW
-from .enrollment import event, issue
+from .enrollment import event, issue, lock_identity
 from .models import audit, nodes, tickets
 from .transport import request
 
@@ -65,6 +65,7 @@ async def invite(body: Invite, db: DB, admin: Admin, response: Response) -> Tick
 async def reissue(
     device_id: Device, db: DB, admin: Admin, response: Response
 ) -> Ticket:
+    await lock_identity(db)
     if not await db.scalar(
         select(nodes.c.agent_id)
         .where(nodes.c.device_id == device_id, nodes.c.revoked_at.is_not(None))
@@ -77,6 +78,7 @@ async def reissue(
 
 @router.post("/nodes/{device_id}/revoke", operation_id="revokeAgent")
 async def revoke(device_id: Device, db: DB, admin: Admin) -> dict[str, bool]:
+    await lock_identity(db)
     stmt = update(nodes).where(
         nodes.c.device_id == device_id, nodes.c.revoked_at.is_(None)
     )
