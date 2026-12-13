@@ -61,7 +61,7 @@ ADB_SERVER_PORT ?= 5037
 	install run build \
 	web-install web-run web-build \
 	backend-install backend-run backend-build backend-migrate backend-create-admin \
-	db-init db-start db-stop db-restart db-status db-backup db-restore \
+	db-status db-backup db-restore \
 	media-install media-run media-build \
 	automation-install automation-run automation-build \
 	worker-install worker-run worker-build \
@@ -131,8 +131,8 @@ web-build:
 # ============================================================
 
 # Standalone infrastructure, never a dependency of application targets.
-db-init db-start db-stop db-restart db-status db-backup db-restore:
-	@python3 deploy/postgresql/cluster.py $(@:db-%=%)
+db-status db-backup db-restore:
+	@python3 deploy/postgresql/database.py $(@:db-%=%)
 
 backend-install:
 	python3 -m venv $(BACKEND_VENV)

@@ -1,4 +1,11 @@
+# Append to a fresh cluster's postgresql.conf before first start.
+cluster_name = 'phone-server'
 listen_addresses = '127.0.0.1'
-port = {port}
-unix_socket_directories = '{socket_dir}'
+port = 5433
 password_encryption = 'scram-sha-256'
+unix_socket_permissions = 0700
+logging_collector = on
+log_filename = 'postgres-%a.log'
+log_rotation_age = '1d'
+log_rotation_size = 0
+log_truncate_on_rotation = on
