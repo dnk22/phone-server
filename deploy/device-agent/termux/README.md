@@ -106,3 +106,53 @@ For a full Master code rollback, stop the Agent TLS listener, stop the
 device-agent service, revert the V2 commits on a review branch, and restart
 the previous app versions. Preserve the additive Agent tables for recovery.
 Restore an archive only into an isolated database to verify it first.
+
+## DA-12 optional root telemetry on an existing node
+
+Update Core and Automation to the DA-12 release first; older strict Master
+schemas reject the expanded Agent payload. No database migration or new
+Termux dependency is needed. Existing non-root nodes may leave root telemetry
+disabled. On a new installation the installer persists
+`AGENT_ROOT_TELEMETRY` (default false); updates preserve the existing
+private configuration.
+
+On an existing rooted node, use a trusted local Termux session (or verified
+SSH recovery) and check the optional grant with the fixed read-only probes:
+
+```sh
+su -c '/system/bin/id -u'
+su -c '/system/bin/cat /proc/stat' | head -1
+su -c '/system/bin/dumpsys battery'
+```
+
+Confirm the grant locally if prompted. Do not grant unrestricted access to
+untrusted apps or disable SELinux. Back up the private env file locally,
+edit it (do not overwrite other settings), and add or replace:
+
+```sh
+export AGENT_ROOT_TELEMETRY=true
+```
+
+Stage the DA-12 checkout and wheel as above and run the existing
+`bash deploy/device-agent/termux/update.sh` from the staging root. If the
+release has already been updated, restart only the Agent:
+
+```sh
+sv -w 10 restart device-agent
+sv status device-agent sshd
+```
+
+Check the node is online and wait for two CPU samples. Use the existing
+Infrastructure Health tab / authenticated node API and compare native RAM and
+root battery output. The initial CPU sample has no percentage. If RAM remains
+unavailable, inspect the actual Agent snapshot and API values for
+`memory.used_bytes`, `usable_total_bytes`, and `available_bytes`; check
+the bounded Agent logs for the RAM diagnostic without sharing credentials.
+Use a private SSH connection; never paste the full agent.env or identity file
+into a report.
+
+To disable root fallback, set the same local option to false and restart only
+device-agent. To roll back code, use the existing rollback script; if reverting
+Master too, roll back the Agent first. No reenrollment or SSH restart is
+required for this checkpoint. Preserve the previous release, identity, SSH
+keys, optional applications and Magisk/SELinux settings.
