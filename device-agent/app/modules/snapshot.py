@@ -50,7 +50,10 @@ def device():
 
 
 async def collect(settings, cache):
-    collector = DeviceHealthCollector(refresh_seconds=9, storage_refresh_seconds=60)
+    collector = DeviceHealthCollector(
+        refresh_seconds=9, storage_refresh_seconds=60,
+        root_telemetry=settings.root_telemetry,
+    )
     info = await asyncio.to_thread(device)
     while True:
         try:
@@ -60,7 +63,11 @@ async def collect(settings, cache):
                 asyncio.to_thread(services, settings),
             )
             cache.update(
-                device=info,
+                device={**info, "capabilities": {
+                    **info["capabilities"],
+                    "root_telemetry_enabled": collector.root.enabled,
+                    "root_telemetry_available": collector.root.available is True,
+                }},
                 network=net,
                 services=sv,
                 health=health,
