@@ -61,3 +61,23 @@ confirmed USB identity reconciliation, backend stale-command protection and
 auth browser test harness corrections. Status: **PASS**. Verified on the isolated test database and a real K20 with a disposable WSS enrollment and USB association. See [DA-11 evidence](acceptance.md#da-11-validation-on-13-december-2026-ict). DA-06 live uninstall
 and DA-10 separate-device acceptance remain outstanding; no new feature
 scope or hardware PASS is implied.
+
+## DA-12 — Enhanced Device Telemetry
+
+Owner-approved scope: native RAM audit, explicit opt-in root probe/fallback
+for CPU and battery, charging status correction for Agent and ADB, expanded
+battery/memory API contract and Web fields, focused tests and K20 acceptance.
+
+| Item | Status |
+| --- | --- |
+| DA-12.1 RAM path audit, validation and diagnostics | IMPLEMENTED — live cause not yet verified |
+| DA-12.2 Local root opt-in and capability | IMPLEMENTED |
+| DA-12.3 CPU root fallback | IMPLEMENTED |
+| DA-12.4 Battery root fallback | IMPLEMENTED |
+| DA-12.5 Charging semantics, API expansion and Web | IMPLEMENTED |
+| DA-12.6 Regression and K20 acceptance | PENDING |
+
+Base dev fe797b7 includes merged UI PR #5. No new database migration,
+privileged Agent service, SSH configuration change, or new dependency.
+Generated Core OpenAPI export/check and runtime verification remain required
+before merge. See acceptance.md and the Termux deployment README.
