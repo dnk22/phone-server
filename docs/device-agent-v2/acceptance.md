@@ -106,3 +106,42 @@ observed during the checkout. The isolated smoke passed with `0011`.
 Apply the approved schema migration before running the corrective Master
 against dev. DA-06 live uninstall and DA-10 fresh-device gates remain
 outside DA-11.
+
+## DA-12 enhanced telemetry — validation gates
+
+Owner-supplied K20 native shell evidence: /proc/meminfo provided MemTotal
+5640832 kB and MemAvailable 3889312 kB; /proc/stat permission denied;
+dumpsys battery could not find service. Locally approved Magisk su returned
+UID 0 and both previously unavailable sources. Root battery sample:
+77%, 25.7 C, 4079 mV, AC connected, status 4 (not_charging), health 2 (good).
+These are pre-change observations, not post-change acceptance.
+
+Static source audit: Agent RAM reads both native fields; Automation validates
+the snapshot and Core forwards it; Infrastructure uses used/usable. No
+definitive cause for missing live Infrastructure RAM established. Automation
+formatter additionally required a normalized physical RAM tier; now measured
+usable capacity is sufficient. Added RAM unavailable/restored diagnostics
+and representative fixture tests. Do not claim a physical fix until checked.
+
+Required local checks:
+- Agent unittest discover -s tests (including K20 fixture, disabled/denied
+  root, fixed commands, timeout/cooldown and native priority).
+- Automation unittest discover -s tests (expanded WebSocket heartbeat, domain
+  round-trip, ADB parity and older payloads).
+- Core isolated test suite and generated OpenAPI export/check using the
+  existing app.scripts.export_openapi and app.scripts.check_openapi; the
+  checked-in generated artifact must be refreshed by that exporter before
+  merge, not edited manually.
+- Web build, lint, browser tests, health UI with valid, zero and missing data.
+- On K20, update Master first, enable root telemetry locally and deploy the
+  Agent release. Confirm Agent and SSH UIDs remain non-root, CPU after two
+  samples, RAM used/available/usable, level, temperature, plugged vs status,
+  new units and qualitative health. Check live data in authenticated API and
+  both Web modules with USB disconnected. Check root disabled/denied behavior
+  where safely possible and preserve SSH/TesterLab and identity.
+- Confirm no remote root action, no new permission, no DB migration,
+  no new listener, no SELinux change. Roll back Agent first if needed.
+
+Implementation committed; static review only in connector environment.
+No runtime or hardware PASS claimed. Core generated OpenAPI not yet exported
+because the full application cannot be run in this environment.
