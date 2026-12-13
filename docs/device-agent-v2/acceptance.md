@@ -1,5 +1,5 @@
 # Device Agent V2 — deployment and acceptance
-Specification, not a test report. Record PASS / FAIL / BLOCKED / NOT RUN with actual device, date, commit, command and observed evidence. Never fabricate physical test outcomes. Master currently runs on Mac.
+Specification, not a test report. Record PASS / FAIL / BLOCKED / NOT RUN with actual device, date, commit, command and observed evidence. Never fabricate physical test outcomes. Master currently runs on Mac. DA-00.5 replaces hosted Supabase DB with local self-hosted PostgreSQL; see [database.md](database.md). No DB installation on Agent-only nodes.
 ## Installer contract
 Document staging and installation entrypoint under deploy/device-agent/termux; support artifact from local checkout without Git on device. Trusted Termux/plugins with compatible signing, no unverified APK/curl-to-shell. Initial launch/permissions/pinning may require user action. Fail clearly on unsupported platform/ABI, unavailable deps/storage or incompatible plugins. No root requirement or SELinux weakening.
 Inputs: Master URL, display name, protected enrollment token, operator SSH public key, explicit SSH port (K20 preserves 18022). Never copy private key to phone or log secrets. Backup/merge existing SSH configuration and keys, validate config, key-only authentication, no root/password/keyboard-interactive login. Preserve recovery channel before changing SSH; no raw ADB/router ports. Preserve existing k20/k20-usb/k20-linux aliases as applicable; no mandatory hostname daemon.
@@ -11,6 +11,7 @@ Reported Redmi K20 Pro Android 14 ARM64, Magisk, SELinux Enforcing, Termux F-Dro
 | Gate | Required evidence |
 |---|---|
 | Unit/contract | Config/identity, collectors, protocol/auth, commands/log limits, sessions/reconnect; commands + test counts |
+| DA-00.5 local DB | Local PostgreSQL version/service/loopback target, Alembic schema, seed/admin/catalog, API smoke, restart persistence, backup/restore, no hosted DB dependency |
 | Master DB/API | Isolated migrations, enroll/replay/revoke, persistent offline inventory, dedup, RBAC, command results/audit, regressions |
 | FE | Lint/typecheck/build + focused tests, online/offline/unknown UI and Automation smoke |
 | Minimal install | Package before/after diff, native runtime version, no optional dependency |
@@ -31,4 +32,4 @@ Reported Redmi K20 Pro Android 14 ARM64, Magisk, SELinux Enforcing, Termux F-Dro
 Before interruptive tests ensure recovery and user readiness; use disposable credentials/isolated DB for destructive tests. No killing unrelated processes, router changes, security weakening or real DB reset to pass. If hardware or permissions unavailable mark BLOCKED/NOT RUN and provide exact manual steps.
 ## Handoff
 Document final deployment/update/uninstall, enrollment/revoke, SSH, server-status/server-start/ssh-restart, sv status/log paths, Master LAN startup and future loopback co-location (not proof Android Master works).
-Final report: overall PASS/PARTIAL PASS/BLOCKED; checkpoint statuses DA-00..DA-10; baseline/final HEAD/branches/commits/PRs; changed files and architecture deviations; installed package/plugin versions, owned paths, core services/permissions/resources; test commands/counts/exit codes; physical device/duration/USB/reboot/unlock/recovery evidence; separate fresh device evidence; UI/security regression; blockers, rollback and exact manual steps; confirm no unrelated apps or production deployment changed. Update roadmap with actual evidence. Owner acceptance remains required for unverified items.
+Final report: overall PASS/PARTIAL PASS/BLOCKED; checkpoint statuses DA-00..DA-10 including DA-00.5; baseline/final HEAD/branches/commits/PRs; changed files and architecture deviations; installed package/plugin versions, owned paths, core services/permissions/resources; test commands/counts/exit codes; physical device/duration/USB/reboot/unlock/recovery evidence; separate fresh device evidence; UI/security regression; blockers, rollback and exact manual steps; confirm no unrelated apps or production deployment changed. Update roadmap with actual evidence. Owner acceptance remains required for unverified items.
