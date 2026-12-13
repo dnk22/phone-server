@@ -19,7 +19,8 @@ class Settings:
         url = urlsplit(origin)
         local = url.hostname in ("localhost", "127.0.0.1", "::1")
         if (
-            not url.hostname
+            not origin.startswith(("https://", "http://"))
+            or not url.hostname
             or url.path
             or url.username is not None
             or url.query

@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import secrets
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -25,4 +26,11 @@ def identity(path: Path):
     data = json.loads(path.read_text())
     if UUID(data["agent_id"]).version != 4 or len(data["proof"]) != 43:
         raise ValueError("Invalid installation state")
+    if "credential" in data and (
+        not re.fullmatch(r"[a-f0-9]{64}", data["credential"])
+        or not re.fullmatch(r"device-[a-f0-9]{20}", data.get("device_id", ""))
+        or not data.get("origin")
+        or data.get("ws_path") != "/ws/v1/device-agents"
+    ):
+        raise ValueError("Invalid enrollment state")
     return data

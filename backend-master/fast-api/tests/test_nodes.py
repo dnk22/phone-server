@@ -104,6 +104,14 @@ class Nodes(unittest.TestCase):
                         headers={"Authorization": "Bearer " + r.json()["credential"]},
                     ):
                         self.fail("revoked connection accepted")
+                replacement = c.post(endpoint + "/reissue").json()
+                self.assertEqual(
+                    claim(replacement, agent_id=str(uuid4())).status_code, 409
+                )
+                renewed = claim(replacement).json()
+                self.assertTrue(renewed["credential"] != r.json()["credential"])
+                self.assertEqual(renewed["device_id"], first["device_id"])
+                self.assertEqual(c.post(endpoint + "/reissue").status_code, 409)
             finally:
                 conn.execute(
                     "UPDATE users SET is_system_admin=false WHERE email=%s",

@@ -27,13 +27,16 @@ def event(device_id, action, actor=None, outcome="ok", command=None):
     )
 
 
-async def issue(db, actor, device_id=None):
+async def issue(db, actor, device_id=None, *, renew=False):
     device_id = device_id or "device-" + secrets.token_hex(10)
     token = secrets.token_urlsafe(32)
     expires = datetime.now(UTC) + timedelta(minutes=10)
     await db.execute(
         tickets.insert().values(
-            digest=digest(token), device_id=device_id, expires_at=expires
+            digest=digest(token),
+            device_id=device_id,
+            expires_at=expires,
+            claim="renew" if renew else None,
         )
     )
     await db.execute(event(device_id, "invite", actor))
@@ -56,7 +59,7 @@ async def claim(db, token, body):
         f"agent-v2:{token}:{proof}".encode(),
         "sha256",
     ).hex()
-    if ticket.claim:
+    if ticket.claim and ticket.claim != "renew":
         active = await db.scalar(
             select(nodes.c.agent_id).where(
                 nodes.c.credential_digest == digest(credential)
@@ -66,14 +69,25 @@ async def claim(db, token, body):
             raise HTTPException(409, "Invitation already claimed")
     else:
         try:
-            await db.execute(
-                nodes.insert().values(
-                    device_id=ticket.device_id,
-                    agent_id=body.agent_id,
-                    name=body.name,
-                    credential_digest=digest(credential),
+            values = dict(name=body.name, credential_digest=digest(credential))
+            if ticket.claim == "renew":
+                restored = await db.execute(
+                    update(nodes)
+                    .where(
+                        nodes.c.device_id == ticket.device_id,
+                        nodes.c.agent_id == body.agent_id,
+                        nodes.c.revoked_at.is_not(None),
+                    )
+                    .values(**values, revoked_at=None)
                 )
-            )
+                if not restored.rowcount:
+                    raise HTTPException(409, "Wrong or active installation")
+            else:
+                await db.execute(
+                    nodes.insert().values(
+                        device_id=ticket.device_id, agent_id=body.agent_id, **values
+                    )
+                )
             await db.execute(
                 update(tickets)
                 .where(tickets.c.digest == ticket.digest)

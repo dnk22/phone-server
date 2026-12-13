@@ -13,7 +13,7 @@ from app.modules.identity.dependencies import AuthContext
 
 from .definitions import CONTROL, LOGS, VIEW
 from .enrollment import event, issue
-from .models import audit, nodes
+from .models import audit, nodes, tickets
 from .transport import request
 
 router = APIRouter(prefix="/infrastructure", tags=["Infrastructure"])
@@ -40,7 +40,7 @@ class Node(BaseModel):
     device_id: str
     agent_id: UUID
     name: str
-    online: bool
+    online: bool | None
     last_seen: datetime | None
     revoked_at: datetime | None
     stale: bool
@@ -61,6 +61,20 @@ async def invite(body: Invite, db: DB, admin: Admin, response: Response) -> Tick
     return Ticket(**await issue(db, admin.user_id, body.usb_device_id))
 
 
+@router.post("/nodes/{device_id}/reissue", operation_id="reissueAgent")
+async def reissue(
+    device_id: Device, db: DB, admin: Admin, response: Response
+) -> Ticket:
+    if not await db.scalar(
+        select(nodes.c.agent_id)
+        .where(nodes.c.device_id == device_id, nodes.c.revoked_at.is_not(None))
+        .with_for_update()
+    ):
+        raise HTTPException(409, "Revoke the installation first")
+    response.headers["Cache-Control"] = "no-store"
+    return Ticket(**await issue(db, admin.user_id, device_id, renew=True))
+
+
 @router.post("/nodes/{device_id}/revoke", operation_id="revokeAgent")
 async def revoke(device_id: Device, db: DB, admin: Admin) -> dict[str, bool]:
     stmt = update(nodes).where(
@@ -71,6 +85,14 @@ async def revoke(device_id: Device, db: DB, admin: Admin) -> dict[str, bool]:
     )
     if not result.rowcount:
         raise HTTPException(404, "Active node not found")
+    await db.execute(
+        update(tickets)
+        .where(
+            tickets.c.device_id == device_id,
+            (tickets.c.claim.is_(None) | (tickets.c.claim == "renew")),
+        )
+        .values(expires_at=datetime.now(UTC))
+    )
     await db.execute(event(device_id, "revoke", admin.user_id))
     await db.commit()
     try:
@@ -94,10 +116,12 @@ async def inventory(db, device_id=None):
     try:
         live = await request("")
     except HTTPException:
-        live = {}
+        live = None
     result = []
     for row in rows:
-        snapshot = live.get(row["device_id"]) if not row["revoked_at"] else None
+        snapshot = (
+            live.get(row["device_id"]) if live and not row["revoked_at"] else None
+        )
         stale = True
         if snapshot:
             age = (
@@ -105,7 +129,12 @@ async def inventory(db, device_id=None):
             ).total_seconds()
             stale = not -30 <= age <= 35
         result.append(
-            Node(**row, online=bool(snapshot), snapshot=snapshot, stale=stale)
+            Node(
+                **row,
+                online=bool(snapshot) if live is not None else None,
+                snapshot=snapshot,
+                stale=stale,
+            )
         )
     return result
 
@@ -157,6 +186,17 @@ async def command(db, actor, device_id, action, params):
         result = Result.model_validate(raw)
         if result.command_id != cid:
             raise HTTPException(502, "Unexpected response")
+        if result.ok and action == "logs.tail":
+            lines = result.result.get("lines")
+            if (
+                not isinstance(lines, list)
+                or len(lines) > params["lines"]
+                or any(not isinstance(line, str) or len(line) > 256 for line in lines)
+            ):
+                raise HTTPException(502, "Invalid log result")
+            result.result = {"lines": lines}
+        if action == "service.restart":
+            result.ok = result.ok and result.result.get("listening") is True
         outcome = "ok" if result.ok else "failed"
         return result
     except HTTPException as exc:

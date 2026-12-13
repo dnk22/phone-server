@@ -41,7 +41,9 @@ class AdbReachabilityResolver:
             address = ipaddress.ip_address(network.lan_ip_candidate)
         except ValueError as exc:
             raise ServiceError("ADB_DEVICE_UNREACHABLE", "The reported ADB endpoint is invalid.", status_code=409) from exc
-        if not address.is_private:
+        if not any(address in ipaddress.ip_network(cidr) for cidr in (
+            "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"
+        )):
             raise ServiceError(
                 "REMOTE_ADB_TRANSPORT_UNAVAILABLE",
                 "Public ADB endpoints are not allowed.",
