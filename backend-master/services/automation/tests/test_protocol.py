@@ -92,9 +92,25 @@ class Protocol(unittest.TestCase):
                     self.assertEqual(new.receive_json()["type"], "ready.ack")
                     with self.assertRaises(WebSocketDisconnect):
                         old.receive_json()
+                    sample["health"]["battery"].update(
+                        status="not_charging", health="good", charging=False,
+                        plugged=True, power_sources=["ac"], voltage_mv=4079,
+                        charge_counter_uah=2597726, max_charging_current_ua=976,
+                        max_charging_voltage_uv=4079091, technology="Li-poly",
+                    )
+                    sample["health"]["memory"] = dict(
+                        used_bytes=1751520 * 1024,
+                        usable_total_bytes=5640832 * 1024,
+                        physical_total_bytes=6 * 1024**3,
+                        available_bytes=3889312 * 1024,
+                    )
                     new.send_json(dict(b, type="heartbeat", snapshot=sample))
                     self.assertEqual(new.receive_json()["type"], "seen")
                     self.assertEqual(len(live), 1)
+                    stored = c.get("/internal/nodes").json()[node["device_id"]]["health"]
+                    self.assertEqual(stored["battery"]["status"], "not_charging")
+                    self.assertEqual(stored["battery"]["voltage_mv"], 4079)
+                    self.assertEqual(stored["memory"]["available_bytes"], 3889312 * 1024)
             self.assertFalse(live)
 
 
