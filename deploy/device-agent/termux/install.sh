@@ -36,6 +36,7 @@ if [[ ! -s "$root/config/agent.env" ]]; then
   [[ "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_PORT" -gt 1023 && "$SSH_PORT" -lt 65536 ]]
   [[ -s "$root/config/enrollment" || -s "$root/state/identity.json" ]]
   printf 'export MASTER_URL=%q AGENT_NAME=%q SSH_PORT=%q AGENT_LINK=%q\n' "$MASTER_URL" "$AGENT_NAME" "$SSH_PORT" "${AGENT_LINK:-lan}" > "$root/config/agent.env"
+  printf 'export AGENT_ROOT_TELEMETRY=%q\n' "${AGENT_ROOT_TELEMETRY:-false}" >> "$root/config/agent.env"
   if [[ -s "$root/config/master.crt" ]]; then echo 'export MASTER_CA="$HOME/server/config/master.crt"' >> "$root/config/agent.env"; fi
 fi
 source "$root/config/agent.env"
