@@ -19,6 +19,8 @@ export function formatMemoryMetric(usage: DeviceCapacityHealth | null) {
   return formatCapacityMetric(usage, {
     unitBytes: GIBIBYTE,
     percentTotal: usage?.usable_total_bytes ?? null,
+    displayTotal: usage?.usable_total_bytes ?? null,
+    unit: 'GiB',
   })
 }
 
@@ -26,20 +28,22 @@ export function formatStorageMetric(usage: DeviceCapacityHealth | null) {
   return formatCapacityMetric(usage, {
     unitBytes: DECIMAL_GIGABYTE,
     percentTotal: usage?.physical_total_bytes ?? null,
+    displayTotal: usage?.physical_total_bytes ?? null,
+    unit: 'GB',
   })
 }
 
 function formatCapacityMetric(
   usage: DeviceCapacityHealth | null,
-  options: { unitBytes: number; percentTotal: number | null }
+  options: { unitBytes: number; percentTotal: number | null; displayTotal: number | null; unit: string }
 ) {
-  if (usage?.used_bytes == null || usage.physical_total_bytes == null) {
+  if (usage?.used_bytes == null || options.displayTotal == null) {
     return { value: '—', detail: 'Unavailable' }
   }
 
   const used = formatGigabytes(usage.used_bytes, options.unitBytes, false)
   const total = formatGigabytes(
-    usage.physical_total_bytes,
+    options.displayTotal,
     options.unitBytes,
     true
   )
@@ -54,8 +58,8 @@ function formatCapacityMetric(
       : ''
 
   return {
-    value: `${used} GB`,
-    detail: `of ${total} GB${percent}`,
+    value: `${used} ${options.unit}`,
+    detail: `of ${total} ${options.unit}${percent}`,
   }
 }
 
