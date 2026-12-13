@@ -4,6 +4,8 @@ import { apiClient } from '@/services/api/api-client'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { type Node, endpoint, metric, usePermissions, state } from './nodes'
+import { batteryPercent, RESOURCE_LABELS, resources } from './presentation'
+import { ResourceMeter } from './components/resource-meter'
 
 function Fields({
   data,
@@ -49,7 +51,7 @@ function Logs({ id }: { id: string }) {
       <div className='flex flex-wrap gap-2'>
         <select
           aria-label='Service'
-          className='rounded-md border bg-background px-3'
+          className='h-9 cursor-pointer rounded-md border bg-background px-3 text-sm'
           disabled={logs.isPending}
           value={service}
           onChange={(e) => {
@@ -60,7 +62,7 @@ function Logs({ id }: { id: string }) {
           <option value='device-agent'>Device Agent</option>
           <option value='sshd'>SSH</option>
         </select>
-        <Button onClick={() => logs.mutate()} disabled={logs.isPending}>
+        <Button className='cursor-pointer' onClick={() => logs.mutate()} disabled={logs.isPending}>
           Read logs
         </Button>
       </div>
@@ -91,12 +93,13 @@ export function Detail({ node }: { node: Node }) {
   const s = node.snapshot
   const h = s?.health
   const sv = s?.services
+  const usage = resources(node)
   const capacity = (kind: 'memory' | 'storage') =>
     metric(h?.[kind].used_bytes, ' GiB', 2 ** 30)
   return (
-    <Tabs defaultValue='Overview' className='mt-3 min-w-0'>
+    <Tabs defaultValue='Overview' className='mt-3 min-w-0 gap-4'>
       <div className='overflow-x-auto'>
-        <TabsList>
+        <TabsList className='min-w-max'>
           {[
             'Overview',
             'Health',
@@ -104,7 +107,7 @@ export function Detail({ node }: { node: Node }) {
             'Network',
             ...(can('logs') && state(node) === 'Online' ? ['Logs'] : []),
           ].map((key) => (
-            <TabsTrigger key={key} value={key}>
+            <TabsTrigger key={key} value={key} className='cursor-pointer'>
               {key}
             </TabsTrigger>
           ))}
@@ -115,7 +118,7 @@ export function Detail({ node }: { node: Node }) {
           {state(node)} · Live actions unavailable
         </p>
       )}
-      <TabsContent value='Overview'>
+      <TabsContent value='Overview' className='rounded-lg border px-3 sm:px-4'>
         <Fields
           data={{
             'Device ID': node.device_id,
@@ -134,7 +137,13 @@ export function Detail({ node }: { node: Node }) {
           }}
         />
       </TabsContent>
-      <TabsContent value='Health'>
+      <TabsContent value='Health' className='min-w-0'>
+        <div className='mb-2 grid grid-cols-2 gap-3 lg:grid-cols-4'>
+          {RESOURCE_LABELS.map((resource) => (
+            <ResourceMeter key={resource} label={resource} value={usage[resource]} className='rounded-lg border p-3' />
+          ))}
+          <ResourceMeter label='Battery' value={batteryPercent(node)} warn={false} className='rounded-lg border p-3' />
+        </div>
         <Fields
           data={{
             'CPU usage': metric(h?.cpu.usage_percent, '%'),
@@ -154,7 +163,7 @@ export function Detail({ node }: { node: Node }) {
           }}
         />
       </TabsContent>
-      <TabsContent value='Network'>
+      <TabsContent value='Network' className='rounded-lg border px-3 sm:px-4'>
         <Fields
           data={{
             Topology: s?.device.link,
@@ -164,7 +173,7 @@ export function Detail({ node }: { node: Node }) {
           }}
         />
       </TabsContent>
-      <TabsContent value='Services'>
+      <TabsContent value='Services' className='rounded-lg border p-3 sm:p-4'>
         <Fields
           data={{
             'Supervisor running': sv?.supervisor,
@@ -178,7 +187,7 @@ export function Detail({ node }: { node: Node }) {
         />
         {can('control') && (
           <Button
-            className='mt-4'
+            className='mt-4 cursor-pointer'
             variant='outline'
             disabled={
               state(node) !== 'Online' || restart.isPending || !sv?.sshd.enabled
