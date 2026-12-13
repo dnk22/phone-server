@@ -1,5 +1,5 @@
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -152,10 +152,30 @@ class Boundaries(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(HTTPException) as offline:
             await dispatch("missing", cmd)
         self.assertEqual(offline.exception.status_code, 409)
-        session = Session(AsyncMock(), {})
+        session = Session(AsyncMock(), {}, snapshot={"checked_at": datetime.now(UTC).isoformat()})
         session.ws.send_json.side_effect = asyncio.TimeoutError()
         with patch.dict(live, {"target": session}):
             with self.assertRaises(HTTPException) as timeout:
                 await dispatch("target", cmd)
             self.assertEqual(timeout.exception.status_code, 504)
             self.assertFalse(session.pending)
+
+    async def test_stale_dispatch_never_sends_command(self):
+        import time
+        from unittest.mock import AsyncMock
+        from fastapi import HTTPException
+        from app.integrations.device_agents.connections import Command, Session, dispatch
+
+        cmd = Command(command_id=uuid4(), action="service.restart", params={"service": "sshd"})
+        for sample_age, heartbeat_age in [(36, 0), (-31, 0), (0, 31)]:
+            session = Session(
+                AsyncMock(), {},
+                snapshot={"checked_at": (datetime.now(UTC) - timedelta(seconds=sample_age)).isoformat()},
+                last_heartbeat=time.monotonic() - heartbeat_age,
+            )
+            with patch.dict(live, {"target": session}):
+                with self.assertRaises(HTTPException) as stale:
+                    await dispatch("target", cmd)
+                self.assertEqual(stale.exception.status_code, 409)
+                session.ws.send_json.assert_not_called()
+                self.assertFalse(session.pending)
