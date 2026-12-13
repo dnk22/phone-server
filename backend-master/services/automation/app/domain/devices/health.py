@@ -10,6 +10,15 @@ class BatteryHealth:
     level_percent: int | None = None
     charging: bool | None = None
     temperature_c: float | None = None
+    status: str | None = None
+    health: str | None = None
+    plugged: bool | None = None
+    power_sources: list[str] | None = None
+    voltage_mv: int | None = None
+    charge_counter_uah: int | None = None
+    max_charging_current_ua: int | None = None
+    max_charging_voltage_uv: int | None = None
+    technology: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +32,7 @@ class MemoryHealth:
     used_bytes: int | None = None
     physical_total_bytes: int | None = None
     usable_total_bytes: int | None = None
+    available_bytes: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +68,15 @@ def health_from_payload(value: object) -> DeviceHealth | None:
             level_percent=_bounded_int(battery.get("level_percent"), 0, 100),
             charging=_bool(battery.get("charging")),
             temperature_c=_temperature(battery.get("temperature_c")),
+            status=_choice(battery.get("status"), ("unknown", "charging", "discharging", "not_charging", "full")),
+            health=_choice(battery.get("health"), ("unknown", "good", "overheat", "dead", "over_voltage", "unspecified_failure", "cold")),
+            plugged=_bool(battery.get("plugged")),
+            power_sources=_sources(battery.get("power_sources")),
+            voltage_mv=_bounded_int(battery.get("voltage_mv"), 0, 30000),
+            charge_counter_uah=_bounded_int(battery.get("charge_counter_uah"), 0, 100000000),
+            max_charging_current_ua=_bounded_int(battery.get("max_charging_current_ua"), 0, 100000000),
+            max_charging_voltage_uv=_bounded_int(battery.get("max_charging_voltage_uv"), 0, 100000000),
+            technology=_short_string(battery.get("technology")),
         ),
         cpu=CpuHealth(
             usage_percent=_bounded_float(cpu.get("usage_percent"), 0, 100),
@@ -65,6 +84,7 @@ def health_from_payload(value: object) -> DeviceHealth | None:
         ),
         memory=MemoryHealth(
             used_bytes=_non_negative_int(memory.get("used_bytes")),
+            available_bytes=_non_negative_int(memory.get("available_bytes")),
             physical_total_bytes=_non_negative_int(memory.get("physical_total_bytes")),
             usable_total_bytes=_non_negative_int(memory.get("usable_total_bytes")),
         ),
@@ -116,3 +136,19 @@ def _bounded_float(value: object, minimum: float, maximum: float) -> float | Non
 
 def _temperature(value: object) -> float | None:
     return _bounded_float(value, -40, 150)
+
+
+def _choice(value: object, choices: tuple[str, ...]) -> str | None:
+    return value if isinstance(value, str) and value in choices else None
+
+
+def _sources(value: object) -> list[str] | None:
+    if not isinstance(value, list) or len(value) > 4:
+        return None
+    if any(not isinstance(item, str) or item not in ("ac", "usb", "wireless", "dock") for item in value):
+        return None
+    return list(dict.fromkeys(value))
+
+
+def _short_string(value: object) -> str | None:
+    return value if isinstance(value, str) and len(value) <= 32 else None
