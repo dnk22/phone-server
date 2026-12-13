@@ -79,4 +79,30 @@ checks against the isolated test DB, all Core and Automation tests, OpenAPI chec
 web lint/build and full browser suite, then focused K20/ADB smoke. Do not
 interrupt the existing K20 or mutate dev data solely to validate the new
 association; use disposable test identities and a controlled physical test
-where feasible. Runtime results are pending; no new PASS is claimed.
+where feasible.
+
+### DA-11 validation on 13 December 2026 ICT
+
+Validated corrective head `4dedbc2` plus the sign-in label association fix.
+The corrective branch originally passed 13 of 16 browser tests. Three
+sign-in checks could not locate the input by label because hardcoded IDs
+overrode FormControl's generated IDs. Removing those two attributes restored
+the existing accessibility contract and all tests passed on rerun.
+
+| Gate | Result |
+|---|---|
+| Isolated migration and schema | PASS. `phone_server_test` at `127.0.0.1:5433` advanced online from `20261213_0010` to `20261213_0011 (head)`. `alembic check` detected no pending operations and `app.scripts.verify_database_schema` passed. |
+| Core and Automation | PASS. Full unittest discovery passed 5 Core and 8 Automation tests, covering binding conflicts, retry and credential preservation, registry restart and USB detach/reattach, stale/future/expired snapshots, offline commands, fresh dispatch correlation and timeout cleanup. |
+| OpenAPI | PASS. `app.scripts.check_openapi --check-file` matched 69 paths and 107 schemas. The authenticated internal mapping route is excluded from public OpenAPI. |
+| Baseline browser | Confirmed 11 failures and 2 passes at `9f634a7`, with the three auth form files failing for missing QueryClient context. The baseline checkout used the same installed dependencies and Chrome as the corrective run to control for runtime differences. |
+| Corrective browser and build | PASS. Full Vitest browser suite passed 16 tests in 5 files using local headless Chrome. ESLint, `tsc -b` and `vite build` passed. |
+| K20 physical | PASS against isolated corrective Master. Verified strict Wi-Fi SSH and unchanged host fingerprint, authorized USB and the original raw canonical ID. A disposable Agent on K20 enrolled over WSS and returned version 2.0.0. Linked the real USB identity to its Agent-first ID in the test DB. Automation restart loaded the mapping and returned the original Agent-first ID on USB, with fresh WSS and successful command dispatch. The physical cable remained attached during this test. |
+| Existing K20 | The installed Agent remained online under its original ID and PID. sshd retained its PID and fingerprint, and TesterLab returned HTTP 200. No K20 service was uninstalled. The disposable processes and test enrollment were cleaned up. |
+
+The dev database remains at `20261213_0010`. If the dev services
+auto-reload into the corrective checkout before its schema is applied,
+Automation defers USB discovery and reports an unavailable mapping. This was
+observed during the checkout. The isolated smoke passed with `0011`.
+Apply the approved schema migration before running the corrective Master
+against dev. DA-06 live uninstall and DA-10 fresh-device gates remain
+outside DA-11.

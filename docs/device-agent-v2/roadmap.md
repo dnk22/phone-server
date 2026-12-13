@@ -47,7 +47,7 @@ Audit actual HS-03 runtime; adopt existing Termux/runit/SSH and scripts. Deploy 
 Separate compatible clean Android without Debian/Node/PoC. Only supported provisioning + new installer; distinct enrollment and identity, multi-Agent coexistence, visible in Master, SSH, telemetry, boot/recovery, repeat install/update/uninstall on safe disposable target. Gate: reproducible fresh install, no optional dependencies, actual device evidence and manual prerequisites. No separate device = BLOCKED/PARTIAL; K20 is not substitute.
 ## Development acceptance
 
-The owner approved V2 with shared EDB 5432 retained. Focused verification results are recorded in acceptance.md. The wider browser suite still has failures in older auth form tests. DA-06 still
+The owner approved V2 with shared EDB 5432 retained. Focused verification results are recorded in acceptance.md. DA-11 records the fix and the passing browser rerun. DA-06 still
 requires a live uninstall on a disposable device. DA-09 passed the unplugged Wi-Fi SSH test. DA-10 requires a second compatible Android.
 See [test results and remaining hardware gates](acceptance.md#v2-development-acceptance).
 
@@ -58,7 +58,6 @@ Run automated and physical gates, record actual results, versions/timings/commit
 
 After PR #3 merged, corrective branch `fix/device-agent-v2-p1` implements
 confirmed USB identity reconciliation, backend stale-command protection and
-auth browser test harness corrections. Status: **IMPLEMENTED — validation
-pending**. See acceptance.md for the required checks. DA-06 live uninstall
+auth browser test harness corrections. Status: **PASS**. Verified on the isolated test database and a real K20 with a disposable WSS enrollment and USB association. See [DA-11 evidence](acceptance.md#da-11-validation-on-13-december-2026-ict). DA-06 live uninstall
 and DA-10 separate-device acceptance remain outstanding; no new feature
 scope or hardware PASS is implied.
