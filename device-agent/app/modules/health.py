@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import shutil
 import subprocess
@@ -56,6 +57,7 @@ class DeviceHealthCollector:
         self._latest: dict[str, object] | None = None
         self._lock = asyncio.Lock()
         self.root = RootTelemetry(root_telemetry)
+        self._memory_available: bool | None = None
 
     async def snapshot(self) -> dict[str, object] | None:
         async with self._lock:
@@ -88,8 +90,14 @@ class DeviceHealthCollector:
                 self._previous_cpu_times,
                 fast.cpu_times,
             )
-            if fast.cpu_times is not None:
-                self._previous_cpu_times = fast.cpu_times
+            self._previous_cpu_times = fast.cpu_times
+            memory_available = fast.memory.get("used_bytes") is not None
+            if self._memory_available != memory_available:
+                if not memory_available:
+                    logging.warning("RAM telemetry unavailable: check native /proc/meminfo MemTotal/MemAvailable")
+                elif self._memory_available is False:
+                    logging.info("RAM telemetry restored")
+                self._memory_available = memory_available
 
             self._latest = {
                 "battery": fast.battery,
@@ -132,7 +140,7 @@ def _collect_battery(root: RootTelemetry | None = None) -> dict[str, object]:
     battery = _parse_battery(output)
     # Keep a valid native sample; use a single root sample when essential
     # fields are missing. Do not combine charging status from different reads.
-    if root and any(battery[k] is None for k in ("level_percent", "temperature_c", "charging")):
+    if root and root.enabled and any(battery[k] is None for k in ("level_percent", "temperature_c", "charging")):
         privileged = _parse_battery(root.read("battery") or "")
         if privileged["level_percent"] is not None:
             return privileged
@@ -179,7 +187,7 @@ def _read_cpu_times(root: RootTelemetry | None = None) -> CpuTimes | None:
     except OSError:
         output = ""
     parsed = _parse_cpu_times(output)
-    if parsed is None and root:
+    if parsed is None and root and root.enabled:
         parsed = _parse_cpu_times(root.read("cpu") or "")
     return parsed
 
