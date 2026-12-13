@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { RotateCw } from 'lucide-react'
 import { apiClient } from '@/services/api/api-client'
 import { cn } from '@/lib/utils'
+import { batteryHealthLabel, chargingLabel, powerSourceLabel } from '@/lib/device-telemetry'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -297,6 +298,9 @@ export function Detail({ node }: { node: Node }) {
             <Badge key={key} variant='outline' className='rounded-sm bg-card font-mono'>{key}</Badge>
           )) : <span className='text-muted-foreground'>{s ? 'None reported' : 'Unavailable'}</span>}
         </div>
+        {s?.device.capabilities.root_telemetry_enabled && (
+          <p className='text-xs text-muted-foreground'>Root telemetry: {s.device.capabilities.root_telemetry_available ? 'Available' : 'Not available / not yet required'}</p>
+        )}
       </TabsContent>
 
       <TabsContent value='Health' className='min-w-0'>
@@ -308,6 +312,8 @@ export function Detail({ node }: { node: Node }) {
           <HealthCard label='Memory (RAM)' value={usage.Memory}>
             <div>Used: {metric(h?.memory.used_bytes, ' GiB', 2 ** 30)}</div>
             <div>Usable: {metric(h?.memory.usable_total_bytes, ' GiB', 2 ** 30)}</div>
+            <div>Available: {metric(h?.memory.available_bytes, ' GiB', 2 ** 30)}</div>
+            <div>Physical (estimated): {metric(h?.memory.physical_total_bytes, ' GiB', 2 ** 30)}</div>
           </HealthCard>
           <HealthCard label='Storage' value={usage.Storage}>
             <div>Used: {metric(h?.storage.used_bytes, ' GiB', 2 ** 30)}</div>
@@ -315,8 +321,15 @@ export function Detail({ node }: { node: Node }) {
           </HealthCard>
           <HealthCard label='Battery & Thermal' value={batteryPercent(node)} warn={false}>
             {!online && <div>Last level: {metric(h?.battery.level_percent, '%')}</div>}
-            <div>Charging: {yesNo(h?.battery.charging)}</div>
+            <div>Status: {chargingLabel(h?.battery)}</div>
+            <div>Power: {powerSourceLabel(h?.battery)}</div>
             <div>Temperature: {metric(h?.battery.temperature_c, ' °C')}</div>
+            <div>Health (Android): {batteryHealthLabel(h?.battery)}</div>
+            <div>Voltage: {h?.battery.voltage_mv == null ? 'Unavailable' : (h.battery.voltage_mv / 1000).toFixed(3) + ' V'}</div>
+            <div>Charge counter: {metric(h?.battery.charge_counter_uah, ' mAh', 1000)}</div>
+            <div>Max charging current: {metric(h?.battery.max_charging_current_ua, ' mA', 1000)}</div>
+            <div>Max charging voltage: {metric(h?.battery.max_charging_voltage_uv, ' V', 1000000)}</div>
+            <div>Technology: {h?.battery.technology ?? 'Unavailable'}</div>
             <div>Uptime: {metric(h?.uptime_seconds, ' hours', 3600)}</div>
           </HealthCard>
         </div>
