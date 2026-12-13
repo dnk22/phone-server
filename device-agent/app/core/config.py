@@ -12,6 +12,7 @@ class Settings:
     home: Path
     port: int
     ca: str | None = None
+    root_telemetry: bool = False
 
     @classmethod
     def load(cls):
@@ -40,6 +41,7 @@ class Settings:
             Path(os.getenv("SERVER_HOME", Path.home() / "server")),
             port,
             os.getenv("MASTER_CA"),
+            os.getenv("AGENT_ROOT_TELEMETRY", "false").lower() == "true",
         )
 
     def tls(self):
