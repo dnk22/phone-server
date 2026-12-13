@@ -71,3 +71,31 @@ it('shows stale telemetry as Offline and preserves live operation guards', async
   await expect.element(screen.getByRole('button', { name: 'Restart SSH' })).toBeDisabled()
   expect(screen.getByRole('tab', { name: 'Logs' }).elements()).toHaveLength(0)
 })
+
+it('shows only the actions for the active node detail tab', async () => {
+  const screen = await detail(node, [
+    'infra.nodes.logs',
+    'infra.nodes.control',
+  ])
+  for (const name of ['Overview', 'Health', 'Network']) {
+    await screen.getByRole('tab', { name }).click()
+    expect(screen.getByRole('button', { name: 'Restart SSH' }).elements()).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Read logs' }).elements()).toHaveLength(0)
+    expect(screen.getByRole('combobox', { name: 'Service' }).elements()).toHaveLength(0)
+  }
+
+  await screen.getByRole('tab', { name: 'Services' }).click()
+  await expect.element(screen.getByRole('button', { name: 'Restart SSH' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Read logs' }).elements()).toHaveLength(0)
+  expect(screen.getByRole('combobox', { name: 'Service' }).elements()).toHaveLength(0)
+
+  await screen.getByRole('tab', { name: 'Logs' }).click()
+  const actions = screen.getByRole('group', { name: 'Log actions' })
+  await expect.element(actions.getByRole('combobox', { name: 'Service' })).toBeVisible()
+  await expect.element(actions.getByRole('button', { name: 'Read logs' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Restart SSH' }).elements()).toHaveLength(0)
+
+  await screen.getByRole('tab', { name: 'Overview' }).click()
+  expect(screen.getByRole('button', { name: 'Read logs' }).elements()).toHaveLength(0)
+  expect(screen.getByRole('combobox', { name: 'Service' }).elements()).toHaveLength(0)
+})
