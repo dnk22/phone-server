@@ -1,3 +1,4 @@
+import { chargingLabel } from '@/lib/device-telemetry'
 import {
   Activity,
   BatteryCharging,
@@ -29,12 +30,7 @@ export function DeviceInformation({ device }: DeviceInformationProps) {
   const freshness = useHealthFreshness(health?.updated_at ?? null)
   const memory = formatMemoryMetric(health?.memory ?? null)
   const storage = formatStorageMetric(health?.storage ?? null)
-  const chargingState =
-    health?.battery.charging == null
-      ? 'Unavailable'
-      : health.battery.charging
-        ? 'Charging'
-        : 'Discharging'
+  const chargingState = chargingLabel(health?.battery)
 
   return (
     <div className='space-y-4'>
