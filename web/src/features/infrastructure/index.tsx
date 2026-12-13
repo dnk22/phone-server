@@ -36,18 +36,18 @@ export function Infrastructure(props: InfrastructureProps) {
   return (
     <Main className='flex min-w-0 flex-1 flex-col gap-5'>
       {(overview || query.isPending || query.isError) && (
-      <div className='flex items-center justify-between gap-3'>
-        <div className='min-w-0'>
-          <h2 className='text-2xl font-bold tracking-tight'>
-            {overview ? 'Infrastructure Overview' : 'Nodes'}
-          </h2>
-          <p className='mt-1 text-sm text-muted-foreground'>
-            {overview ? 'Monitor your infrastructure and server health.' : 'Manage enrolled server nodes.'}
-          </p>
-          <p className='mt-1 text-xs text-muted-foreground'>Updates every 5 seconds</p>
+        <div className='flex items-center justify-between gap-3'>
+          <div className='min-w-0'>
+            <h2 className='text-2xl font-bold tracking-tight'>
+              {overview ? 'Infrastructure Overview' : 'Nodes'}
+            </h2>
+            <p className='mt-1 text-sm text-muted-foreground'>
+              {overview ? 'Monitor your infrastructure and server health.' : 'Manage enrolled server nodes.'}
+            </p>
+            <p className='mt-1 text-xs text-muted-foreground'>Updates every 5 seconds</p>
+          </div>
+          {refresh}
         </div>
-        {refresh}
-      </div>
       )}
       {!query.isError && !query.isPending && unknownCount > 0 && (
         <div role='status' className='rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300'>
@@ -82,7 +82,12 @@ export function Infrastructure(props: InfrastructureProps) {
       ) : props.page === 'overview' ? (
         <InfrastructureOverview nodes={query.data ?? []} />
       ) : (
-        <NodeList nodes={query.data ?? []} selection={props.selection} onSelectionChange={props.onSelectionChange} refresh={refresh} />
+        <NodeList
+          nodes={query.data ?? []}
+          selection={props.selection}
+          onSelectionChange={props.onSelectionChange}
+          refresh={refresh}
+        />
       )}
     </Main>
   )
