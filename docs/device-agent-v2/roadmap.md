@@ -7,6 +7,7 @@ Start from latest dev. No V1 backward compatibility; replace both sides and remo
 |---|---|---|---|
 | DA-00 | Architecture & contract | — | APPROVED (docs) |
 | DA-00.5 | Master local PostgreSQL | DA-00 | PASS ([2026-12-13 evidence](database.md#validation-evidence)) |
+| DA-00.5.1 | Postgres.app migration | DA-00.5 | PARTIAL PASS ([shared EDB retained](database.md)) |
 | DA-01 | Agent Foundation | DA-00 | PENDING |
 | DA-02 | Master Enrollment & Registry | DA-00.5 | PENDING |
 | DA-03 | Connection & Protocol | DA-01, DA-02 | PENDING |
@@ -22,6 +23,8 @@ DA-00.5 and DA-01 are technically independent; owner requests DA-00.5 execution 
 Approved scope/boundaries, source layout, identity/enrollment, protocol, Master ownership, deployment and acceptance. Re-audit latest dev and finalize exact schemas/DB boundary in docs before code. Gate: no ambiguity about single Master, outbound-only Agent, core-only defaults.
 ## DA-00.5 — Master local PostgreSQL
 Replace hosted Supabase DB with the already installed native self-hosted PostgreSQL on current Master Mac. Use the dedicated phone-server cluster, preferred configurable port 5433, separate PGDATA and service; reuse the tested 5433 instance if suitable. Leave shared 5432 untouched. PostgreSQL is an independently OS-managed service; BE start/stop/restart never controls its lifecycle. See [database.md](database.md) for the full implementation and acceptance gate. Fresh local schema via Alembic and existing seed/admin/catalog flow; no mandatory data import, no modification of remote DB, no PostgreSQL dependency for Agent-only nodes. Gate: dedicated init/service/port isolation, actual local DB, frontend login, migrations/schema, API/RBAC/auth smoke, restart persistence, backup/restore and no Supabase runtime dependency. Must pass before DA-02.
+## DA-00.5.1 — macOS lifecycle
+Postgres.app owns the migrated Phone Server instance. The former project LaunchAgent is retired. EDB removal remains blocked pending authorized inventory and verified backups of the separate 5432 service. See [database.md](database.md).
 ## DA-01 — Agent Foundation
 Refactor toolkit into feature modules, config/logging/errors, entrypoint, persistent installation identity, platform probes, dependency audit (native Android/Bionic), unit test foundation. Reuse correct existing collectors. Gate: config/identity/restart/update/malformed state/distinct ID tests, secret redaction, Termux native import/entrypoint smoke (hardware portion marked blocked if unavailable), no mandatory Debian.
 ## DA-02 — Master Enrollment & Registry

@@ -1,5 +1,5 @@
 # Device Agent V2 — approved implementation program
-Approved by project owner 2026-12-13. Baseline dev @ 63a3835498356aeaa0f6be3e620952fd59983f57. DA-00.5 passed on macOS. DA-01 onward pending.
+Approved by project owner 2026-12-13. Baseline dev @ 63a3835498356aeaa0f6be3e620952fd59983f57. DA-00.5 passed on macOS. DA-00.5.1 migrated Phone Server to Postgres.app with shared EDB removal pending. DA-01 onward pending.
 Read in order:
 1. [Architecture](architecture.md) — DA-00 decisions, source and deployment boundaries.
 2. [Contracts](contracts.md) — identity, enrollment, protocol, telemetry, commands and Master.

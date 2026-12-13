@@ -9,7 +9,7 @@
 ## Architecture invariants
 - Single logical Master, many outbound headless Agents. Master can move hosts or coexist with an Agent; no election, HA or cluster of Masters.
 - Web -> Core FastAPI authorization/public API -> internal services. Agent initiates enrollment/authenticated WS; no Agent Web UI or inbound HTTP API. Never expose internal Automation/Gateway, raw ADB or PostgreSQL publicly.
-- Dedicated local PostgreSQL cluster for Master (5433 preferred/configurable), standalone native service, private PGDATA and loopback. BE does not manage DB lifecycle. Never touch other clusters (including existing 5432) to satisfy this project. Supabase migration is a clean local schema + seed; do not modify remote DB or add fallback.
+- Dedicated local PostgreSQL cluster for Master (5433 preferred/configurable), private PGDATA and loopback. Postgres.app alone owns lifecycle on macOS. Keep only status and logical archive utilities in the repo. Use the native service manager on other hosts. BE does not manage DB lifecycle. Never touch other clusters (including existing 5432) to satisfy this project. Supabase migration is a clean local schema + seed; do not modify remote DB or add fallback.
 - Agent Core on Termux native: Python, OpenSSH, runit (device-agent and sshd only by default), health/network/logs, boot/recovery. Debian, Node, databases, Master and other apps are optional. Keep OS supervisor separate from Agent. No arbitrary shell commands, default root, custom supervisor or unnecessary runtime.
 - Use shared canonical device identity and current approved V2 protocol; preserve existing USB/LAN streaming and unrelated functionality. WAN presence does not imply WAN ADB access.
 

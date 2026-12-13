@@ -1,56 +1,38 @@
-# DA-00.5 — Dedicated self-hosted PostgreSQL
-**PASS on macOS, 2026-12-13.** The dedicated development cluster is running.
-[Deployment, configuration, backup, relocation and rollback](../../deploy/postgresql/README.md)
-are maintained with the scripts. This checkpoint ends before DA-01.
+# DA-00.5.1 — Postgres.app on the Master Mac
 
-## Deployment
+**PARTIAL PASS, 2026-12-13.** The Phone Server cutover passed. Removing the
+separate EDB instance remains blocked. DA-00.5 passed on the previous deployment
+([original evidence at the merged revision](https://github.com/dnk22/phone-server/blob/0c71eb1/docs/device-agent-v2/database.md)).
+No Agent changes are part of this checkpoint.
 
-Reused the private PostgreSQL 19.0 instance from the earlier test on port 5433.
-The installed binaries are in `/Library/PostgreSQL/19/bin`. No reinstall,
-upgrade, new instance, cloud data import or changes to other clusters.
-Data remains under `~/Library/Application Support/PhoneServer/data`. The
-private peer socket is in its parent and the rotating logs are in the sibling
-`logs` directory. The Mac login user administers the dedicated cluster.
+## Current deployment
 
-## Approved target
-| Item | Value |
+Postgres.app 3.0 manages **Phone Server** with PostgreSQL 19.0. Use the app's
+Start and Stop controls. Its server entry has start at login enabled. The
+backend, Makefile and Agent have no lifecycle hooks. For first install, role
+provisioning, PATH, backups and host migration see the [runbook](../../deploy/postgresql/README.md).
+
+| Setting | Value |
 |---|---|
-| Logical cluster | phone-server |
-| OS service label | phone-server-postgresql (or documented platform-qualified equivalent) |
-| Binaries | Reuse installed compatible PostgreSQL; no reinstall/upgrade by default |
-| Port | 5433 preferred, configurable after conflict check |
-| Listen | 127.0.0.1 only |
-| Encoding | UTF-8 |
-| Authentication | SCRAM-SHA-256, password-protected TCP; restrict local socket access |
-| Databases | phone_server_dev, phone_server_test; future phone_server production separately |
-| App role | phone_server, LOGIN, NOSUPERUSER, NOCREATEDB, NOCREATEROLE; dedicated administrator separate |
-| Storage | Dedicated private PGDATA and logs outside checkout/Git |
-| Lifecycle | Independent OS-managed service; no BE/Agent dependency |
-
-No HA, cluster replication, Docker requirement, Supabase stack or remote fallback. Dev/test are separate DBs within this dedicated development instance. PostgreSQL is optional for Agent-only devices. Do not force production/dev into the same instance later.
-
-## Local workflow
-
-The seven explicit db targets call `deploy/postgresql/cluster.py`. The macOS
-LaunchAgent starts at user login, independent of the terminal. It does not
-restart a manually stopped database. The script validates the dedicated
-cluster identifier, launchd job, private paths and endpoint. It refuses the
-shared port and unmarked directories. Set both application URLs in private
-env files as described in the [Core README](../../backend-master/fast-api/README.md).
-Use online Alembic. Revision 0006 reads live data and cannot run as offline SQL.
+| PGDATA | `~/Library/Application Support/Postgres/phone-server-19` |
+| Binary directory | `/Applications/Postgres.app/Contents/Versions/19/bin` |
+| Cluster name and endpoint | `phone-server`, `127.0.0.1:5433` only |
+| Encoding and authentication | UTF8, SCRAM-SHA-256 for TCP, peer on owner-only Unix socket |
+| Application | `phone_server` owns `phone_server_dev` and `phone_server_test`, no superuser, create-role or create-db privileges |
+| Administration | Separate login role. Protected libpq password file outside the repo. |
 
 ```sh
-make db-init
-make db-start
+open /Applications/Postgres.app
 make db-status
 make backend-migrate
-make backend-create-admin
 make backend-run
+# From another terminal
 curl -i http://127.0.0.1:8000/ready
 ```
-Run the admin command during initial setup. Check readiness from another terminal.
-Use `make db-stop` and `make db-restart` for explicit maintenance. Core and
-`make run` do not manage database lifecycle. Restart Core after editing its environment.
+
+Use `make backend-create-admin` for a new deployment. Existing accounts and
+password hashes were restored. Alembic revision 0006 reads live rows and
+requires online migrations.
 
 ## Test database
 
@@ -84,19 +66,64 @@ are accepted. Keep the source intact during relocation.
 
 ## Validation evidence
 
-macOS, 2026-12-13, PR #1, implementation 2c4439c after branch update ab24ade.
-Successful commands exited 0. Rejection tests deliberately returned nonzero.
+Mac, 2026-12-13. Base dev 0c71eb1 after PR #1. Utilities b26db6e.
+The signed Desktop DMG was checked with codesign and spctl. The server and
+CLI tools use the installed app bundle. macOS reported AppTranslocation for
+the GUI process. Actual reboot and login behavior were not tested.
 
-| Gate | Result |
+| Check | Observed result |
 |---|---|
-| Service | `make db-init` twice and `make db-status` kept PID 89683. `make db-restart` returned ready with PID 90041. Clean shutdown recorded by PostgreSQL. |
-| Persistence | `plutil -lint` passed for `~/Library/LaunchAgents/phone-server-postgresql.plist`. Loaded in the login domain with RunAtLoad true, KeepAlive false. Login registration verified without logging out or rebooting. |
-| Isolation | netstat showed only 127.0.0.1:5433 for the dedicated server. SQL verified UTF8, SCRAM verifier and HBA, peer socket, app role without superuser, create-role or create-db. Both dev and test connected over TCP. Test registration changed the test user count from 2 to 3, dev stayed at 1. |
-| Migrations | `make backend-migrate` on both databases verified head 20260808_0009 and required indexes and constraints. `alembic check` reported no operations. Sync preserved 2 products, 4 features and 6 permissions with zero drift. Seed preserved 4 groups and 11 menus. Admin CLI confirmed the existing admin. |
-| Regression | `make backend-build`, Core import and `python -m app.scripts.check_openapi --check-file` passed, 59 paths and 101 schemas. All 3 unittest checks passed with the test env. |
-| Auth and APIs | Local HTTP smoke verified admin login, JWT signature and subject, refresh rotation, logout, users, products, features, plans, subscriptions, menus, effective permissions and navigation. Regular user checks included HttpOnly cookies and 401/403. |
-| Browser | Playwright with headless Chrome at 127.0.0.1:5173/sign-in returned 200 on login and navigation, redirected to /cms/automation/devices and returned 200 on auth/me after reload. |
-| Lifecycle | Core on port 18055 stopped as PID 90086 and restarted as 90088 while PostgreSQL retained PID 90041. `make db-stop` produced readiness 503 and health database unavailable. A temporary listener on 5433 survived a rejected db-start. After releasing it, `make db-start` recovered readiness 200 and admin access without restarting Core. PostgreSQL PID 90136. |
-| Backup | Custom pg_dump mode 600 restored into phone_server_restore_90158. Head, 1 user, 11 menus and 6 permissions matched dev. Removed disposable DB. Restore to active dev rejected. |
-| Shared service | Read-only observations before and after showed system/postgresql-19 PID 85007, the same binary, data path, plist and directory metadata, and unchanged wildcard 5432 listeners. No connection or config changes to this service during dedicated deployment. The wildcard binding is a separate host observation. |
-| Scope | No hosted runtime settings in active env files. No Agent changes, other host deployment, physical restart or fresh initdb performed. Linux and Termux remain untested. |
+| Inventory and backup | Two application DBs and a separate empty postgres DB on the old 5433 cluster. Paused Core writers. Saved roles without password verifiers, config, local secrets, plist and zsh backup in a 0700 directory. Both pg_dump custom archives passed pg_restore list, full decode and SHA-256 verification. |
+| Restore | Recreated the app role with the preserved password and a new SCRAM verifier. Restored each archive in one transaction into fresh storage. Before resuming Core, counts and ordered row-content hashes matched all 12 public tables in each DB. The two env files matched their backups byte for byte, mode 0600. |
+| Database | `make backend-migrate` exited 0 on dev and test at 20260808_0009. Schema, constraints, indexes and Alembic check passed. Sync and seed retained 2 products, 4 features, 6 permissions, 4 menu groups and 11 menus. |
+| API | All 3 unittest checks passed. Admin login, signed JWT, refresh rotation, logout, effective permissions, subscription, catalog and navigation HTTP checks passed. OpenAPI matched 59 paths and 101 schemas. |
+| Browser | Chrome via Playwright on port 5173 returned 200 on login and navigation. Redirected to /cms/automation/devices, auth/me 200 after reload. |
+| Isolation | Stopping Core PID 92585 and restarting as 92587 left PostgreSQL PID 92488 unchanged. Quitting and reopening Postgres.app changed /ready from 200 to 503 and back to 200. Login and data persisted. Final observed server PID 93360. |
+| Utilities | db-status ready. db-backup and db-restore passed on the new server. Disposable restore matched head, 1 user, 11 menus and 6 permissions. Disposable copy removed. Attempts to restore to dev or use 5432 failed as intended. |
+
+## Legacy inventory and remaining blocker
+
+- Unloaded the old phone-server-postgresql user LaunchAgent and moved its
+  definition outside LaunchAgents. Old dedicated PGDATA is stopped and retained.
+  Replaced the EDB PATH entry in .zshrc. Finder moved standalone pgAdmin 4
+  9.20 to Trash. Its user profile remains.
+- No installed Homebrew PostgreSQL or libpq formula or service was found.
+  The inactive Homebrew 18 data directory remains intact. The postgres and
+  _postgres system accounts were left intact.
+- EDB PostgreSQL 19.0 remains active as system/postgresql-19 PID 85007 at
+  wildcard port 5432. Its administrator login required a password and sudo
+  was unavailable without authentication. No role inventory, database backup
+  or removal was attempted beyond the failed access check. Preserve the
+  LaunchDaemon, Stack Builder and EDB installation. Wildcard binding alone
+  does not establish Internet reachability.
+- Before removing EDB, obtain authorized access, inventory dependencies and
+  roles, stop affected writers, back up all databases and configuration and
+  verify isolated restores. Only then use the [EDB uninstaller](https://www.enterprisedb.com/docs/supported-open-source/postgresql/uninstalling/)
+  at `/Library/PostgreSQL/19/uninstall-postgresql.app`. Preserve old data
+  until deletion is separately approved. Do not remove Mac system accounts.
+
+## Rollback on this Mac
+
+The preserved source is `~/Library/Application Support/PhoneServer/data`.
+The migration directory is `~/Library/Application Support/PhoneServer/da0051-backup`.
+Protect these files. The pre-cutover snapshot excludes later writes.
+
+1. Stop writers, make new logical backups and reconcile post-cutover changes
+   before returning to the old snapshot. Check both saved archives with
+   `(cd "$HOME/Library/Application Support/PhoneServer/da0051-backup" && shasum -a 256 -c checksums)`.
+2. Disable start at login for Phone Server in Postgres.app, stop that server
+   and verify port 5433 is free. Keep the Postgres.app data directory intact.
+3. If the original EDB 19 binaries and PGDATA are intact, load only the
+   archived project definition for emergency rollback. Do not use it to
+   manage the new cluster. This command is temporary until logout.
+
+```sh
+base="$HOME/Library/Application Support/PhoneServer"
+test -x /Library/PostgreSQL/19/bin/postgres &&
+test -f "$base/data/phone-server.id" &&
+launchctl bootstrap "gui/$(id -u)" "$base/da0051-backup/phone-server-postgresql.plist"
+```
+
+4. Verify the old service, run Core with its unchanged env, check readiness,
+   counts and login. If the old binaries are unavailable, use logical restore
+   into a fresh compatible instance instead. Never run both on one port.

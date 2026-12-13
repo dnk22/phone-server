@@ -15,7 +15,7 @@ subscriptions, navigation, and OpenAPI contract export.
 3. Copy `.env.example` to a private `.env` (mode 600), replace the password
    placeholder and set three independent secrets. Prepare `.env.test` with
    separate secrets, APP_ENV=test and both URLs targeting phone_server_test.
-4. From the root run `make db-init` and `make db-status`. See the
+4. Start **Phone Server** in Postgres.app on macOS. Run `make db-status` from the root. See the
    [Mac PostgreSQL runbook](../../deploy/postgresql/README.md) for settings
    and the [isolated integration test](../../docs/device-agent-v2/database.md#test-database).
    Run `make backend-migrate` and `make backend-create-admin` from the repo root.
