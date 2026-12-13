@@ -154,6 +154,18 @@ class Registry(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await devices.get(canonical)).presence_sources, ["adb_usb"])
 
 
+    async def test_reserved_identity_does_not_merge_another_physical_device(self):
+        from app.core.errors import ServiceError
+
+        devices = DeviceRegistry()
+        probe = AdbDeviceProbe("usb", "other", "Phone", None, None, None)
+        reserved = DeviceRegistry._canonical_device_id(probe.physical_id)
+        await devices.configure_usb_aliases({"device-" + "f" * 20: reserved})
+        with self.assertRaises(ServiceError):
+            await devices.upsert_adb(probe)
+        self.assertEqual(await devices.list(), [])
+
+
 class Boundaries(unittest.IsolatedAsyncioTestCase):
     async def test_no_remote_or_loopback_adb(self):
         from unittest.mock import AsyncMock
@@ -190,6 +202,25 @@ class Boundaries(unittest.IsolatedAsyncioTestCase):
                 await dispatch("target", cmd)
             self.assertEqual(timeout.exception.status_code, 504)
             self.assertFalse(session.pending)
+
+    async def test_fresh_dispatch_returns_correlated_result(self):
+        from unittest.mock import AsyncMock
+        from app.integrations.device_agents.connections import Command, Session, dispatch
+
+        session = Session(AsyncMock(), {}, snapshot={"checked_at": datetime.now(UTC).isoformat()})
+        cmd = Command(command_id=uuid4(), action="agent.version", params={})
+
+        async def reply(message):
+            session.pending[message["command_id"]].set_result(
+                {"command_id": message["command_id"], "ok": True, "result": {"version": "2"}}
+            )
+
+        session.ws.send_json.side_effect = reply
+        with patch.dict(live, {"target": session}):
+            response = await dispatch("target", cmd)
+        self.assertEqual(response["command_id"], str(cmd.command_id))
+        self.assertTrue(response["ok"])
+        self.assertFalse(session.pending)
 
     async def test_stale_dispatch_never_sends_command(self):
         import time
