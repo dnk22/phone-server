@@ -15,9 +15,9 @@ from app.domain.devices.health import (
 )
 from app.integrations.adb.client import AdbClient
 
-_BATTERY_LEVEL = re.compile(r"^\s*level:\s*(\d+)", re.MULTILINE)
-_BATTERY_TEMPERATURE = re.compile(r"^\s*temperature:\s*(-?\d+)", re.MULTILINE)
-_POWERED = re.compile(r"^\s*(?:AC|USB|Wireless) powered:\s*(true|false)", re.MULTILINE)
+_POWERED = re.compile(r"^[ \t]*(AC|USB|Wireless|Dock) powered:[ \t]*(true|false)", re.MULTILINE)
+_STATUS = {1: "unknown", 2: "charging", 3: "discharging", 4: "not_charging", 5: "full"}
+_HEALTH = {1: "unknown", 2: "good", 3: "overheat", 4: "dead", 5: "over_voltage", 6: "unspecified_failure", 7: "cold"}
 _DATA_FREE = re.compile(r"Data-Free:\s*(\d+)K\s*/\s*(\d+)K total")
 _SYSTEM_SIZE = re.compile(r"System Size:\s*(\d+)")
 _RAM_TIERS_BYTES = tuple(
@@ -144,20 +144,37 @@ def _result_text(result: object) -> str:
 
 
 def _parse_battery(output: str) -> BatteryHealth:
-    level_match = _BATTERY_LEVEL.search(output)
-    temperature_match = _BATTERY_TEMPERATURE.search(output)
+    def number(key: str, minimum: int, maximum: int) -> int | None:
+        match = re.search(r"^[ \t]*" + re.escape(key) + r":[ \t]*(-?\d+)[ \t]*$", output, re.MULTILINE)
+        if not match:
+            return None
+        value = int(match.group(1))
+        return value if minimum <= value <= maximum else None
+
+    level = number("level", 0, 100)
+    scale = number("scale", 1, 100000)
+    if scale is not None and scale != 100:
+        raw = number("level", 0, scale)
+        level = round(raw * 100 / scale) if raw is not None else None
+    status = _STATUS.get(number("status", 1, 5))
     powered = _POWERED.findall(output)
-    level = int(level_match.group(1)) if level_match else None
-    temperature = (
-        round(int(temperature_match.group(1)) / 10, 1)
-        if temperature_match
-        else None
-    )
-    return BatteryHealth(
-        level_percent=level if level is not None and 0 <= level <= 100 else None,
-        charging=any(value == "true" for value in powered) if powered else None,
-        temperature_c=_valid_temperature(temperature),
-    )
+    sources = [name.lower() for name, value in powered if value == "true"]
+    temperature = number("temperature", -400, 1500)
+    technology = re.search(r"^[ \t]*technology:[ \t]*([^\r\n]{1,32})$", output, re.MULTILINE)
+    return BatteryHealth(**{
+        "level_percent": level,
+        "charging": None if status in (None, "unknown") else status == "charging",
+        "temperature_c": temperature / 10 if temperature is not None else None,
+        "status": status,
+        "health": _HEALTH.get(number("health", 1, 7)),
+        "plugged": bool(sources) if powered else None,
+        "power_sources": sources if powered else None,
+        "voltage_mv": number("voltage", 0, 30000),
+        "charge_counter_uah": number("Charge counter", 0, 100000000),
+        "max_charging_current_ua": number("Max charging current", 0, 100000000),
+        "max_charging_voltage_uv": number("Max charging voltage", 0, 100000000),
+        "technology": technology.group(1).strip() if technology else None,
+    })
 
 
 def _parse_cpu_times(output: str) -> CpuTimes | None:
@@ -193,12 +210,16 @@ def _parse_memory(output: str) -> MemoryHealth:
             values[match.group(1)] = int(match.group(2)) * 1024
     total = values.get("MemTotal")
     available = values.get("MemAvailable")
-    used = total - available if total is not None and available is not None else None
-    return MemoryHealth(
-        used_bytes=used,
-        physical_total_bytes=_normalize_capacity(total, _RAM_TIERS_BYTES),
-        usable_total_bytes=total,
-    )
+    if total is None or total <= 0:
+        total = None
+    if total is None or available is None or not 0 <= available <= total:
+        available = None
+    return MemoryHealth(**{
+        "used_bytes": total - available if total is not None and available is not None else None,
+        "physical_total_bytes": _normalize_capacity(total, _RAM_TIERS_BYTES),
+        "usable_total_bytes": total,
+        "available_bytes": available,
+    })
 
 
 def _parse_storage(output: str) -> StorageHealth | None:
@@ -251,10 +272,6 @@ def _parse_cpu_max_frequency(output: str) -> int | None:
         if value > 0:
             frequencies.append(value * 1000 if value < 100_000_000 else value)
     return max(frequencies) if frequencies else None
-
-
-def _valid_temperature(value: float | None) -> float | None:
-    return value if value is not None and -40 <= value <= 150 else None
 
 
 def _normalize_capacity(
