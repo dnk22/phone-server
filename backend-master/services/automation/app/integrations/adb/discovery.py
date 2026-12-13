@@ -9,6 +9,7 @@ import httpx
 from contextlib import suppress
 
 from app.application.devices.registry import DeviceRegistry
+from app.core.errors import ServiceError
 from app.integrations.adb.client import AdbClient, AdbCommandError
 from app.integrations.adb.health import AdbHealthCollector
 
@@ -121,6 +122,10 @@ class AdbDiscovery:
                 if health is not None:
                     await self._registry.update_adb_health(serial, health)
                 probed.add(serial)
+            except ServiceError:
+                self.available = False
+                self.last_error = "USB identity conflict"
+                logger.warning("USB identity conflict; device not published")
             except AdbCommandError as exc:
                 logger.warning("ADB device probe failed.", extra={"adb_serial": serial, "error": str(exc)})
         for serial in self._known_serials - probed:
