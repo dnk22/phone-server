@@ -60,3 +60,14 @@ it('keeps offline data readable while blocking live operations', async () => {
     .element(screen.getByText(/Offline · Live actions unavailable/))
     .toBeVisible()
 })
+
+it('shows stale telemetry as Offline and preserves live operation guards', async () => {
+  const screen = await detail({ ...node, stale: true }, [
+    'infra.nodes.logs',
+    'infra.nodes.control',
+  ])
+  await expect.element(screen.getByText(/Offline · Live actions unavailable — Telemetry is out of date/)).toBeVisible()
+  await screen.getByRole('tab', { name: 'Services' }).click()
+  await expect.element(screen.getByRole('button', { name: 'Restart SSH' })).toBeDisabled()
+  expect(screen.getByRole('tab', { name: 'Logs' }).elements()).toHaveLength(0)
+})
