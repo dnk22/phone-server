@@ -37,13 +37,10 @@ MEDIA_HOST ?= 0.0.0.0
 MEDIA_PORT ?= 8200
 AUTOMATION_HOST ?= 127.0.0.1
 AUTOMATION_PORT ?= 8300
-AUTOMATION_STREAM_HOST ?= 0.0.0.0
+AUTOMATION_STREAM_HOST ?= 127.0.0.1
 AUTOMATION_STREAM_PORT ?= 8301
-AUTOMATION_MASTER_URL ?= http://127.0.0.1:$(AUTOMATION_PORT)
-AUTOMATION_WORKER_WS_PUBLIC_URL ?= ws://127.0.0.1:$(AUTOMATION_PORT)/ws/v1/device-agents
 SCREEN_STREAM_GATEWAY_INTERNAL_URL ?= http://127.0.0.1:$(AUTOMATION_STREAM_PORT)
 SCREEN_STREAM_GATEWAY_PUBLIC_URL ?= ws://127.0.0.1:$(AUTOMATION_STREAM_PORT)
-DEVICE_AGENT_BOOTSTRAP_TOKEN ?= local-development-device-bootstrap-token-change-me
 SCREEN_STREAM_INTERNAL_TOKEN ?= local-development-stream-internal-token-change-me
 SCREEN_STREAM_PRODUCER_SOCKET_PATH ?= /tmp/phone-server-screen-stream-producer.sock
 SCREEN_STREAM_PRODUCER_ADAPTER ?= scrcpy
@@ -60,7 +57,7 @@ ADB_SERVER_PORT ?= 5037
 .PHONY: \
 	install run build \
 	web-install web-run web-build \
-	backend-install backend-run backend-build backend-migrate backend-create-admin \
+	agent-ingress backend-install backend-run backend-build backend-migrate backend-create-admin \
 	db-status db-backup db-restore \
 	media-install media-run media-build \
 	automation-install automation-run automation-build \
@@ -81,10 +78,7 @@ install:
 	$(MAKE) worker-install
 
 run:
-	AUTOMATION_MASTER_URL=$(AUTOMATION_MASTER_URL) \
-	AUTOMATION_WORKER_WS_PUBLIC_URL=$(AUTOMATION_WORKER_WS_PUBLIC_URL) \
-	DEVICE_AGENT_BOOTSTRAP_TOKEN=$(DEVICE_AGENT_BOOTSTRAP_TOKEN) \
-	SCREEN_STREAM_GATEWAY_HOST=$(AUTOMATION_STREAM_HOST) \
+	@SCREEN_STREAM_GATEWAY_HOST=$(AUTOMATION_STREAM_HOST) \
 	SCREEN_STREAM_GATEWAY_PORT=$(AUTOMATION_STREAM_PORT) \
 	SCREEN_STREAM_GATEWAY_INTERNAL_URL=$(SCREEN_STREAM_GATEWAY_INTERNAL_URL) \
 	SCREEN_STREAM_GATEWAY_PUBLIC_URL=$(SCREEN_STREAM_GATEWAY_PUBLIC_URL) \
@@ -101,8 +95,7 @@ run:
 		--process "Multimedia API::$(MEDIA_DIR)::.venv/bin/python -m uvicorn app.main:app --reload --host $(MEDIA_HOST) --port $(MEDIA_PORT)" \
 		--process "Automation API::$(AUTOMATION_DIR)::.venv/bin/python -m uvicorn app.main:app --reload --host $(AUTOMATION_HOST) --port $(AUTOMATION_PORT)" \
 		--process "Stream Gateway::$(AUTOMATION_STREAM_DIR)::npm run dev" \
-		--process "Stream Producer::$(AUTOMATION_PRODUCER_DIR)::npm run dev" \
-		--process "Device Worker::$(WORKER_DIR)::.venv/bin/python -m app.main"
+		--process "Stream Producer::$(AUTOMATION_PRODUCER_DIR)::npm run dev"
 
 build:
 	$(MAKE) web-build
@@ -133,6 +126,10 @@ web-build:
 # Standalone infrastructure, never a dependency of application targets.
 db-status db-backup db-restore:
 	@python3 deploy/postgresql/database.py $(@:db-%=%)
+
+agent-ingress:
+	@test -n "$(AGENT_BIND)" && test -f "$(AGENT_CERT)" && test -f "$(AGENT_KEY)"
+	cd $(BACKEND_DIR) && exec .venv/bin/python -m uvicorn app.modules.infrastructure.ingress:app --host "$(AGENT_BIND)" --port 8443 --ssl-certfile "$(AGENT_CERT)" --ssl-keyfile "$(AGENT_KEY)" --ws-max-size 65536 --no-proxy-headers
 
 backend-install:
 	python3 -m venv $(BACKEND_VENV)
@@ -194,9 +191,7 @@ automation-install:
 	npm install --prefix $(AUTOMATION_PRODUCER_DIR)
 
 automation-run:
-	AUTOMATION_WORKER_WS_PUBLIC_URL=$(AUTOMATION_WORKER_WS_PUBLIC_URL) \
-	DEVICE_AGENT_BOOTSTRAP_TOKEN=$(DEVICE_AGENT_BOOTSTRAP_TOKEN) \
-	SCREEN_STREAM_GATEWAY_HOST=$(AUTOMATION_STREAM_HOST) \
+	@SCREEN_STREAM_GATEWAY_HOST=$(AUTOMATION_STREAM_HOST) \
 	SCREEN_STREAM_GATEWAY_PORT=$(AUTOMATION_STREAM_PORT) \
 	SCREEN_STREAM_GATEWAY_INTERNAL_URL=$(SCREEN_STREAM_GATEWAY_INTERNAL_URL) \
 	SCREEN_STREAM_GATEWAY_PUBLIC_URL=$(SCREEN_STREAM_GATEWAY_PUBLIC_URL) \
@@ -228,13 +223,10 @@ automation-build:
 worker-install:
 	python3 -m venv $(WORKER_VENV)
 	$(WORKER_PYTHON) -m pip install --upgrade pip
-	$(WORKER_PYTHON) -m pip install -r $(WORKER_DIR)/requirements.txt
+	$(WORKER_PYTHON) -m pip install --only-binary=:all: --platform any --no-deps --target $(WORKER_VENV)/agent-deps -r $(WORKER_DIR)/requirements.txt
 
 worker-run:
-	cd $(WORKER_DIR) && exec env \
-		AUTOMATION_MASTER_URL=$(AUTOMATION_MASTER_URL) \
-		DEVICE_AGENT_BOOTSTRAP_TOKEN=$(DEVICE_AGENT_BOOTSTRAP_TOKEN) \
-		.venv/bin/python -m app.main
+	cd $(WORKER_DIR) && PYTHONPATH=.venv/agent-deps exec .venv/bin/python -m app.main
 
 worker-build:
 	$(WORKER_PYTHON) -m compileall $(WORKER_DIR)/app

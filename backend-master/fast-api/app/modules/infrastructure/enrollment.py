@@ -1,0 +1,94 @@
+import hashlib
+import hmac
+import secrets
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+from fastapi import HTTPException
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
+
+from app.core.config import get_settings
+
+from .models import audit, nodes, tickets
+
+
+def digest(value: str):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def event(device_id, action, actor=None, outcome="ok", command=None):
+    return audit.insert().values(
+        id=command or uuid4(),
+        device_id=device_id,
+        actor=actor,
+        action=action,
+        outcome=outcome,
+    )
+
+
+async def issue(db, actor, device_id=None):
+    device_id = device_id or "device-" + secrets.token_hex(10)
+    token = secrets.token_urlsafe(32)
+    expires = datetime.now(UTC) + timedelta(minutes=10)
+    await db.execute(
+        tickets.insert().values(
+            digest=digest(token), device_id=device_id, expires_at=expires
+        )
+    )
+    await db.execute(event(device_id, "invite", actor))
+    await db.commit()
+    return dict(token=token, device_id=device_id, expires_at=expires)
+
+
+async def claim(db, token, body):
+    ticket = (
+        await db.execute(
+            select(tickets).where(tickets.c.digest == digest(token)).with_for_update()
+        )
+    ).first()
+    if not ticket or ticket.expires_at <= datetime.now(UTC):
+        raise HTTPException(401, "Invalid or expired invitation")
+    proof = digest(f"{body.agent_id}:{body.proof}:{body.name}")
+    # Derive exactly the same response only for a retry with the original private proof.
+    credential = hmac.digest(
+        get_settings().JWT_SECRET_KEY.encode(),
+        f"agent-v2:{token}:{proof}".encode(),
+        "sha256",
+    ).hex()
+    if ticket.claim:
+        active = await db.scalar(
+            select(nodes.c.agent_id).where(
+                nodes.c.credential_digest == digest(credential)
+            )
+        )
+        if not secrets.compare_digest(ticket.claim, proof) or active != body.agent_id:
+            raise HTTPException(409, "Invitation already claimed")
+    else:
+        try:
+            await db.execute(
+                nodes.insert().values(
+                    device_id=ticket.device_id,
+                    agent_id=body.agent_id,
+                    name=body.name,
+                    credential_digest=digest(credential),
+                )
+            )
+            await db.execute(
+                update(tickets)
+                .where(tickets.c.digest == ticket.digest)
+                .values(claim=proof)
+            )
+            await db.execute(event(ticket.device_id, "enroll"))
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            raise HTTPException(
+                409, "Device or installation already enrolled"
+            ) from None
+    return dict(
+        device_id=ticket.device_id,
+        agent_id=body.agent_id,
+        credential=credential,
+        ws_path="/ws/v1/device-agents",
+    )

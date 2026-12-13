@@ -3,52 +3,15 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
-from app.application.devices.registry import network_from_payload
-from app.domain.devices.models import Device
 from app.domain.devices.health import DeviceHealth
+from app.domain.devices.models import Device
 from app.domain.streams.models import StreamSession
 
 
 class APIModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
-
-class AgentNetworkRequest(APIModel):
-    interface_addresses: list[str] = Field(default_factory=list, max_length=32)
-    active_address: str | None = Field(default=None, max_length=128)
-    lan_ip_candidate: str | None = Field(default=None, max_length=128)
-    adb_tcpip_ready: bool = False
-    adb_tcpip_port: int | None = Field(default=None, ge=1, le=65535)
-    overlay_adb_endpoint: str | None = Field(default=None, max_length=256)
-
-
-class DeviceRegistrationRequest(APIModel):
-    worker_id: str = Field(min_length=1, max_length=128)
-    device_id: str = Field(min_length=1, max_length=128)
-    physical_id: str = Field(min_length=1, max_length=256)
-    name: str = Field(min_length=1, max_length=200)
-    agent_link: Literal["local", "lan", "wan"]
-    model: str | None = Field(default=None, max_length=200)
-    android_version: str | None = Field(default=None, max_length=100)
-    resolution: str | None = Field(default=None, max_length=50)
-    capabilities: dict[str, bool] = Field(default_factory=dict)
-    network: AgentNetworkRequest = Field(default_factory=AgentNetworkRequest)
-
-    def registry_payload(self) -> dict[str, object]:
-        payload = self.model_dump()
-        payload["network"] = network_from_payload(self.network.model_dump())
-        return payload
-
-
-class DeviceRegistrationResponse(APIModel):
-    accepted: bool = True
-    worker_id: str
-    device_id: str
-    session_token: str
-    websocket_url: str
-    heartbeat_interval_seconds: int
 
 
 class DeviceActionResponse(APIModel):
@@ -136,7 +99,9 @@ class DeviceResponse(APIModel):
             resolution=device.resolution,
             battery=device.battery,
             charging=device.charging,
-            health=DeviceHealthResponse.from_domain(device.health) if device.health else None,
+            health=DeviceHealthResponse.from_domain(device.health)
+            if device.health
+            else None,
             connected=True,
             connection_label=device.connection_label,
             presence_sources=device.presence_sources,

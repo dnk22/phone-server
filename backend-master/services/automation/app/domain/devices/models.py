@@ -24,7 +24,7 @@ class AgentNetwork:
 
 @dataclass(slots=True)
 class AgentPresence:
-    worker_id: str
+    agent_id: str
     link: AgentLink
     network: AgentNetwork = field(default_factory=AgentNetwork)
 
@@ -32,20 +32,6 @@ class AgentPresence:
 @dataclass(slots=True)
 class AdbUsbPresence:
     serial: str
-
-
-@dataclass(slots=True)
-class AgentRegistration:
-    worker_id: str
-    device_id: str
-    physical_id: str
-    name: str
-    link: AgentLink
-    model: str | None
-    android_version: str | None
-    resolution: str | None
-    capabilities: dict[str, bool]
-    network: AgentNetwork
 
 
 @dataclass(slots=True)

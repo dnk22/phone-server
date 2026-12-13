@@ -36,6 +36,7 @@ class CoreMenuSeed:
 
 
 CORE_MENU_GROUPS = (
+    CoreMenuGroupSeed("infrastructure", "Infrastructure"),
     CoreMenuGroupSeed(group_code="system", group_name="System Management"),
     CoreMenuGroupSeed(group_code="catalog", group_name="Product & Plans"),
     CoreMenuGroupSeed(group_code="automation", group_name="Automation"),
@@ -43,6 +44,37 @@ CORE_MENU_GROUPS = (
 )
 
 CORE_MENUS = (
+    CoreMenuSeed(
+        "infrastructure",
+        "Infrastructure",
+        "infrastructure",
+        None,
+        "server",
+        10,
+        "infrastructure",
+    ),
+    CoreMenuSeed(
+        "infra.overview",
+        "Overview",
+        "infrastructure",
+        "/cms/infrastructure/overview",
+        "layout-dashboard",
+        10,
+        "infrastructure",
+        "infra.nodes",
+        "infrastructure",
+    ),
+    CoreMenuSeed(
+        "infra.nodes",
+        "Nodes",
+        "infrastructure",
+        "/cms/infrastructure/nodes",
+        "server",
+        20,
+        "infrastructure",
+        "infra.nodes",
+        "infrastructure",
+    ),
     CoreMenuSeed(
         code="admin.users",
         name="Users",
@@ -241,7 +273,9 @@ def check_seed_definitions() -> None:
     known_menu_codes: set[str] = set()
     for menu in CORE_MENUS:
         if menu.group_code not in known_groups:
-            raise ValueError(f'Unknown group "{menu.group_code}" for menu "{menu.code}".')
+            raise ValueError(
+                f'Unknown group "{menu.group_code}" for menu "{menu.code}".'
+            )
         if menu.path is not None and not menu.path.startswith("/cms/"):
             raise ValueError(f'Menu "{menu.code}" must use a /cms path.')
         if menu.parent_code is not None and menu.parent_code not in known_menu_codes:
@@ -249,7 +283,9 @@ def check_seed_definitions() -> None:
                 f'Parent "{menu.parent_code}" must be defined before menu "{menu.code}".'
             )
         if menu.feature_code is not None and menu.product_code is None:
-            raise ValueError(f'Menu "{menu.code}" cannot have a feature without a product.')
+            raise ValueError(
+                f'Menu "{menu.code}" cannot have a feature without a product.'
+            )
         known_menu_codes.add(menu.code)
 
 
@@ -261,9 +297,12 @@ async def run(*, check: bool = False, dry_run: bool = False) -> int:
         print(f"- Menus: {len(CORE_MENUS)}")
         return 0
 
-    groups_created, groups_existing, menus_created, menus_existing = await seed_core_navigation(
-        dry_run=dry_run
-    )
+    (
+        groups_created,
+        groups_existing,
+        menus_created,
+        menus_existing,
+    ) = await seed_core_navigation(dry_run=dry_run)
     print("Core navigation seed result:")
     print(f"- Menu groups created: {groups_created}")
     print(f"- Menu groups existing: {groups_existing}")

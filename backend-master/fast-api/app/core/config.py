@@ -25,7 +25,9 @@ def _local_target(value: str, driver: str) -> tuple[str, int, str]:
         or not url.password
         or url.query
     ):
-        raise ValueError(f"Expected {driver} with credentials, loopback IP, database and no query options")
+        raise ValueError(
+            f"Expected {driver} with credentials, loopback IP, database and no query options"
+        )
     return url.host, url.port or 5432, url.database
 
 
@@ -41,6 +43,7 @@ class Settings(BaseSettings):
     MULTIMEDIA_SERVICE_URL: str = "http://127.0.0.1:8200"
     MULTIMEDIA_SERVICE_TIMEOUT_SECONDS: float = 30.0
     AUTOMATION_SERVICE_URL: str = "http://127.0.0.1:8300"
+    AGENT_INTERNAL_KEY: str = ""
     AUTOMATION_SERVICE_TIMEOUT_SECONDS: float = 10.0
 
     DATABASE_URL: str = ""
@@ -110,7 +113,9 @@ class Settings(BaseSettings):
                     raise ValueError("CORS_ORIGINS JSON value must be a list.")
                 return [str(origin).strip() for origin in parsed if str(origin).strip()]
             return [origin.strip() for origin in raw_value.split(",") if origin.strip()]
-        raise ValueError("CORS_ORIGINS must be a list, JSON array, or comma-separated string.")
+        raise ValueError(
+            "CORS_ORIGINS must be a list, JSON array, or comma-separated string."
+        )
 
     @model_validator(mode="after")
     def validate_required_runtime_settings(self) -> Settings:
@@ -127,14 +132,18 @@ class Settings(BaseSettings):
             if not getattr(self, name)
         ]
         if blank_cookie_fields:
-            raise ValueError(f"Cookie setting(s) must not be blank: {', '.join(blank_cookie_fields)}")
+            raise ValueError(
+                f"Cookie setting(s) must not be blank: {', '.join(blank_cookie_fields)}"
+            )
         invalid_cookie_paths = [
             name
             for name in ("ACCESS_TOKEN_COOKIE_PATH", "REFRESH_TOKEN_COOKIE_PATH")
             if not getattr(self, name).startswith("/")
         ]
         if invalid_cookie_paths:
-            raise ValueError(f"Cookie path setting(s) must start with '/': {', '.join(invalid_cookie_paths)}")
+            raise ValueError(
+                f"Cookie path setting(s) must start with '/': {', '.join(invalid_cookie_paths)}"
+            )
         if self.COOKIE_SAMESITE.lower() not in {"lax", "strict", "none"}:
             raise ValueError("COOKIE_SAMESITE must be one of: lax, strict, none")
         if self.COOKIE_SAMESITE.lower() == "none" and not self.COOKIE_SECURE:
@@ -142,13 +151,17 @@ class Settings(BaseSettings):
         if environment == "production" and not self.COOKIE_SECURE:
             raise ValueError("COOKIE_SECURE must be true in production")
         if "*" in self.CORS_ORIGINS:
-            raise ValueError("CORS_ORIGINS cannot include '*' while credentialed CORS is enabled")
+            raise ValueError(
+                "CORS_ORIGINS cannot include '*' while credentialed CORS is enabled"
+            )
         if self.DATABASE_URL or self.MIGRATION_DATABASE_URL:
             target = _local_target(self.DATABASE_URL, "postgresql+asyncpg")
             if self.MIGRATION_DATABASE_URL and target != _local_target(
                 self.MIGRATION_DATABASE_URL, "postgresql+psycopg"
             ):
-                raise ValueError("Runtime and migration URLs must target the same PostgreSQL database")
+                raise ValueError(
+                    "Runtime and migration URLs must target the same PostgreSQL database"
+                )
         if environment == "test":
             return self
         missing = [
@@ -162,7 +175,9 @@ class Settings(BaseSettings):
             if not getattr(self, name)
         ]
         if missing:
-            raise ValueError(f"Missing required environment setting(s): {', '.join(missing)}")
+            raise ValueError(
+                f"Missing required environment setting(s): {', '.join(missing)}"
+            )
         weak_secrets = [
             name
             for name in (
@@ -186,9 +201,13 @@ class Settings(BaseSettings):
         if environment == "production" and self.ALLOW_DEV_RESET_TOKEN_LOG:
             raise ValueError("ALLOW_DEV_RESET_TOKEN_LOG cannot be true in production")
         if self.MULTIMEDIA_SERVICE_TIMEOUT_SECONDS <= 0:
-            raise ValueError("MULTIMEDIA_SERVICE_TIMEOUT_SECONDS must be greater than zero")
+            raise ValueError(
+                "MULTIMEDIA_SERVICE_TIMEOUT_SECONDS must be greater than zero"
+            )
         if self.AUTOMATION_SERVICE_TIMEOUT_SECONDS <= 0:
-            raise ValueError("AUTOMATION_SERVICE_TIMEOUT_SECONDS must be greater than zero")
+            raise ValueError(
+                "AUTOMATION_SERVICE_TIMEOUT_SECONDS must be greater than zero"
+            )
         return self
 
 

@@ -1,5 +1,6 @@
 import asyncio
 import ipaddress
+import os
 import platform
 import socket
 from datetime import UTC, datetime
@@ -32,7 +33,8 @@ def network(settings):
         "interface_addresses": list(addresses.values()),
         "lan_ip_candidate": lan,
         "ssh_port": settings.port,
-        "adb_tcpip_ready": False,
+        "adb_tcpip_ready": os.getenv("ADB_TCPIP_READY") == "true",
+        "adb_tcpip_port": int(os.getenv("ADB_TCPIP_PORT", "5555")),
     }
 
 
@@ -42,6 +44,7 @@ def device():
         "android_version": run(["getprop", "ro.build.version.release"]),
         "arch": platform.machine(),
         "version": "2.0.0",
+        "link": os.getenv("AGENT_LINK", "lan"),
         "capabilities": {"health": True, "logs": True, "ssh": True},
     }
 

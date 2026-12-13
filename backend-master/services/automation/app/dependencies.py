@@ -2,15 +2,14 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from app.application.devices.actions import DeviceActionService
 from app.application.devices.reachability import AdbReachabilityResolver
 from app.application.devices.registry import DeviceRegistry
-from app.application.devices.actions import DeviceActionService
 from app.application.streams.service import StreamService
 from app.core.config import get_settings
 from app.integrations.adb.client import AdbClient
 from app.integrations.adb.discovery import AdbDiscovery
 from app.integrations.adb.health import AdbHealthCollector
-from app.integrations.device_agents.connections import DeviceAgentConnections
 from app.integrations.stream_gateway.client import StreamGatewayClient
 from app.integrations.stream_producer.client import StreamProducerClient
 
@@ -19,7 +18,6 @@ class Container:
     def __init__(self) -> None:
         settings = get_settings()
         self.devices = DeviceRegistry()
-        self.connections = DeviceAgentConnections()
         self.adb = AdbClient(settings.ADB_PATH, settings.ADB_COMMAND_TIMEOUT_SECONDS)
         self.adb_health = AdbHealthCollector(
             self.adb,

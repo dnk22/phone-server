@@ -16,18 +16,20 @@ SQLModel.metadata.naming_convention = NAMING_CONVENTION
 def import_all_models() -> None:
     from app.modules.catalog import models as catalog_models
     from app.modules.identity import models as identity_models
+    from app.modules.infrastructure import models as infrastructure_models
     from app.modules.navigation import models as navigation_models
     from app.modules.rbac import models as rbac_models
     from app.modules.subscription import models as subscription_models
 
     _ = (
+        infrastructure_models,
         identity_models,
         rbac_models,
         catalog_models,
         subscription_models,
         navigation_models,
     )
-    
+
 
 import_all_models()
 
