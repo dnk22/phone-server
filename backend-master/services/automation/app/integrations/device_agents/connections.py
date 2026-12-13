@@ -145,8 +145,10 @@ async def snapshots():
 
 @router.get("/usb")
 async def usb():
-    identities = await get_container().devices.usb_identities()
-    return {"ids": list(identities.values()), "raw_ids": identities}
+    devices = get_container().devices
+    identities = await devices.usb_identities()
+    busy = [d.device_id for d in await devices.list() if d.active_session_id is not None]
+    return {"ids": list(identities.values()), "raw_ids": identities, "busy_ids": busy}
 
 
 @router.post("/{device_id}/disconnect")
