@@ -6,7 +6,7 @@ import { Main } from '@/components/layout/Main'
 import { cn } from '@/lib/utils'
 import { NodeList } from './components/node-list'
 import { InfrastructureOverview } from './components/overview'
-import { useNodes } from './nodes'
+import { state, useNodes } from './nodes'
 import { type NodeSearch } from './presentation'
 
 type InfrastructureProps =
@@ -20,6 +20,7 @@ type InfrastructureProps =
 export function Infrastructure(props: InfrastructureProps) {
   const query = useNodes()
   const overview = props.page === 'overview'
+  const unknownCount = (query.data ?? []).filter((node) => state(node) === 'Unknown').length
   return (
     <Main className='flex min-w-0 flex-1 flex-col gap-5'>
       <div className='flex items-center justify-between gap-3'>
@@ -43,6 +44,12 @@ export function Infrastructure(props: InfrastructureProps) {
           <RefreshCw className={cn(query.isFetching && 'animate-spin')} />
         </Button>
       </div>
+      {!query.isError && !query.isPending && unknownCount > 0 && (
+        <div role='status' className='rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300'>
+          Live connection status is unavailable for {unknownCount} {unknownCount === 1 ? 'node' : 'nodes'}.
+          These nodes are shown as Offline; this does not confirm a disconnection.
+        </div>
+      )}
       {query.isError ? (
         <Card role='alert' className='items-start gap-3 p-5'>
           <p className='font-medium'>Node inventory unavailable</p>
@@ -53,8 +60,8 @@ export function Infrastructure(props: InfrastructureProps) {
         <div role='status' aria-label='Loading inventory' className='space-y-4'>
           {overview ? (
             <>
-              <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6'>
-                {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className='h-28 rounded-xl' />)}
+              <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
+                {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className='h-28 rounded-xl' />)}
               </div>
               <div className='grid gap-4 xl:grid-cols-2'>
                 {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className='h-64 rounded-xl' />)}
