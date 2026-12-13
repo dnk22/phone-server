@@ -7,6 +7,13 @@ import { cn } from '@/lib/utils'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { type Node, endpoint, metric, usePermissions, state } from './nodes'
 import {
@@ -128,19 +135,22 @@ function Logs({
       {actionsHost &&
         createPortal(
           <div className='flex flex-wrap items-center gap-2'>
-            <select
-              aria-label='Service'
-              className='h-8 cursor-pointer rounded-md border bg-card px-3 text-sm'
+            <Select
               disabled={logs.isPending}
               value={service}
-              onChange={(e) => {
+              onValueChange={(value) => {
                 logs.reset()
-                setService(e.target.value)
+                setService(value)
               }}
             >
-              <option value='device-agent'>Device Agent</option>
-              <option value='sshd'>SSH Server</option>
-            </select>
+              <SelectTrigger size='sm' aria-label='Service' className='min-w-36 cursor-pointer'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='device-agent'>Device Agent</SelectItem>
+                <SelectItem value='sshd'>SSH Server</SelectItem>
+              </SelectContent>
+            </Select>
             <Button size='sm' className='cursor-pointer' onClick={() => logs.mutate()} disabled={logs.isPending}>
               {logs.isPending ? 'Reading…' : 'Read logs'}
             </Button>
