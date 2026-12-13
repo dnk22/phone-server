@@ -140,7 +140,7 @@ def _collect_battery(root: RootTelemetry | None = None) -> dict[str, object]:
     battery = _parse_battery(output)
     # Keep a valid native sample; use a single root sample when essential
     # fields are missing. Do not combine charging status from different reads.
-    if root and root.enabled and any(battery[k] is None for k in ("level_percent", "temperature_c", "charging")):
+    if root and root.enabled and any(battery[k] is None for k in ("level_percent", "temperature_c", "status")):
         privileged = _parse_battery(root.read("battery") or "")
         if privileged["level_percent"] is not None:
             return privileged
@@ -157,7 +157,9 @@ def _parse_battery(output: str) -> dict[str, object]:
 
     level = number("level", 0, 100)
     scale = number("scale", 1, 100000)
-    if scale is not None and scale != 100:
+    if scale is None and re.search(r"^[ \t]*scale:", output, re.MULTILINE):
+        level = None
+    elif scale is not None and scale != 100:
         raw = number("level", 0, scale)
         level = round(raw * 100 / scale) if raw is not None else None
     status = _STATUS.get(number("status", 1, 5))
@@ -210,10 +212,10 @@ def _cpu_usage(previous: CpuTimes | None, current: CpuTimes | None) -> float | N
         return None
     total_delta = current.total - previous.total
     idle_delta = current.idle - previous.idle
-    if total_delta <= 0 or idle_delta < 0:
+    if total_delta <= 0 or not 0 <= idle_delta <= total_delta:
         return None
     usage = (total_delta - idle_delta) * 100 / total_delta
-    return round(max(0.0, min(100.0, usage)), 1)
+    return round(usage, 1)
 
 
 def _read_memory() -> dict[str, object]:
@@ -227,7 +229,7 @@ def _read_memory() -> dict[str, object]:
 def _parse_memory(output: str) -> dict[str, object]:
     values: dict[str, int] = {}
     for line in output.splitlines():
-        match = re.match(r"(\w+):\s+(\d+)\s+kB", line)
+        match = re.match(r"(\w+):[ \t]+(\d+)[ \t]+kB[ \t]*$", line)
         if match:
             values[match.group(1)] = int(match.group(2)) * 1024
     total = values.get("MemTotal")

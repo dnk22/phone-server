@@ -1,4 +1,3 @@
-import { chargingLabel } from '@/lib/device-telemetry'
 import {
   Activity,
   BatteryCharging,
@@ -10,6 +9,7 @@ import {
   // Smartphone,
   Thermometer,
 } from 'lucide-react'
+import { chargingLabel } from '@/lib/device-telemetry'
 import { useHealthFreshness } from '../../hooks/use-health-freshness'
 import { type DeviceInformationProps } from '../../types/device-component.types'
 import {

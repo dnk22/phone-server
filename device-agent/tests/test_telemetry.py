@@ -63,6 +63,11 @@ class Telemetry(unittest.TestCase):
         self.assertEqual(_parse_battery("level: 150\nscale: 200")["level_percent"], 75)
         self.assertIsNone(_parse_battery("temperature: 99999")["temperature_c"])
 
+    def test_malformed_reads_remain_unavailable(self):
+        self.assertIsNone(_parse_battery("level: 80\nscale: 0")["level_percent"])
+        self.assertIsNone(_parse_memory("MemTotal: 10 kB\nMemAvailable: 5 kBytes")["available_bytes"])
+        self.assertIsNone(_cpu_usage(CpuTimes(100, 50), CpuTimes(110, 65)))
+
     def test_root_disabled_and_native_first(self):
         with patch("subprocess.run") as run:
             self.assertIsNone(RootTelemetry().read("cpu"))

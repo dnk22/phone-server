@@ -116,7 +116,9 @@ class AdbHealthCollector:
         memory = _parse_memory(_result_text(results[2]))
         uptime_seconds = _parse_uptime(_result_text(results[3]))
         usage_percent = _cpu_usage(self._cpu_times.get(serial), cpu_times)
-        if cpu_times is not None:
+        if cpu_times is None:
+            self._cpu_times.pop(serial, None)
+        else:
             self._cpu_times[serial] = cpu_times
 
         return DeviceHealth(
@@ -153,7 +155,9 @@ def _parse_battery(output: str) -> BatteryHealth:
 
     level = number("level", 0, 100)
     scale = number("scale", 1, 100000)
-    if scale is not None and scale != 100:
+    if scale is None and re.search(r"^[ \t]*scale:", output, re.MULTILINE):
+        level = None
+    elif scale is not None and scale != 100:
         raw = number("level", 0, scale)
         level = round(raw * 100 / scale) if raw is not None else None
     status = _STATUS.get(number("status", 1, 5))
@@ -183,7 +187,7 @@ def _parse_cpu_times(output: str) -> CpuTimes | None:
         values = [int(value) for value in line.split()[1:]]
     except ValueError:
         return None
-    if len(values) < 4:
+    if len(values) < 4 or any(value < 0 for value in values):
         return None
     idle = values[3] + (values[4] if len(values) > 4 else 0)
     non_idle_indexes = (0, 1, 2, 5, 6, 7)
@@ -196,16 +200,16 @@ def _cpu_usage(previous: CpuTimes | None, current: CpuTimes | None) -> float | N
         return None
     total_delta = current.total - previous.total
     idle_delta = current.idle - previous.idle
-    if total_delta <= 0 or idle_delta < 0:
+    if total_delta <= 0 or not 0 <= idle_delta <= total_delta:
         return None
     usage = (total_delta - idle_delta) * 100 / total_delta
-    return round(max(0.0, min(100.0, usage)), 1)
+    return round(usage, 1)
 
 
 def _parse_memory(output: str) -> MemoryHealth:
     values: dict[str, int] = {}
     for line in output.splitlines():
-        match = re.match(r"(\w+):\s+(\d+)\s+kB", line)
+        match = re.match(r"(\w+):[ \t]+(\d+)[ \t]+kB[ \t]*$", line)
         if match:
             values[match.group(1)] = int(match.group(2)) * 1024
     total = values.get("MemTotal")

@@ -209,6 +209,19 @@
       "AutomationBatteryHealth": {
         "additionalProperties": false,
         "properties": {
+          "charge_counter_uah": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Counter Uah"
+          },
           "charging": {
             "anyOf": [
               {
@@ -219,6 +232,26 @@
               }
             ],
             "title": "Charging"
+          },
+          "health": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unknown",
+                  "good",
+                  "overheat",
+                  "dead",
+                  "over_voltage",
+                  "unspecified_failure",
+                  "cold"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Health"
           },
           "level_percent": {
             "anyOf": [
@@ -231,6 +264,94 @@
             ],
             "title": "Level Percent"
           },
+          "max_charging_current_ua": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Charging Current Ua"
+          },
+          "max_charging_voltage_uv": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Charging Voltage Uv"
+          },
+          "plugged": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plugged"
+          },
+          "power_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "ac",
+                    "usb",
+                    "wireless",
+                    "dock"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power Sources"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unknown",
+                  "charging",
+                  "discharging",
+                  "not_charging",
+                  "full"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "technology": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technology"
+          },
           "temperature_c": {
             "anyOf": [
               {
@@ -241,6 +362,19 @@
               }
             ],
             "title": "Temperature C"
+          },
+          "voltage_mv": {
+            "anyOf": [
+              {
+                "maximum": 30000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voltage Mv"
           }
         },
         "required": [
@@ -481,7 +615,7 @@
             "$ref": "#/components/schemas/AutomationCpuHealth"
           },
           "memory": {
-            "$ref": "#/components/schemas/AutomationCapacityHealth"
+            "$ref": "#/components/schemas/AutomationMemoryHealth"
           },
           "storage": {
             "$ref": "#/components/schemas/AutomationCapacityHealth"
@@ -529,6 +663,63 @@
           "items"
         ],
         "title": "AutomationDeviceListResponse",
+        "type": "object"
+      },
+      "AutomationMemoryHealth": {
+        "additionalProperties": false,
+        "properties": {
+          "available_bytes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Bytes"
+          },
+          "physical_total_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Physical Total Bytes"
+          },
+          "usable_total_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usable Total Bytes"
+          },
+          "used_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Bytes"
+          }
+        },
+        "required": [
+          "used_bytes",
+          "physical_total_bytes",
+          "usable_total_bytes"
+        ],
+        "title": "AutomationMemoryHealth",
         "type": "object"
       },
       "AutomationStreamCreate": {
@@ -2643,14 +2834,12 @@
           "snapshot": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/NodeSnapshot"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Snapshot"
+            ]
           },
           "stale": {
             "title": "Stale",
@@ -2668,6 +2857,42 @@
           "snapshot"
         ],
         "title": "Node",
+        "type": "object"
+      },
+      "NodeSnapshot": {
+        "properties": {
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "device": {
+            "additionalProperties": true,
+            "title": "Device",
+            "type": "object"
+          },
+          "health": {
+            "$ref": "#/components/schemas/AutomationDeviceHealth"
+          },
+          "network": {
+            "additionalProperties": true,
+            "title": "Network",
+            "type": "object"
+          },
+          "services": {
+            "additionalProperties": true,
+            "title": "Services",
+            "type": "object"
+          }
+        },
+        "required": [
+          "checked_at",
+          "device",
+          "network",
+          "health",
+          "services"
+        ],
+        "title": "NodeSnapshot",
         "type": "object"
       },
       "PageMeta": {

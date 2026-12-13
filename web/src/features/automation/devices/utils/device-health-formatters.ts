@@ -35,18 +35,19 @@ export function formatStorageMetric(usage: DeviceCapacityHealth | null) {
 
 function formatCapacityMetric(
   usage: DeviceCapacityHealth | null,
-  options: { unitBytes: number; percentTotal: number | null; displayTotal: number | null; unit: string }
+  options: {
+    unitBytes: number
+    percentTotal: number | null
+    displayTotal: number | null
+    unit: string
+  }
 ) {
   if (usage?.used_bytes == null || options.displayTotal == null) {
     return { value: '—', detail: 'Unavailable' }
   }
 
   const used = formatGigabytes(usage.used_bytes, options.unitBytes, false)
-  const total = formatGigabytes(
-    options.displayTotal,
-    options.unitBytes,
-    true
-  )
+  const total = formatGigabytes(options.displayTotal, options.unitBytes, true)
   const percent =
     options.percentTotal && options.percentTotal > 0
       ? ` · ${Math.round(
