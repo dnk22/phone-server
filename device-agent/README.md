@@ -1,47 +1,14 @@
-# Device Agent
+# Device Agent V2
 
-The Device Agent is the Python-only Worker runtime for LAN/WAN devices. It owns:
+Native Python 3.11+ with one pinned pure Python WebSocket dependency. No inbound listener.
+See [Termux deployment](../deploy/device-agent/termux/README.md) and
+[wire contract](../docs/device-agent-v2/contracts.md).
 
-- stable Worker/device identity
-- Master configuration and HTTP bootstrap
-- authenticated persistent WebSocket, reconnect, ready handshake, and heartbeat
-- device, capability, and structured network metadata
-- future U2/automation execution and secure network reachability boundaries
-
-It does not run scrcpy, open a Gateway ingest WebSocket, or relay video.
-
-```text
-resolve Master -> HTTP bootstrap -> authenticated WS -> hello/ready -> heartbeat
-```
-
-Each heartbeat includes the latest cached health snapshot. Battery, CPU,
-memory, and uptime refresh every `DEVICE_HEALTH_REFRESH_SECONDS` (10 seconds by
-default); storage refreshes every `DEVICE_STORAGE_HEALTH_REFRESH_SECONDS` (60
-seconds by default). Blocking platform reads run outside the WebSocket event
-loop. Storage uses Android `/data`, with `/storage/emulated/0` as a fallback.
-CPU usage uses consecutive `/proc/stat` samples; maximum cpufreq is cached.
-Memory uses `MemTotal - MemAvailable`, with physical RAM normalized to a
-conservative hardware tier. Storage prefers `dumpsys diskstats` so physical
-capacity and device-level used space align more closely with Android Settings.
-
-Use `DEVICE_AGENT_LINK=local|lan|wan`. `DEVICE_PHYSICAL_ID` should match Android
-`ro.serialno` when automatic discovery is unavailable, allowing Master USB and
-Agent presence to deduplicate into one live device.
-
-LAN streaming requires ADB TCP/IP to be provisioned separately. Only then set:
-
-```env
-ADB_TCPIP_READY=true
-ADB_TCPIP_PORT=5555
-```
-
-The Agent reports structured address candidates; the Master decides whether an
-endpoint is private and reachable. Never expose raw ADB publicly. WAN presence
-works over outbound WSS, while WAN streaming waits for a future secure overlay.
-
-From the repository root:
-
-```sh
-make worker-install
-make worker-run
-```
+Set MASTER_URL to the HTTPS origin, AGENT_NAME to a display name, SSH_PORT to
+the local OpenSSH port and optionally MASTER_CA to a private CA file. Loopback
+HTTP is supported locally. SERVER_HOME defaults to ~/server. Supply a short
+lived admin enrollment token via config/enrollment (0600). Run `python -m app.main`
+in the installed venv. A private state/identity.json persists the random
+installation ID, retry proof and issued credential. Never copy it between nodes.
+A changed Master origin or invalid state fails closed. Revoke before replacing
+a device. Run `python -m unittest discover -s tests` in device-agent.

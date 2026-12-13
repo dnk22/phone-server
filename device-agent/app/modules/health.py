@@ -8,19 +8,16 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 _BATTERY_LEVEL = re.compile(r"^\s*level:\s*(\d+)", re.MULTILINE)
 _BATTERY_TEMPERATURE = re.compile(r"^\s*temperature:\s*(-?\d+)", re.MULTILINE)
 _POWERED = re.compile(r"^\s*(?:AC|USB|Wireless) powered:\s*(true|false)", re.MULTILINE)
 _DATA_FREE = re.compile(r"Data-Free:\s*(\d+)K\s*/\s*(\d+)K total")
 _SYSTEM_SIZE = re.compile(r"System Size:\s*(\d+)")
-_RAM_TIERS_BYTES = tuple(
-    value * 1024**3 for value in (2, 3, 4, 6, 8, 12, 16, 24)
-)
+_RAM_TIERS_BYTES = tuple(value * 1024**3 for value in (2, 3, 4, 6, 8, 12, 16, 24))
 _STORAGE_TIERS_BYTES = tuple(
-    value * 1_000_000_000
-    for value in (16, 32, 64, 128, 256, 512, 1024, 2048)
+    value * 1_000_000_000 for value in (16, 32, 64, 128, 256, 512, 1024, 2048)
 )
 
 
@@ -47,8 +44,8 @@ class DeviceHealthCollector:
     ) -> None:
         self._refresh_seconds = refresh_seconds
         self._storage_refresh_seconds = storage_refresh_seconds
-        self._last_refresh = 0.0
-        self._last_storage_refresh = 0.0
+        self._last_refresh = -float("inf")
+        self._last_storage_refresh = -float("inf")
         self._previous_cpu_times: CpuTimes | None = None
         self._cpu_max_frequency_hz: int | None = None
         self._cpu_max_frequency_loaded = False
@@ -63,8 +60,7 @@ class DeviceHealthCollector:
                 return self._latest
 
             include_storage = (
-                now - self._last_storage_refresh
-                >= self._storage_refresh_seconds
+                now - self._last_storage_refresh >= self._storage_refresh_seconds
             )
             fast_task = asyncio.to_thread(_collect_fast_health)
             tasks = [fast_task]
@@ -137,9 +133,7 @@ def _collect_battery() -> dict[str, object]:
     powered = _POWERED.findall(output)
     level = int(level_match.group(1)) if level_match else None
     temperature = (
-        round(int(temperature_match.group(1)) / 10, 1)
-        if temperature_match
-        else None
+        round(int(temperature_match.group(1)) / 10, 1) if temperature_match else None
     )
     return {
         "level_percent": level if level is not None and 0 <= level <= 100 else None,
@@ -209,7 +203,7 @@ def _collect_storage() -> dict[str, object]:
         )
         return _storage_capacity(usable_total, available, physical_total)
 
-    for path in ("/data", "/storage/emulated/0"):
+    for path in ("/data", "/storage/emulated/0", Path.home()):
         try:
             usage = shutil.disk_usage(path)
         except OSError:
@@ -228,7 +222,10 @@ def _read_uptime() -> int | None:
         value = Path("/proc/uptime").read_text().split()[0]
         return max(0, int(float(value)))
     except (OSError, IndexError, ValueError):
-        return None
+        try:
+            return int(time.clock_gettime(time.CLOCK_BOOTTIME))
+        except (AttributeError, OSError):
+            return None
 
 
 def _read_cpu_max_frequency() -> int | None:
@@ -237,7 +234,9 @@ def _read_cpu_max_frequency() -> int | None:
         Path("/sys/devices/system/cpu/cpufreq").glob("policy*/cpuinfo_max_freq")
     )
     if not paths:
-        paths = list(Path("/sys/devices/system/cpu").glob("cpu*/cpufreq/cpuinfo_max_freq"))
+        paths = list(
+            Path("/sys/devices/system/cpu").glob("cpu*/cpufreq/cpuinfo_max_freq")
+        )
     for path in paths:
         try:
             value = int(path.read_text().strip())

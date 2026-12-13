@@ -1,3 +1,1 @@
-httpx>=0.27,<1.0
-pydantic-settings>=2.4,<3.0
-websockets>=12,<17
+websockets==16.0 --hash=sha256:1637db62fad1dc833276dded54215f2c7fa46912301a24bd94d45d46a011ceec
