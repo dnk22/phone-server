@@ -134,6 +134,12 @@ class DeviceRegistry:
 
     def _device_for_identity(self, physical_id: str, name: str) -> Device:
         raw_id = self._canonical_device_id(physical_id)
+        if raw_id in self._usb_aliases.values() and self._usb_aliases.get(raw_id) != raw_id:
+            raise ServiceError(
+                "USB_IDENTITY_CONFLICT",
+                "USB identity is reserved for a different confirmed physical device.",
+                status_code=409,
+            )
         canonical_id = (
             self._physical_devices.get(physical_id)
             or self._usb_aliases.get(raw_id, raw_id)
