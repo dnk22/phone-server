@@ -1,11 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { Activity, AlertTriangle, ArrowUpRight, CircleHelp, Clock, Cpu, HardDrive, MemoryStick, Server, ShieldOff, Smartphone, WifiOff } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowUpRight, Cpu, HardDrive, MemoryStick, Server, Smartphone, WifiOff } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { type Node, state } from '../nodes'
+import { type Node } from '../nodes'
 import {
+  availabilityCounts,
   CORE_SERVICES,
+  displayStatus,
   coreServiceState,
   fleetResource,
   NODE_STATES,
@@ -18,10 +20,7 @@ import { ResourceMeter } from './resource-meter'
 
 const STATUS_STYLE = {
   Online: { icon: Activity, text: 'text-emerald-700 dark:text-emerald-400', fill: 'fill-emerald-500', stroke: 'stroke-emerald-500' },
-  Stale: { icon: Clock, text: 'text-amber-700 dark:text-amber-400', fill: 'fill-amber-500', stroke: 'stroke-amber-500' },
   Offline: { icon: WifiOff, text: 'text-muted-foreground', fill: 'fill-slate-400', stroke: 'stroke-slate-400' },
-  Unknown: { icon: CircleHelp, text: 'text-muted-foreground', fill: 'fill-slate-500', stroke: 'stroke-slate-500' },
-  Revoked: { icon: ShieldOff, text: 'text-destructive', fill: 'fill-destructive', stroke: 'stroke-destructive' },
 }
 
 function SummaryCard({ label, count, status }: { label: string; count: number; status?: NodeStatus }) {
@@ -56,7 +55,7 @@ function FleetAvailability({ counts, total }: { counts: Record<NodeStatus, numbe
     <Card className='gap-4 p-5'>
       <div>
         <h3 className='font-semibold'>Fleet availability</h3>
-        <p className='mt-1 text-xs text-muted-foreground'>Current connectivity, not historical uptime</p>
+        <p className='mt-1 text-xs text-muted-foreground'>Current management availability, not historical uptime</p>
       </div>
       <div className='flex flex-wrap items-center gap-5 sm:gap-8'>
         <div className='relative mx-auto size-36 shrink-0 sm:mx-0'>
@@ -84,6 +83,7 @@ function FleetAvailability({ counts, total }: { counts: Record<NodeStatus, numbe
           ))}
         </div>
       </div>
+      <p className='text-xs text-muted-foreground'>Offline includes nodes that are not currently available for management.</p>
     </Card>
   )
 }
@@ -91,12 +91,12 @@ function FleetAvailability({ counts, total }: { counts: Record<NodeStatus, numbe
 const RESOURCE_ICONS = { CPU: Cpu, Memory: MemoryStick, Storage: HardDrive }
 
 export function InfrastructureOverview({ nodes }: { nodes: Node[] }) {
-  const counts = Object.fromEntries(NODE_STATES.map((status) => [status, nodes.filter((node) => state(node) === status).length])) as Record<NodeStatus, number>
-  const online = nodes.filter((node) => state(node) === 'Online')
+  const counts = availabilityCounts(nodes)
+  const online = nodes.filter((node) => displayStatus(node) === 'Online')
   const alerts = snapshotAlerts(nodes)
   return (
     <div className='space-y-4'>
-      <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6'>
+      <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
         <SummaryCard label='Total nodes' count={nodes.length} />
         {NODE_STATES.map((status) => <SummaryCard key={status} label={status} count={counts[status]} status={status} />)}
       </div>
