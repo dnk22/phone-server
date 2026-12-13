@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { type Node } from './nodes'
 import {
+  availabilityCounts,
   coreServiceState,
+  displayStatus,
+  offlineReason,
   fleetResource,
   parseNodeSearch,
   resources,
@@ -65,8 +68,30 @@ describe('Infrastructure presentation', () => {
     expect(snapshotAlerts([{ ...node, revoked_at: '2026-12-13T00:00:00Z' }])).toEqual([])
   })
 
+  it('maps every internal state to exactly one display status', () => {
+    const unavailable = [
+      { ...node, stale: true },
+      { ...node, online: false },
+      { ...node, online: null },
+      { ...node, revoked_at: '2026-12-13T00:00:00Z' },
+    ]
+    expect(displayStatus(node)).toBe('Online')
+    expect(unavailable.map(displayStatus)).toEqual([
+      'Offline', 'Offline', 'Offline', 'Offline',
+    ])
+    expect(availabilityCounts([node, ...unavailable])).toEqual({ Online: 1, Offline: 4 })
+    expect(availabilityCounts([])).toEqual({ Online: 0, Offline: 0 })
+    expect(offlineReason(unavailable[0])).toBe('Telemetry is out of date.')
+    expect(offlineReason(unavailable[1])).toBeNull()
+    expect(offlineReason(unavailable[2])).toBe('Master could not obtain live connection status.')
+    expect(offlineReason(unavailable[3])).toBe('Agent credential has been revoked.')
+  })
+
   it('validates presentation-only deep links', () => {
     expect(parseNodeSearch({ status: 'Offline', node: node.device_id })).toEqual({ status: 'Offline', node: node.device_id })
     expect(parseNodeSearch({ status: 'invalid', node: ['invalid'] })).toEqual({ status: undefined, node: undefined })
+    for (const status of ['Stale', 'Unknown', 'Revoked']) {
+      expect(parseNodeSearch({ status }).status).toBeUndefined()
+    }
   })
 })
