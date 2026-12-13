@@ -17,6 +17,7 @@ from app.modules.identity.admin_router import router as identity_admin_router
 from app.modules.identity.router import router as auth_router
 from app.modules.infrastructure import ingress
 from app.modules.infrastructure import router as infrastructure
+from app.modules.infrastructure.usb_links import router as usb_links_router
 from app.modules.multimedia.router import router as multimedia_router
 from app.modules.navigation.admin_router import menu_groups_router
 from app.modules.navigation.admin_router import router as navigation_admin_router
@@ -29,6 +30,7 @@ from app.shared.schemas import HealthResponse, ReadyResponse
 
 api_router = APIRouter()
 api_router.include_router(ingress.router)
+api_router.include_router(usb_links_router)
 api_router.include_router(infrastructure.router, prefix=get_settings().API_V1_PREFIX)
 api_router.include_router(auth_router, prefix=get_settings().API_V1_PREFIX)
 api_router.include_router(rbac_router, prefix=get_settings().API_V1_PREFIX)
