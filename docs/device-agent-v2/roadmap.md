@@ -1,0 +1,43 @@
+# Device Agent V2 — implementation roadmap
+Approved by owner 2026-12-13. Baseline 63a3835498356aeaa0f6be3e620952fd59983f57. Read architecture.md, contracts.md and acceptance.md before coding. All implementation pending; DA-00 is approved documentation.
+## Execution
+Start from latest dev. No V1 backward compatibility; replace both sides and remove obsolete code/config once replacements work. Preserve existing SSH/data/apps and current USB/LAN automation behavior. Functional-first, no empty layers/custom frameworks, no unrelated changes (Multimedia/Catalog/Subscription except minimal RBAC/nav integration). Do not expand scope. Record design corrections with rationale. Use feature branches per checkpoint or coherent batch; commit each checkpoint, self-review and run gates, merge to dev via repo workflow, main untouched, no force push. Codex may execute all approved checkpoints without repeated design approval. Continue independent tasks if blocked; report actual blockers. Update statuses and evidence as work progresses.
+## Matrix
+| ID | Scope | Depends on | Status |
+|---|---|---|---|
+| DA-00 | Architecture & contract | — | APPROVED (docs) |
+| DA-01 | Agent Foundation | DA-00 | PENDING |
+| DA-02 | Master Enrollment & Registry | DA-00 | PENDING |
+| DA-03 | Connection & Protocol | DA-01, DA-02 | PENDING |
+| DA-04 | Device Health & Network | DA-01, DA-03 | PENDING |
+| DA-05 | Core Service Management | DA-01, DA-03 | PENDING |
+| DA-06 | Termux Deployment | DA-04, DA-05 | PENDING |
+| DA-07 | Master API Integration | DA-02, DA-03, DA-04, DA-05 | PENDING |
+| DA-08 | Web Master | DA-07 | PENDING |
+| DA-09 | K20 Migration | DA-06, DA-07; full acceptance DA-08 | PENDING |
+| DA-10 | Fresh Device Deployment | DA-06, DA-08, DA-09 | PENDING |
+DA-01/02, DA-04/05, DA-06/07 can proceed in parallel once dependencies complete. Early K20 CLI testing before UI allowed.
+## DA-00 — Architecture & Contract
+Approved scope/boundaries, source layout, identity/enrollment, protocol, Master ownership, deployment and acceptance. Re-audit latest dev and finalize exact schemas/DB boundary in docs before code. Gate: no ambiguity about single Master, outbound-only Agent, core-only defaults.
+## DA-01 — Agent Foundation
+Refactor toolkit into feature modules, config/logging/errors, entrypoint, persistent installation identity, platform probes, dependency audit (native Android/Bionic), unit test foundation. Reuse correct existing collectors. Gate: config/identity/restart/update/malformed state/distinct ID tests, secret redaction, Termux native import/entrypoint smoke (hardware portion marked blocked if unavailable), no mandatory Debian.
+## DA-02 — Master Enrollment & Registry
+Persistent node inventory and credentials in existing PostgreSQL/Alembic, scoped enrollment, per-Agent auth/revoke, canonical ID and USB/Agent reconciliation. Single owner for persistence. Replace shared V1 credential, separate live presence from durable inventory. Gate: isolated migration and integration tests for enrollment/retry/replay/expiry/revoke, duplicate ID, untrusted hardware ID, Master restart, USB+Agent dedup/removal, offline records. No destructive reset of real DB.
+## DA-03 — Connection & Protocol
+Versioned typed WS messages, configured origin and same-origin WS path, authentication, handshake, heartbeat, expiry, duplicate sessions, reconnect backoff+jitter, cleanup. Update env/Makefile/docs both sides. Gate: loopback/LAN smoke, wrong auth, ready before online, stale session ignored, Master restart, malformed frames/timeouts, no credential leakage. WAN TLS config only, no public deployment.
+## DA-04 — Device Health & Network
+Reuse/refactor collectors; independent periodic collection/cache while offline. Metadata, CPU/RAM/storage/battery/temp/uptime, interfaces/IP/SSH endpoint/capabilities. Unknown values explicit. Gate: /proc/dumpsys fixtures, permission unavailable, CPU first sample, storage cadence, network changes/stale snapshots, actual K20 readings where accessible, no root for metrics, health response regression.
+## DA-05 — Core Service Management
+runit adapter, supervisor/device-agent/sshd status, SSH local probe, boot config, bounded core logs, allowlisted SSH restart; local status/recovery independent of Agent/Master. Separate desired/enabled from observed. Gate: status/error/timeout/allowlist/log tests and real runit lifecycle/crash/manual stop/recovery smoke. No custom watchdog or app management.
+## DA-06 — Termux Deployment
+Reusable deploy/device-agent/termux installer/update/uninstall/bootstrap/definitions/shortcuts. Native runtime, private venv/state, key-only SSH, foreground runit, Boot/Widget, manifest/backup/rollback. Idempotent, preserve existing keys/identity/apps, support pre-provisioned Termux and documented ADB staging. Gate: shell validation/preflight, repeat install/update/uninstall on controlled target, no optional packages, no duplicate services, existing SSH recovery verified. See acceptance.md.
+## DA-07 — Master API Integration
+Core API node list/detail, health/network/core status, logs, SSH restart via RBAC and internal Automation dispatch. Correlation/deadline/timeout/target binding/audit, permission definitions and catalog sync. Gate: unauthorized/offline/timeout/invalid commands, log path/size, revoked credentials, no exposed internal routes, existing Automation list/detail/stream regression.
+## DA-08 — Web Master
+Infrastructure > Overview, Nodes; detail tabs Overview, Health, Services, Network, Logs. Automation > Devices/Workflows remains; same canonical identity. Show online/offline/last_seen, stale/unavailable metrics, version/capability/core status, permitted log/restart actions. Reuse FE components/query/nav/RBAC, poll Master initially. Gate: lint/typecheck/build and focused tests, online/offline/unknown UI smoke/screenshots, permission/errors and stream control regression.
+## DA-09 — K20 Migration
+Audit actual HS-03 runtime; adopt existing Termux/runit/SSH and scripts. Deploy V2 with Master on Mac; preserve Debian/TesterLab/toolchain, remove Core dependencies on PoC paths, optional services untouched. Real Wi-Fi SSH unplugged, recovery shortcuts, reboot/unlock, Agent/SSH crash, Master outage/reconnect, independent app, logs/UI, resource footprint and no duplicates. Gate: acceptance.md, actual evidence; report partial if unavailable.
+## DA-10 — Fresh Device Deployment
+Separate compatible clean Android without Debian/Node/PoC. Only supported provisioning + new installer; distinct enrollment and identity, multi-Agent coexistence, visible in Master, SSH, telemetry, boot/recovery, repeat install/update/uninstall on safe disposable target. Gate: reproducible fresh install, no optional dependencies, actual device evidence and manual prerequisites. No separate device = BLOCKED/PARTIAL; K20 is not substitute.
+## Final
+Run automated and physical gates, record actual results, versions/timings/commits/commands and exact remaining steps. No fake PASS. Future: Cloudflare, secure WAN SSH/ADB, optional application management, web terminal, build/AI orchestration, historical metrics. No multi-Master.
