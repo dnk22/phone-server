@@ -27,3 +27,9 @@ Nếu muốn chạy riêng từng phần, dùng các target:
 - `make backend-run`
 - `make automation-run`
 - `make worker-run`
+
+## Device Agent V2 — approved roadmap
+
+[Architecture, contracts, implementation roadmap and acceptance](docs/device-agent-v2/README.md)
+
+V2 is approved for implementation, not yet deployed. Follow these documents for new Agent work.
