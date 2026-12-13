@@ -53,3 +53,12 @@ See [test results and remaining hardware gates](acceptance.md#v2-development-acc
 
 ## Final
 Run automated and physical gates, record actual results, versions/timings/commits/commands and exact remaining steps. No fake PASS. Future: Cloudflare, secure WAN SSH/ADB, optional application management, web terminal, build/AI orchestration, historical metrics. No multi-Master.
+
+## DA-11 — P1 corrective review
+
+After PR #3 merged, corrective branch `fix/device-agent-v2-p1` implements
+confirmed USB identity reconciliation, backend stale-command protection and
+auth browser test harness corrections. Status: **IMPLEMENTED — validation
+pending**. See acceptance.md for the required checks. DA-06 live uninstall
+and DA-10 separate-device acceptance remain outstanding; no new feature
+scope or hardware PASS is implied.
