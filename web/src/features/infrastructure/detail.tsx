@@ -122,6 +122,7 @@ export function Detail({ node }: { node: Node }) {
         <Fields
           data={{
             'Device ID': node.device_id,
+            Enrollment: node.revoked_at ? 'Revoked' : 'Enrolled',
             Model: s?.device.model,
             Android: s?.device.android_version,
             Architecture: s?.device.arch,
