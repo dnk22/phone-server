@@ -11,7 +11,7 @@ Reported Redmi K20 Pro Android 14 ARM64, Magisk, SELinux Enforcing, Termux F-Dro
 | Gate | Required evidence |
 |---|---|
 | Unit/contract | Config/identity, collectors, protocol/auth, commands/log limits, sessions/reconnect; commands + test counts |
-| DA-00.5 local DB | Local PostgreSQL version/service/loopback target, Alembic schema, seed/admin/catalog, API smoke, restart persistence, backup/restore, no hosted DB dependency |
+| DA-00.5 local DB | Local PostgreSQL version/service/loopback target, Alembic schema, seed/admin/catalog, API smoke, restart persistence, backup/restore, no hosted DB dependency, independent PostgreSQL lifecycle (BE stop/restart leaves DB running and data intact; explicit service commands; safe restart test or documented blocker) |
 | Master DB/API | Isolated migrations, enroll/replay/revoke, persistent offline inventory, dedup, RBAC, command results/audit, regressions |
 | FE | Lint/typecheck/build + focused tests, online/offline/unknown UI and Automation smoke |
 | Minimal install | Package before/after diff, native runtime version, no optional dependency |
