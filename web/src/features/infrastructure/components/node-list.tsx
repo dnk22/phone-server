@@ -70,26 +70,26 @@ export function NodeList({
                   type='button'
                   aria-expanded={open}
                   onClick={() => onSelectionChange({ ...selection, node: open ? undefined : node.device_id })}
-                  className={cn('w-full cursor-pointer space-y-3 p-4 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:p-5', open && 'bg-muted/30')}
+                  className={cn('w-full cursor-pointer p-4 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:p-5', open && 'bg-muted/30')}
                 >
-                  <div className='flex items-center gap-3'>
-                    <div className='shrink-0 rounded-lg bg-muted p-2.5'>
+                  <span className='flex items-center gap-3'>
+                    <span className='shrink-0 rounded-lg bg-muted p-2.5'>
                       <Smartphone aria-hidden='true' className='size-5 text-muted-foreground' />
-                    </div>
-                    <div className='min-w-0 flex-1'>
-                      <div className='truncate font-semibold'>{node.name}</div>
-                      <div className='truncate text-xs text-muted-foreground'>{node.device_id}</div>
-                      <div className='mt-1 text-xs text-muted-foreground'>Last seen: {node.last_seen ? new Date(node.last_seen).toLocaleString() : 'Never connected'}</div>
-                    </div>
+                    </span>
+                    <span className='min-w-0 flex-1'>
+                      <span className='block truncate font-semibold'>{node.name}</span>
+                      <span className='block truncate text-xs text-muted-foreground'>{node.device_id}</span>
+                      <span className='mt-1 block text-xs text-muted-foreground'>Last seen: {node.last_seen ? new Date(node.last_seen).toLocaleString() : 'Never connected'}</span>
+                    </span>
                     <NodeStatusBadge status={status} />
                     <ChevronRight aria-hidden='true' className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
-                  </div>
-                  {status === 'Online' && (
-                    <div className='grid grid-cols-3 gap-3 sm:gap-5'>
-                      {RESOURCE_LABELS.map((resource) => <ResourceMeter key={resource} label={resource === 'Memory' ? 'RAM' : resource} value={usage[resource]} />)}
-                    </div>
-                  )}
+                  </span>
                 </button>
+                {status === 'Online' && (
+                  <div className='grid grid-cols-3 gap-3 px-4 pb-4 sm:gap-5 sm:px-5 sm:pb-5'>
+                    {RESOURCE_LABELS.map((resource) => <ResourceMeter key={resource} label={resource === 'Memory' ? 'RAM' : resource} value={usage[resource]} />)}
+                  </div>
+                )}
                 {open && (
                   <div className='min-w-0 border-t px-4 pt-2 pb-5 sm:px-5'>
                     <Detail node={node} />
