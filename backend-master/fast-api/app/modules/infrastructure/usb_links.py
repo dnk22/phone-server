@@ -10,7 +10,7 @@ from app.core.config import get_settings
 from app.database.session import get_db_session
 
 from .enrollment import event, lock_identity
-from .models import nodes
+from .models import jobs, nodes
 from .transport import request
 
 router = APIRouter()
@@ -28,6 +28,10 @@ async def bind_usb(db: AsyncSession, device_id: str, usb_device_id: str) -> bool
         raise HTTPException(409, "Node already has another USB device attached")
 
     await lock_identity(db)
+    if await db.scalar(select(jobs.c.id).where(
+        jobs.c.active, jobs.c.device_id.in_([device_id, usb_device_id])
+    )):
+        raise HTTPException(409, "Finish provisioning before linking")
     node = (await db.execute(
         select(nodes.c.device_id, nodes.c.usb_device_id)
         .where(nodes.c.device_id == device_id, nodes.c.revoked_at.is_(None))

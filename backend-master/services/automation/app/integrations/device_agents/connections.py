@@ -300,3 +300,11 @@ async def socket(ws: WebSocket):
             await ws.close(code=1008)
         except (RuntimeError, OSError):
             pass
+
+
+from app.integrations.provisioning.service import Phase, execute_phase
+
+
+@router.post("/provision")
+async def provision(body: Phase):
+    return await execute_phase(body)

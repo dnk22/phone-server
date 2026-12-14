@@ -1,0 +1,25 @@
+import unittest
+from unittest.mock import patch
+
+from app.integrations.provisioning.service import Phase
+from app.integrations.provisioning.target import Gate, Target
+
+
+class Provisioning(unittest.TestCase):
+    def test_wrong_target_or_detached(self):
+        for serial, physical in [("24d08b85", "24d08b85"), ("abcd", "efgh"), ("127.0.0.1:5555", "")]:
+            with self.assertRaises(Gate):
+                Target(serial, physical, "device-" + "a" * 20)
+        with patch("app.integrations.provisioning.target.run", return_value="abcd unauthorized usb:1"):
+            with self.assertRaises(Gate):
+                Target("abcd", "abcd", "device-" + "a" * 20)
+
+    def test_no_shell_or_url(self):
+        with self.assertRaises(ValueError):
+            Phase(device_id="device-" + "b" * 20, operation="install", phase="runtime", script="oops")
+
+    def test_data_filesystem(self):
+        target = object.__new__(Target)
+        with patch.object(target, "cmd", side_effect=["29", "arm64-v8a",
+              "/dev/block/dm-2 51335768 8480784 42707528 17% /data", "level: 42"]):
+            target.preflight()

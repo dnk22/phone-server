@@ -1,7 +1,7 @@
-import { Button } from '@/components/ui/button'
 import { Viewer } from '@/features/automation/devices/components/device-card'
 import { useDeviceStream } from '@/features/automation/devices/hooks/use-device-stream'
 import { type Node, state, usePermissions } from '../nodes'
+import { Deployment } from './deployment'
 
 export function NodeViewer({ node }: { node: Node }) {
   const { data } = usePermissions()
@@ -27,9 +27,10 @@ export function NodeViewer({ node }: { node: Node }) {
             ? meta.width + ' × ' + meta.height
             : (node.resolution ?? 'Unavailable')}
         </span>
-        <Button size='sm' disabled>
-          Deploy
-        </Button>
+        {(data?.is_system_admin ||
+          data?.permissions.includes('infra.nodes.deploy')) && (
+          <Deployment node={node} admin={data.is_system_admin} />
+        )}
       </div>
       <Viewer
         device={node}

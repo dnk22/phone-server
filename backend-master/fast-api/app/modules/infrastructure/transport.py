@@ -28,11 +28,11 @@ def internal():
     return url, {"Authorization": "Bearer " + cfg.AGENT_INTERNAL_KEY}
 
 
-async def request(path, body=None):
+async def request(path, body=None, *, timeout=None):
     url, headers = internal()
     try:
         async with httpx.AsyncClient(
-            timeout=13 if body else 3, trust_env=False
+            timeout=timeout or (13 if body else 3), trust_env=False
         ) as client:
             response = await client.request(
                 "POST" if body is not None else "GET",

@@ -17,6 +17,8 @@ def check(tmp):
     tools.mkdir(parents=True)
     # Override service interaction only inside the disposable test tree.
     for name, command in {
+        "uname": 'echo aarch64',
+        "flock": 'exit 0',
         "sv": 'echo "run: test"',
         "sshd": "cat $HOME/server/sshd_config",
         "service-daemon": "exit 1",
@@ -31,10 +33,17 @@ def check(tmp):
     target = tmp / "deploy/device-agent/termux"
     shutil.copytree(here, target)
     (tmp / "device-agent").symlink_to(stage / "device-agent")
-    for wheel in stage.glob("websockets-*.whl"):
+    wheel_dir = Path(os.environ.get("PHONE_PROVISION_DIR", stage))
+    for wheel in wheel_dir.glob("websockets-*.whl"):
         (tmp / wheel.name).symlink_to(wheel)
     script = target / "install.sh"
     script.write_text(script.read_text().replace("/data/data/com.termux/files/usr", str(prefix)))
+    if os.uname().sysname == "Darwin":
+        for source in (script, target / "rollback.sh"):
+            source.write_text(source.read_text().replace(
+                'mv -Tf "$root/agent.next" "$root/agent"',
+                """python -c 'import os,sys; os.replace(*sys.argv[1:])' "$root/agent.next" "$root/agent" """
+            ))
     (target / "bootstrap.sh").write_text("exit 0\n")
     (root / "state").mkdir(parents=True)
     (root / "state/identity.json").write_text("sentinel")

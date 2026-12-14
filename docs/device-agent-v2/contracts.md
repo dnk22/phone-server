@@ -140,3 +140,17 @@ without a privileged retry.
 
 ## DA-13–15 contract extension (approved design, implementation pending)
 Normative requirements: [unified infrastructure and provisioning](da-13-15-unified-infrastructure.md). Define exact typed API and migrations in checkpoint commits before consumers. Presence = fresh authorized USB OR fresh ready non-revoked Agent; primary display Online/Offline only, independent Agent installation/enrollment/connectivity and per-source diagnostics. Preserve confirmed canonical bindings; never infer installation from heartbeat absence. Telemetry provenance/freshness and DA-12 units/null semantics required. Actions independently gated by actual transport/capability and RBAC. Move device/stream feature ownership without implicit privilege expansion. Durable deployment job and ordered step/log contract includes target/release, actor, persisted state, scoped/versioned manual gate, safe retry/cancel/reconciliation. Confirm is verification request not automatic success. Existing HTTPS/WSS enrollment/credential and stream protocol retained. Export/check OpenAPI using official generator, do not hand-edit. No arbitrary shell or untrusted package/artifact input.
+
+### Provisioning protocol (DA-14/15)
+Core GET /infrastructure/nodes/{device}/deployment returns latest job or null.
+POST there starts an install, update, repair, rollback or uninstall. POST
+/{job} under that path accepts continue or cancel with exact revision and
+step. Require infra.nodes.deploy, uninstall additionally requires admin,
+target text and recovery confirmation. Each job has a UUID, immutable target,
+actor, operation and release digest, step index 0–3, version, group states
+and bounded events. Pending → running → completed/skipped or waiting_for_user,
+awaiting_connection, failed or recovery. Resume only after checking current
+observations. Running cancellation takes effect at the next checkpoint.
+Automation accepts only internal authenticated fixed phases, verifies the
+USB binding and pinned artifact set, returns sanitized outcomes. Private
+ticket is one-way and never a public job field.

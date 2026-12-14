@@ -12,9 +12,10 @@ from app.database.session import get_db_session
 from app.modules.identity.dependencies import AuthContext
 from app.modules.automation.schemas import AutomationDeviceHealth
 
+from .deployments import router as deployments_router
 from .definitions import CONTROL, LOGS, VIEW
 from .enrollment import event, issue, lock_identity
-from .models import audit, nodes, tickets
+from .models import audit, jobs, nodes, tickets
 from .transport import request
 
 router = APIRouter(prefix="/infrastructure", tags=["Infrastructure"])
@@ -307,6 +308,8 @@ async def logs(
 
 @router.post("/nodes/{device_id}/restart-ssh", operation_id="restartNodeSSH")
 async def restart(device_id: Device, db: DB, user: Control) -> Result:
+    if await db.scalar(select(jobs.c.id).where(jobs.c.active, jobs.c.device_id == device_id)):
+        raise HTTPException(409, "Deployment in progress")
     return await command(
         db, user.user_id, device_id, "service.restart", dict(service="sshd")
     )
@@ -334,3 +337,5 @@ async def inspect_node(
         action,
         {"service": service} if action == "service.status" else {},
     )
+
+router.include_router(deployments_router)

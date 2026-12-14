@@ -1,6 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import select
+from app.modules.infrastructure.models import jobs
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.authorization.dependencies import require_permission
@@ -84,9 +86,12 @@ async def get_automation_device(
     responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
 )
 async def restart_automation_device(
+    db: Annotated[AsyncSession, Depends(get_db_session)],
     device_id: str,
     client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
 ) -> MessageResponse:
+    if await db.scalar(select(jobs.c.id).where(jobs.c.active, jobs.c.device_id == device_id)):
+        raise HTTPException(409, "Deployment in progress")
     response = await client.post(f"/api/v1/devices/{device_id}/restart", {})
     return MessageResponse.model_validate(response)
 

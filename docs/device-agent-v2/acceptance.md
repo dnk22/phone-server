@@ -228,3 +228,17 @@ Use [normative specification and gate matrix](da-13-15-unified-infrastructure.md
   Automation 12 passed. K20 via current Agent LAN address, strict saved
   SSH host key, runit Agent 6112, sshd 6107 and TesterLab HTTP 200.
   No SSH config edit. Full cross-checkpoint checks below.
+
+### DA-14 · 2026-12-14 · PARTIAL PASS
+- 14.1–2. F-Droid index-v1, APK SHA-256 and apksigner verified for runtime
+  1002, Boot 1000, Widget 1001. USB-only Android 10, arm64, 41 GiB free,
+  SELinux enforcing, no su, no original Termux, TCP Master ingress reachable.
+- 14.3–4. Assisted bootstrap uses local Termux UID, public script with digest
+  check, host key attestation, SSH via selected USB. Native install requires
+  interaction. No permission prompt automation.
+- 14.5–7. PostgreSQL 0014, isolated test before dev. [CMS job](evidence/da14-job.png).
+  First run exposed df indexing bug, corrected with regression test. CMS Retry
+  revalidated, owner confirmed MIUI install prompt. Runtime installed hash
+  verified. Android rejected remaining USB install. Observed persisted waiting
+  gate and canceled predecessor. No enrollment ticket issued at this gate.
+- 14.8. Full hardware verification remains open. DA-06/10 unchanged.
