@@ -1,4 +1,5 @@
 """Only reviewed releases and fixed Termux maintenance entry points."""
+
 import hashlib
 import json
 import re
@@ -36,16 +37,22 @@ def current_id():
         for path in sorted(sources)
         if path.startswith("device-agent/app/") and path.endswith(".py")
     )
-    return hashlib.sha256(lines.encode() + (ROOT / "device-agent/requirements.txt").read_bytes()).hexdigest()[:16]
+    return hashlib.sha256(
+        lines.encode() + (ROOT / "device-agent/requirements.txt").read_bytes()
+    ).hexdigest()[:16]
 
 
 def identity(device_id):
     if not re.fullmatch(r"device-[0-9a-f]{20}", device_id):
         raise Gate("Invalid device identity")
-    return """python -c 'import json,sys
+    return (
+        """python -c 'import json,sys
 with open(sys.argv[1]) as f:
     d=json.load(f)
-sys.exit(0 if d.get("device_id")==sys.argv[2] and d.get("credential") else 1)' ~/server/state/identity.json """ + device_id + "\n"
+sys.exit(0 if d.get("device_id")==sys.argv[2] and d.get("credential") else 1)' ~/server/state/identity.json """
+        + device_id
+        + "\n"
+    )
 
 
 def rollback_check(previous):
@@ -70,25 +77,38 @@ def maintain(target, body):
     base = CHECK + identity(target.device_id)
     managed = base + CURRENT
     if body.phase == "verify":
-        target.ssh(18022, base + REMOVED if operation == "uninstall" else managed + VERIFY)
-        return dict(verified=True, message="Verified managed state and key-only SSH recovery")
+        target.ssh(
+            18022, base + REMOVED if operation == "uninstall" else managed + VERIFY
+        )
+        return {
+            "verified": True,
+            "message": "Verified managed state and key-only SSH recovery",
+        }
     if body.phase == "packages":
         target.ssh(18022, managed)
-        return dict(skipped=True, message="Verified existing native packages and enrolled identity")
+        return {
+            "skipped": True,
+            "message": "Verified existing native packages and enrolled identity",
+        }
     if body.phase not in ("inspect", "apply"):
         raise Gate("Invalid lifecycle phase")
     if operation == "uninstall":
         try:
             target.ssh(18022, base + REMOVED)
-            return dict(skipped=True, message="Agent already quarantined. SSH retained")
+            return {
+                "skipped": True,
+                "message": "Agent already quarantined. SSH retained",
+            }
         except subprocess.CalledProcessError:
             pass
-    current = target.ssh(18022, managed + "basename \"$(readlink ~/server/agent)\"")
+    current = target.ssh(18022, managed + 'basename "$(readlink ~/server/agent)"')
     if not re.fullmatch("[0-9a-f]{16}", current):
         raise Gate("Unrecognized active release")
     command = managed
     if operation == "rollback":
-        previous = target.ssh(18022, managed + "basename \"$(cat ~/server/state/previous)\"")
+        previous = target.ssh(
+            18022, managed + 'basename "$(cat ~/server/state/previous)"'
+        )
         if previous == current:
             raise Gate("Previous release already active")
         command += rollback_check(previous)
@@ -97,19 +117,34 @@ def maintain(target, body):
         if current != current_id():
             raise Gate("Repair requires the matching reviewed release")
         try:
-            target.ssh(18022, managed + VERIFY + "test -x ~/server/bootstrap.sh && test -x ~/bin/server-status")
-            return dict(skipped=True, message="Managed files and services verified. No repair needed")
+            target.ssh(
+                18022,
+                managed
+                + VERIFY
+                + "test -x ~/server/bootstrap.sh && test -x ~/bin/server-status",
+            )
+            return {
+                "skipped": True,
+                "message": "Managed files and services verified. No repair needed",
+            }
         except subprocess.CalledProcessError:
             pass
     elif operation == "update" and current == current_id():
         target.ssh(18022, managed + VERIFY)
-        return dict(skipped=True, message="Reviewed release already active")
+        return {"skipped": True, "message": "Reviewed release already active"}
     if body.phase == "inspect":
-        return dict(ready=True)
-    script = {"repair": "install", "rollback": "rollback", "uninstall": "uninstall", "update": "update"}[operation]
+        return {"ready": True}
+    script = {
+        "repair": "install",
+        "rollback": "rollback",
+        "uninstall": "uninstall",
+        "update": "update",
+    }[operation]
     command += STAGE + f"export PLUGINS_VERIFIED=yes\nbash {HERE}{script}.sh\n"
     if operation in ("repair", "update"):
         command += "install -m 600 device-agent/requirements.txt ~/server/agent/requirements.txt\n"
-        command += f'test "$(basename "$(readlink ~/server/agent)")" = "{current_id()}"\n'
+        command += (
+            f'test "$(basename "$(readlink ~/server/agent)")" = "{current_id()}"\n'
+        )
     target.ssh(18022, command, bundle(body.release))
-    return dict(message="Applied verified " + operation)
+    return {"message": "Applied verified " + operation}

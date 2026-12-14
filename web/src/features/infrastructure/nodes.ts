@@ -15,7 +15,7 @@ export type Node = {
   stream_available?: boolean
   resolution?: string | null
   enrollment?: 'unregistered' | 'enrolled' | 'revoked'
-  installation?: 'unknown' | 'installed'
+  installation?: 'unknown' | 'installed' | 'removed'
   samples?: Record<string, { source: string; measured_at: string }>
   device_id: string
   name: string

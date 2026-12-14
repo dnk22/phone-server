@@ -1,4 +1,5 @@
 """Persist deployment gates and serialize active targets."""
+
 from alembic import op
 from sqlalchemy import Boolean, Column, DateTime, Integer, String, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
@@ -26,8 +27,13 @@ def upgrade():
         Column("created_at", DateTime(timezone=True), nullable=False),
         Column("updated_at", DateTime(timezone=True), nullable=False),
     )
-    op.create_index("uq_agent_jobs_active", "agent_jobs", ["device_id"],
-                    unique=True, postgresql_where=text("active"))
+    op.create_index(
+        "uq_agent_jobs_active",
+        "agent_jobs",
+        ["device_id"],
+        unique=True,
+        postgresql_where=text("active"),
+    )
 
 
 def downgrade():

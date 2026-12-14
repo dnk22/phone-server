@@ -33,7 +33,8 @@ export function parseNodeSearch(search: Record<string, unknown>): NodeSearch {
   return {
     status: NODE_STATES.find((status) => status === search.status),
     node:
-      typeof search.node === 'string' && /^device-[a-f0-9]{20}$/.test(search.node)
+      typeof search.node === 'string' &&
+      /^device-[a-f0-9]{20}$/.test(search.node)
         ? search.node
         : undefined,
   }
@@ -104,8 +105,12 @@ export const CORE_SERVICES = [
 type CoreService = (typeof CORE_SERVICES)[number]
 type ServiceState = 'Running' | 'Down' | 'Unavailable'
 
-export function coreServiceState(node: Node, service: CoreService): ServiceState {
-  const snapshot = state(node) === 'Online' ? node.snapshot?.services : undefined
+export function coreServiceState(
+  node: Node,
+  service: CoreService
+): ServiceState {
+  const snapshot =
+    state(node) === 'Online' ? node.snapshot?.services : undefined
   if (!snapshot) return 'Unavailable'
   if (service === 'runit Supervisor') {
     return snapshot.supervisor === true
@@ -116,7 +121,8 @@ export function coreServiceState(node: Node, service: CoreService): ServiceState
   }
   const value = snapshot[service === 'SSH Server' ? 'sshd' : 'device-agent']
   if (value.state === 'down') return 'Down'
-  if (service === 'SSH Server' && snapshot.ssh_listening === false) return 'Down'
+  if (service === 'SSH Server' && snapshot.ssh_listening === false)
+    return 'Down'
   return value.state === 'running' ? 'Running' : 'Unavailable'
 }
 
@@ -138,29 +144,49 @@ export function snapshotAlerts(nodes: Node[]): SnapshotAlert[] {
       title: string,
       description: string,
       severity: SnapshotAlert['severity'] = 'warning'
-    ) => alerts.push({
-      key: node.device_id + ':' + key,
-      node,
-      title,
-      description,
-      severity,
-    })
-    if (status === 'Stale') add('stale', 'Telemetry stale', 'Live actions unavailable')
-    if (status === 'Offline') add('offline', 'Node disconnected', 'No active Agent session')
-    if (status === 'Unknown') add('unknown', 'Connection status unknown', 'Master could not obtain live status')
+    ) =>
+      alerts.push({
+        key: node.device_id + ':' + key,
+        node,
+        title,
+        description,
+        severity,
+      })
+    if (status === 'Stale')
+      add('stale', 'Telemetry stale', 'Live actions unavailable')
+    if (status === 'Offline')
+      add('offline', 'Node disconnected', 'No active Agent session')
+    if (status === 'Unknown')
+      add(
+        'unknown',
+        'Connection status unknown',
+        'Master could not obtain live status'
+      )
     if (status !== 'Online') continue
     for (const service of CORE_SERVICES) {
       if (coreServiceState(node, service) === 'Down') {
-        add(service, service + ' unavailable', 'Reported by the current snapshot', 'critical')
+        add(
+          service,
+          service + ' unavailable',
+          'Reported by the current snapshot',
+          'critical'
+        )
       }
     }
     const usage = resources(node)
     for (const resource of RESOURCE_LABELS) {
       const value = usage[resource]
       if (value !== null && value >= RESOURCE_WARNING) {
-        add(resource, resource + ' usage at or above 80%', percentLabel(value) + ' used')
+        add(
+          resource,
+          resource + ' usage at or above 80%',
+          percentLabel(value) + ' used'
+        )
       }
     }
   }
-  return alerts.sort((a, b) => Number(b.severity === 'critical') - Number(a.severity === 'critical'))
+  return alerts.sort(
+    (a, b) =>
+      Number(b.severity === 'critical') - Number(a.severity === 'critical')
+  )
 }

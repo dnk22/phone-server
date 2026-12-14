@@ -9,7 +9,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
 HOME = Path.home()
-CACHE = Path(os.getenv("PHONE_PROVISION_DIR", HOME / "Library/Application Support/PhoneServer/provision"))
+CACHE = Path(
+    os.getenv(
+        "PHONE_PROVISION_DIR",
+        HOME / "Library/Application Support/PhoneServer/provision",
+    )
+)
 KEY = Path(os.getenv("PHONE_OPERATOR_KEY", HOME / ".ssh/id_ed25519"))
 CERT = CACHE.parent / "v2/master.crt"
 INSTALLER = ROOT / "deploy/device-agent/termux"
@@ -24,8 +29,13 @@ PIN = "1637db62fad1dc833276dded54215f2c7fa46912301a24bd94d45d46a011ceec"
 
 
 def run(*args, data=None, timeout=15):
-    return subprocess.run(args, input=data or b"", capture_output=True, check=True,
-                          timeout=timeout).stdout.decode().strip()
+    return (
+        subprocess.run(
+            args, input=data or b"", capture_output=True, check=True, timeout=timeout
+        )
+        .stdout.decode()
+        .strip()
+    )
 
 
 def digest(data):
@@ -45,13 +55,17 @@ def release():
 
 
 def verify_apks():
-    signer = os.getenv("APKSIGNER", HOME / "Library/Android/sdk/build-tools/36.0.0/apksigner")
+    signer = os.getenv(
+        "APKSIGNER", HOME / "Library/Android/sdk/build-tools/36.0.0/apksigner"
+    )
     for name, expected in APKS.items():
         path = CACHE / name
         with path.open("rb") as f:
             if hashlib.file_digest(f, "sha256").hexdigest() != expected:
                 raise ValueError()
-        if "SHA-256 digest: " + SIGNER not in run(signer, "verify", "--print-certs", path, timeout=45):
+        if "SHA-256 digest: " + SIGNER not in run(
+            signer, "verify", "--print-certs", path, timeout=45
+        ):
             raise ValueError()
 
 
@@ -71,7 +85,10 @@ def bundle(expected, token=None):
     if token:
         contents["operator.pub"] = operator().encode() + b"\n"
         contents["master.crt"] = CERT.read_bytes()
-        if not re.fullmatch(rb"-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\r\n]+-----END CERTIFICATE-----\s*", contents["master.crt"]):
+        if not re.fullmatch(
+            rb"-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\r\n]+-----END CERTIFICATE-----\s*",
+            contents["master.crt"],
+        ):
             raise ValueError()
         contents["enrollment"] = token.encode()
     stream = io.BytesIO()

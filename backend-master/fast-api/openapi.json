@@ -2966,7 +2966,8 @@
           "installation": {
             "enum": [
               "installed",
-              "unknown"
+              "unknown",
+              "removed"
             ],
             "title": "Installation",
             "type": "string"

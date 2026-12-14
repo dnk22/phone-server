@@ -15,17 +15,24 @@ from app.domain.devices.health import (
 )
 from app.integrations.adb.client import AdbClient
 
-_POWERED = re.compile(r"^[ \t]*(AC|USB|Wireless|Dock) powered:[ \t]*(true|false)", re.MULTILINE)
+_POWERED = re.compile(
+    r"^[ \t]*(AC|USB|Wireless|Dock) powered:[ \t]*(true|false)", re.MULTILINE
+)
 _STATUS = {1: "unknown", 2: "charging", 3: "discharging", 4: "not_charging", 5: "full"}
-_HEALTH = {1: "unknown", 2: "good", 3: "overheat", 4: "dead", 5: "over_voltage", 6: "unspecified_failure", 7: "cold"}
+_HEALTH = {
+    1: "unknown",
+    2: "good",
+    3: "overheat",
+    4: "dead",
+    5: "over_voltage",
+    6: "unspecified_failure",
+    7: "cold",
+}
 _DATA_FREE = re.compile(r"Data-Free:\s*(\d+)K\s*/\s*(\d+)K total")
 _SYSTEM_SIZE = re.compile(r"System Size:\s*(\d+)")
-_RAM_TIERS_BYTES = tuple(
-    value * 1024**3 for value in (2, 3, 4, 6, 8, 12, 16, 24)
-)
+_RAM_TIERS_BYTES = tuple(value * 1024**3 for value in (2, 3, 4, 6, 8, 12, 16, 24))
 _STORAGE_TIERS_BYTES = tuple(
-    value * 1_000_000_000
-    for value in (16, 32, 64, 128, 256, 512, 1024, 2048)
+    value * 1_000_000_000 for value in (16, 32, 64, 128, 256, 512, 1024, 2048)
 )
 
 
@@ -147,7 +154,9 @@ def _result_text(result: object) -> str:
 
 def _parse_battery(output: str) -> BatteryHealth:
     def number(key: str, minimum: int, maximum: int) -> int | None:
-        match = re.search(r"^[ \t]*" + re.escape(key) + r":[ \t]*(-?\d+)[ \t]*$", output, re.MULTILINE)
+        match = re.search(
+            r"^[ \t]*" + re.escape(key) + r":[ \t]*(-?\d+)[ \t]*$", output, re.MULTILINE
+        )
         if not match:
             return None
         value = int(match.group(1))
@@ -164,21 +173,23 @@ def _parse_battery(output: str) -> BatteryHealth:
     powered = _POWERED.findall(output)
     sources = [name.lower() for name, value in powered if value == "true"]
     temperature = number("temperature", -400, 1500)
-    technology = re.search(r"^[ \t]*technology:[ \t]*([^\r\n]{1,32})$", output, re.MULTILINE)
-    return BatteryHealth(**{
-        "level_percent": level,
-        "charging": None if status in (None, "unknown") else status == "charging",
-        "temperature_c": temperature / 10 if temperature is not None else None,
-        "status": status,
-        "health": _HEALTH.get(number("health", 1, 7)),
-        "plugged": bool(sources) if powered else None,
-        "power_sources": sources if powered else None,
-        "voltage_mv": number("voltage", 0, 30000),
-        "charge_counter_uah": number("Charge counter", 0, 100000000),
-        "max_charging_current_ua": number("Max charging current", 0, 100000000),
-        "max_charging_voltage_uv": number("Max charging voltage", 0, 100000000),
-        "technology": technology.group(1).strip() if technology else None,
-    })
+    technology = re.search(
+        r"^[ \t]*technology:[ \t]*([^\r\n]{1,32})$", output, re.MULTILINE
+    )
+    return BatteryHealth(
+        level_percent=level,
+        charging=None if status in (None, "unknown") else status == "charging",
+        temperature_c=temperature / 10 if temperature is not None else None,
+        status=status,
+        health=_HEALTH.get(number("health", 1, 7)),
+        plugged=bool(sources) if powered else None,
+        power_sources=sources if powered else None,
+        voltage_mv=number("voltage", 0, 30000),
+        charge_counter_uah=number("Charge counter", 0, 100000000),
+        max_charging_current_ua=number("Max charging current", 0, 100000000),
+        max_charging_voltage_uv=number("Max charging voltage", 0, 100000000),
+        technology=technology.group(1).strip() if technology else None,
+    )
 
 
 def _parse_cpu_times(output: str) -> CpuTimes | None:
@@ -218,12 +229,14 @@ def _parse_memory(output: str) -> MemoryHealth:
         total = None
     if total is None or available is None or not 0 <= available <= total:
         available = None
-    return MemoryHealth(**{
-        "used_bytes": total - available if total is not None and available is not None else None,
-        "physical_total_bytes": _normalize_capacity(total, _RAM_TIERS_BYTES),
-        "usable_total_bytes": total,
-        "available_bytes": available,
-    })
+    return MemoryHealth(
+        used_bytes=total - available
+        if total is not None and available is not None
+        else None,
+        physical_total_bytes=_normalize_capacity(total, _RAM_TIERS_BYTES),
+        usable_total_bytes=total,
+        available_bytes=available,
+    )
 
 
 def _parse_storage(output: str) -> StorageHealth | None:

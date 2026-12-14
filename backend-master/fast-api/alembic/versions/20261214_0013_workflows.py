@@ -1,4 +1,5 @@
 """Keep media workflows separate from the Automation feature."""
+
 from alembic import op
 
 revision = "20261214_0013"

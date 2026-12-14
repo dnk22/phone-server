@@ -1,4 +1,5 @@
 """Disposable Termux filesystem test. Real venv and scripts, no live service calls."""
+
 import os
 import shutil
 import subprocess
@@ -17,8 +18,8 @@ def check(tmp):
     tools.mkdir(parents=True)
     # Override service interaction only inside the disposable test tree.
     for name, command in {
-        "uname": 'echo aarch64',
-        "flock": 'exit 0',
+        "uname": "echo aarch64",
+        "flock": "exit 0",
         "sv": 'echo "run: test"',
         "sshd": "cat $HOME/server/sshd_config",
         "service-daemon": "exit 1",
@@ -37,13 +38,17 @@ def check(tmp):
     for wheel in wheel_dir.glob("websockets-*.whl"):
         (tmp / wheel.name).symlink_to(wheel)
     script = target / "install.sh"
-    script.write_text(script.read_text().replace("/data/data/com.termux/files/usr", str(prefix)))
+    script.write_text(
+        script.read_text().replace("/data/data/com.termux/files/usr", str(prefix))
+    )
     if os.uname().sysname == "Darwin":
         for source in (script, target / "rollback.sh"):
-            source.write_text(source.read_text().replace(
-                'mv -Tf "$root/agent.next" "$root/agent"',
-                """python -c 'import os,sys; os.replace(*sys.argv[1:])' "$root/agent.next" "$root/agent" """
-            ))
+            source.write_text(
+                source.read_text().replace(
+                    'mv -Tf "$root/agent.next" "$root/agent"',
+                    """python -c 'import os,sys; os.replace(*sys.argv[1:])' "$root/agent.next" "$root/agent" """,
+                )
+            )
     (target / "bootstrap.sh").write_text("exit 0\n")
     (root / "state").mkdir(parents=True)
     (root / "state/identity.json").write_text("sentinel")
@@ -56,11 +61,21 @@ def check(tmp):
     (service / "sshd/run").write_text("existing server/sshd_config")
     (home / "apps").mkdir()
     (home / "apps/data").write_text("keep")
-    env = dict(os.environ, PREFIX=str(prefix), HOME=str(home), SERVER_HOME=str(root),
-               PATH=str(tools) + ":" + os.environ["PATH"], PLUGINS_VERIFIED="yes",
-               SSH_PORT="18022", MASTER_URL="https://example.org", AGENT_NAME="Test")
+    env = dict(
+        os.environ,
+        PREFIX=str(prefix),
+        HOME=str(home),
+        SERVER_HOME=str(root),
+        PATH=str(tools) + ":" + os.environ["PATH"],
+        PLUGINS_VERIFIED="yes",
+        SSH_PORT="18022",
+        MASTER_URL="https://example.org",
+        AGENT_NAME="Test",
+    )
+
     def run(name):
         subprocess.run(["bash", target / name], env=env, check=True)
+
     run("install.sh")
     manifest = (root / "state/install.manifest").read_bytes()
     run("update.sh")
@@ -72,8 +87,11 @@ def check(tmp):
     assert (root / "agent").resolve() == original
     # Build a second distinct release solely in the temporary fixture.
     (tmp / "device-agent").unlink()
-    shutil.copytree(stage / "device-agent", tmp / "device-agent",
-                    ignore=shutil.ignore_patterns(".venv", "__pycache__", "*.pyc"))
+    shutil.copytree(
+        stage / "device-agent",
+        tmp / "device-agent",
+        ignore=shutil.ignore_patterns(".venv", "__pycache__", "*.pyc"),
+    )
     with (tmp / "device-agent/app/__init__.py").open("a") as f:
         f.write("\n# disposable update\n")
     run("update.sh")

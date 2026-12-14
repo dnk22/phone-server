@@ -245,7 +245,11 @@ export function Deployment({ node, admin }: { node: Node; admin: boolean }) {
             <>
               <Button
                 variant='outline'
-                disabled={job.cancel || action.isPending}
+                disabled={
+                  job.cancel ||
+                  action.isPending ||
+                  (job.operation === 'uninstall' && job.step >= 2)
+                }
                 onClick={() => action.mutate('cancel')}
               >
                 {job.cancel ? 'Cancel requested' : 'Cancel'}

@@ -57,7 +57,8 @@ class AdbClient:
             name=model.strip() or "Android device",
             model=model.strip() or None,
             android_version=android_version.strip() or None,
-            abi=abi, ip=address,
+            abi=abi,
+            ip=address,
             resolution=size_match.group(1) if size_match else None,
         )
 
@@ -66,7 +67,10 @@ class AdbClient:
 
     async def connect_tcpip(self, endpoint: str) -> None:
         output = await self._run("connect", endpoint)
-        if "connected to" not in output.lower() and "already connected" not in output.lower():
+        if (
+            "connected to" not in output.lower()
+            and "already connected" not in output.lower()
+        ):
             raise AdbCommandError("ADB TCP/IP endpoint is unreachable")
         state = (await self._run("-s", endpoint, "get-state")).strip()
         if state != "device":

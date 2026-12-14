@@ -2,6 +2,7 @@ import shlex
 from urllib.parse import urlsplit
 
 from app.core.config import get_settings
+
 from .artifacts import bundle
 from .target import Gate
 
@@ -54,8 +55,15 @@ sshd -T -f ~/server/sshd_config | grep -qx 'authenticationmethods publickey'
 def origin():
     url = get_settings().PHONE_MASTER_URL
     parsed = urlsplit(url)
-    if (parsed.scheme != "https" or not parsed.hostname or parsed.username or
-            parsed.path or parsed.query or parsed.fragment or parsed.port != 8443):
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username
+        or parsed.path
+        or parsed.query
+        or parsed.fragment
+        or parsed.port != 8443
+    ):
         raise Gate("Configure PHONE_MASTER_URL for the reviewed TLS ingress")
     return shlex.quote(url)
 
@@ -63,32 +71,75 @@ def origin():
 def execute(target, body):
     if body.operation != "install":
         from .lifecycle import maintain
+
         return maintain(target, body)
     if body.phase == "verify":
         target.ssh(18022, CHECK + VERIFY)
-        return dict(verified=True, message="Verified key-only SSH, services, boot, telemetry and Agent")
+        return {
+            "verified": True,
+            "message": "Verified key-only SSH, services, boot, telemetry and Agent",
+        }
     if body.phase == "inspect":
         import subprocess
+
         try:
             target.ssh(18022, CHECK + VERIFY)
-            return dict(skipped=True, message="Local installation verified. Checking enrolled identity")
+            return {
+                "skipped": True,
+                "message": "Local installation verified. Checking enrolled identity",
+            }
         except subprocess.CalledProcessError:
             pass
     if body.phase in ("packages", "inspect"):
         origin()
         target.ssh(18023, CHECK + FRESH)
-        return dict(ready=True, message="Verified native Termux packages, SSH key and clean profile")
+        return {
+            "ready": True,
+            "message": "Verified native Termux packages, SSH key and clean profile",
+        }
     if body.phase != "apply" or not body.ticket:
         raise Gate("Fresh verified invitation required")
     data = bundle(body.release, body.ticket.get_secret_value())
     settings = f"export MASTER_URL={origin()} AGENT_NAME={shlex.quote(target.model)}\n"
     target.ssh(18023, CHECK + FRESH + STAGE + settings + CONFIG, data)
-    target.ssh(18022, CHECK + VERIFY + """
+    target.ssh(
+        18022,
+        CHECK
+        + VERIFY
+        + """
 if test -f ~/.phone-setup/pid; then
     pid=$(cat ~/.phone-setup/pid)
     if test "$(readlink /proc/$pid/exe)" = "$PREFIX/bin/sshd"; then
         kill -TERM "$pid"
     fi
 fi
-""")
-    return dict(message="Installed native release. Checking connection")
+""",
+    )
+    return {"message": "Installed native release. Checking connection"}
+
+
+def refresh_invitation(target, body):
+    """Replace only a pending, expired invitation for an unclaimed local identity."""
+    if body.operation != "install" or not body.ticket:
+        raise Gate("Pending setup required")
+    command = (
+        CHECK
+        + VERIFY
+        + """
+cd "$HOME/server"
+test -s config/enrollment
+test ! -L config/enrollment
+test ! -L state/identity.json
+python -c 'import json
+with open("state/identity.json") as f:
+    state=json.load(f)
+if "credential" in state or "device_id" in state or not state.get("proof"):
+    raise SystemExit(1)'
+temp=$(mktemp config/.pending.XXXXXXXX)
+cat > "$temp"
+test "$(wc -c < "$temp")" -eq 43
+mv -f "$temp" config/enrollment
+"""
+    )
+    target.ssh(18022, command, body.ticket.get_secret_value().encode())
+    return {"message": "Replaced expired invitation for pending local identity"}

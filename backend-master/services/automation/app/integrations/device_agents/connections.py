@@ -15,6 +15,7 @@ from starlette.requests import HTTPConnection
 from app.api.schemas import DeviceHealthResponse
 from app.core.config import get_settings
 from app.dependencies import get_container
+from app.integrations.provisioning.service import Phase, execute_phase
 
 
 def trusted(conn: HTTPConnection):
@@ -150,24 +151,32 @@ async def inventory():
     async with guard:
         for d in await container.devices.list():
             session = live.get(d.device_id)
-            item = items[d.device_id] = dict(stream=d.stream_available)
+            item = items[d.device_id] = {"stream": d.stream_available}
             if session and session.fresh():
                 item["agent"] = session.snapshot
             if d.adb_usb and d.adb_seen and d.probe:
-                item["usb"] = dict(
-                    seen=d.adb_seen, model=d.probe.model, name=d.probe.name,
-                    android_version=d.probe.android_version, arch=d.probe.abi,
-                    resolution=d.probe.resolution, ip=d.probe.ip,
-                    health=DeviceHealthResponse.from_domain(d.adb_health) if d.adb_health else None,
-                )
-    return dict(items=items, discovery=container.adb_discovery.status())
+                item["usb"] = {
+                    "seen": d.adb_seen,
+                    "model": d.probe.model,
+                    "name": d.probe.name,
+                    "android_version": d.probe.android_version,
+                    "arch": d.probe.abi,
+                    "resolution": d.probe.resolution,
+                    "ip": d.probe.ip,
+                    "health": DeviceHealthResponse.from_domain(d.adb_health)
+                    if d.adb_health
+                    else None,
+                }
+    return {"items": items, "discovery": container.adb_discovery.status()}
 
 
 @router.get("/usb")
 async def usb():
     devices = get_container().devices
     identities = await devices.usb_identities()
-    busy = [d.device_id for d in await devices.list() if d.active_session_id is not None]
+    busy = [
+        d.device_id for d in await devices.list() if d.active_session_id is not None
+    ]
     return {"ids": list(identities.values()), "raw_ids": identities, "busy_ids": busy}
 
 
@@ -234,12 +243,12 @@ async def socket(ws: WebSocket):
     try:
         node = Identity.model_validate(await asyncio.wait_for(ws.receive_json(), 5))
         key = node.device_id
-        ids = dict(
-            protocol_version=2,
-            agent_id=str(node.agent_id),
-            device_id=key,
-            session_id=str(uuid4()),
-        )
+        ids = {
+            "protocol_version": 2,
+            "agent_id": str(node.agent_id),
+            "device_id": key,
+            "session_id": str(uuid4()),
+        }
         session = Session(ws, ids)
         await session.send("hello")
         session.snapshot = sample(await session.receive(8), "ready", ids)
@@ -270,7 +279,11 @@ async def socket(ws: WebSocket):
                     future = session.pending.get(cid)
                     if future and not future.done():
                         future.set_result(
-                            dict(command_id=cid, ok=msg["ok"], result=msg["result"])
+                            {
+                                "command_id": cid,
+                                "ok": msg["ok"],
+                                "result": msg["result"],
+                            }
                         )
                     continue
                 session.snapshot = sample(msg, "heartbeat", ids)
@@ -300,9 +313,6 @@ async def socket(ws: WebSocket):
             await ws.close(code=1008)
         except (RuntimeError, OSError):
             pass
-
-
-from app.integrations.provisioning.service import Phase, execute_phase
 
 
 @router.post("/provision")

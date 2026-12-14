@@ -1,7 +1,16 @@
-from sqlalchemy import Boolean, Index, Integer, text
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Index,
+    Integer,
+    String,
+    Table,
+    Uuid,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
-
-from sqlalchemy import Column, DateTime, String, Table, Uuid, func
 from sqlmodel import SQLModel
 
 nodes = Table(
@@ -39,7 +48,8 @@ audit = Table(
 
 
 jobs = Table(
-    "agent_jobs", SQLModel.metadata,
+    "agent_jobs",
+    SQLModel.metadata,
     Column("id", Uuid, primary_key=True),
     Column("device_id", String(40), nullable=False),
     Column("actor", Uuid, nullable=False),
@@ -55,5 +65,10 @@ jobs = Table(
     Column("logs", JSONB, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
-    Index("uq_agent_jobs_active", "device_id", unique=True, postgresql_where=text("active")),
+    Index(
+        "uq_agent_jobs_active",
+        "device_id",
+        unique=True,
+        postgresql_where=text("active"),
+    ),
 )

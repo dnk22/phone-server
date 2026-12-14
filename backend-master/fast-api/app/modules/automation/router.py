@@ -2,14 +2,20 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
-from app.modules.infrastructure.models import jobs
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.authorization.dependencies import require_permission
 from app.core.authorization.types import PERMISSION_DEFINITION_ATTR
 from app.database.session import get_db_session
-from app.integrations.automation.client import AutomationServiceClient, get_automation_client
-from app.modules.automation.definitions import AUTO_DEVICE_CONTROL, AUTO_DEVICE_VIEW, AUTO_WORKFLOW_LIST
+from app.integrations.automation.client import (
+    AutomationServiceClient,
+    get_automation_client,
+)
+from app.modules.automation.definitions import (
+    AUTO_DEVICE_CONTROL,
+    AUTO_DEVICE_VIEW,
+    AUTO_WORKFLOW_LIST,
+)
 from app.modules.automation.schemas import (
     AutomationDevice,
     AutomationDeviceListResponse,
@@ -18,6 +24,7 @@ from app.modules.automation.schemas import (
     AutomationWorkflowListResponse,
 )
 from app.modules.identity.dependencies import AuthContext
+from app.modules.infrastructure.models import jobs
 from app.modules.rbac import service as rbac_service
 from app.shared.schemas import ErrorResponse, MessageResponse
 
@@ -37,7 +44,9 @@ async def get_device_stream_control_access(
     )
 
 
-setattr(get_device_stream_control_access, PERMISSION_DEFINITION_ATTR, AUTO_DEVICE_CONTROL)
+setattr(
+    get_device_stream_control_access, PERMISSION_DEFINITION_ATTR, AUTO_DEVICE_CONTROL
+)
 
 
 @router.get(
@@ -61,7 +70,9 @@ async def list_automation_workflows() -> AutomationWorkflowListResponse:
 async def list_automation_devices(
     client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
 ) -> AutomationDeviceListResponse:
-    return AutomationDeviceListResponse.model_validate(await client.get("/api/v1/devices"))
+    return AutomationDeviceListResponse.model_validate(
+        await client.get("/api/v1/devices")
+    )
 
 
 @router.get(
@@ -75,7 +86,9 @@ async def get_automation_device(
     device_id: str,
     client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
 ) -> AutomationDevice:
-    return AutomationDevice.model_validate(await client.get(f"/api/v1/devices/{device_id}"))
+    return AutomationDevice.model_validate(
+        await client.get(f"/api/v1/devices/{device_id}")
+    )
 
 
 @router.post(
@@ -90,7 +103,9 @@ async def restart_automation_device(
     device_id: str,
     client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
 ) -> MessageResponse:
-    if await db.scalar(select(jobs.c.id).where(jobs.c.active, jobs.c.device_id == device_id)):
+    if await db.scalar(
+        select(jobs.c.id).where(jobs.c.active, jobs.c.device_id == device_id)
+    ):
         raise HTTPException(409, "Deployment in progress")
     response = await client.post(f"/api/v1/devices/{device_id}/restart", {})
     return MessageResponse.model_validate(response)

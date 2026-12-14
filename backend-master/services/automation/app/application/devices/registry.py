@@ -29,18 +29,25 @@ class DeviceRegistry:
         async with self._lock:
             if len(set(aliases.values())) != len(aliases):
                 raise RuntimeError("Conflicting USB associations")
-            if any(aliases.get(raw, raw) != target for raw, target in (
-                (self._canonical_device_id(d.physical_id), d.device_id)
-                for d in self._devices.values() if d.adb_usb
-            )):
-                raise RuntimeError("Stop streams and restart Automation to change USB links")
+            if any(
+                aliases.get(raw, raw) != target
+                for raw, target in (
+                    (self._canonical_device_id(d.physical_id), d.device_id)
+                    for d in self._devices.values()
+                    if d.adb_usb
+                )
+            ):
+                raise RuntimeError(
+                    "Stop streams and restart Automation to change USB links"
+                )
             self._usb_aliases = dict(aliases)
 
     async def usb_identities(self) -> dict[str, str]:
         async with self._lock:
             return {
                 self._canonical_device_id(d.physical_id): d.device_id
-                for d in self._devices.values() if d.adb_usb is not None
+                for d in self._devices.values()
+                if d.adb_usb is not None
             }
 
     async def attach(self, device_id: str, agent_id: str, name: str, snapshot: dict):
@@ -82,7 +89,9 @@ class DeviceRegistry:
             device.android_version = probe.android_version or device.android_version
             device.resolution = probe.resolution or device.resolution
             if device.adb_usb and device.adb_usb.serial != probe.serial:
-                raise ServiceError("USB_IDENTITY_CONFLICT", "Ambiguous USB target", status_code=409)
+                raise ServiceError(
+                    "USB_IDENTITY_CONFLICT", "Ambiguous USB target", status_code=409
+                )
             device.probe = probe
             device.adb_seen = datetime.now(UTC)
             device.adb_usb = AdbUsbPresence(serial=probe.serial)
@@ -144,15 +153,17 @@ class DeviceRegistry:
 
     def _device_for_identity(self, physical_id: str, name: str) -> Device:
         raw_id = self._canonical_device_id(physical_id)
-        if raw_id in self._usb_aliases.values() and self._usb_aliases.get(raw_id) != raw_id:
+        if (
+            raw_id in self._usb_aliases.values()
+            and self._usb_aliases.get(raw_id) != raw_id
+        ):
             raise ServiceError(
                 "USB_IDENTITY_CONFLICT",
                 "USB identity is reserved for a different confirmed physical device.",
                 status_code=409,
             )
-        canonical_id = (
-            self._physical_devices.get(physical_id)
-            or self._usb_aliases.get(raw_id, raw_id)
+        canonical_id = self._physical_devices.get(physical_id) or self._usb_aliases.get(
+            raw_id, raw_id
         )
         device = self._devices.get(canonical_id)
         if device is None:

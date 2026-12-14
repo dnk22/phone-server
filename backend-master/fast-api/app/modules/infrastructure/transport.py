@@ -74,11 +74,11 @@ async def relay(ws):
 
             await upstream.send(
                 json.dumps(
-                    dict(
-                        agent_id=str(row.agent_id),
-                        device_id=row.device_id,
-                        name=row.name,
-                    )
+                    {
+                        "agent_id": str(row.agent_id),
+                        "device_id": row.device_id,
+                        "name": row.name,
+                    }
                 )
             )
             await ws.accept()

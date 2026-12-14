@@ -1,10 +1,11 @@
 import re
 import subprocess
 from contextlib import contextmanager
-from tempfile import TemporaryDirectory
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from app.core.config import get_settings
+
 from .artifacts import APKS, CACHE, INSTALLER, KEY, digest, operator, run
 
 
@@ -14,9 +15,12 @@ class Gate(Exception):
 
 class Target:
     def __init__(self, serial, physical, device_id):
-        if (not re.fullmatch(r"[A-Za-z0-9_-]{4,80}", serial)
-                or serial != physical or serial == "24d08b85"
-                or device_id == "device-184290df185e4f3fc4eb"):
+        if (
+            not re.fullmatch(r"[A-Za-z0-9_-]{4,80}", serial)
+            or serial != physical
+            or serial == "24d08b85"
+            or device_id == "device-184290df185e4f3fc4eb"
+        ):
             raise Gate("Protected or unsupported identity")
         self.serial = serial
         self.device_id = device_id
@@ -30,9 +34,12 @@ class Target:
     def check(self):
         rows = run(self.adb, "devices", "-l").splitlines()
         matches = [r.split() for r in rows if r.split()[:1] == [self.serial]]
-        if len(matches) != 1 or matches[0][1] != "device" or not any(
-            x.startswith("usb:") for x in matches[0]
-        ) or self.cmd("shell", "getprop", "ro.serialno") != self.serial:
+        if (
+            len(matches) != 1
+            or matches[0][1] != "device"
+            or not any(x.startswith("usb:") for x in matches[0])
+            or self.cmd("shell", "getprop", "ro.serialno") != self.serial
+        ):
             raise Gate("Reconnect the selected phone over USB and authorize debugging")
         fingerprint = self.cmd("shell", "getprop", "ro.build.fingerprint")
         self.model = self.cmd("shell", "getprop", "ro.product.model")[:64] or "Android"
@@ -57,7 +64,9 @@ class Target:
         if not re.fullmatch(r"/data/app/[A-Za-z0-9._=/+~-]+/base.apk", path):
             raise Gate("Review nonstandard APK installation")
         if self.cmd("shell", "sha256sum", path, timeout=45).split()[0] != APKS[name]:
-            raise Gate("Installed Termux distribution differs. Review locally without uninstalling")
+            raise Gate(
+                "Installed Termux distribution differs. Review locally without uninstalling"
+            )
         return True
 
     def runtime(self, install):
@@ -69,30 +78,41 @@ class Target:
             try:
                 result = self.cmd("install", "--no-streaming", CACHE / apk, timeout=100)
             except subprocess.CalledProcessError:
-                raise Gate("USB install declined. Review the Android install prompt and retry") from None
+                raise Gate(
+                    "USB install declined. Review the Android install prompt and retry"
+                ) from None
             if "Success" not in result or not self.installed(apk):
                 raise Gate("Finish Android package installation on this phone")
         return bool(missing)
 
     def assist(self):
-        script = (INSTALLER / "assist.sh").read_text().replace("@OPERATOR@", operator()).encode()
+        script = (
+            (INSTALLER / "assist.sh")
+            .read_text()
+            .replace("@OPERATOR@", operator())
+            .encode()
+        )
         name = "phone-" + digest(script)[:12] + ".sh"
         self.check()
         with TemporaryDirectory() as directory:
             path = Path(directory) / name
             path.write_bytes(script)
             self.cmd("push", path, "/sdcard/Download/" + name)
-        return ("Open Termux, Boot and Widget once. In Termux run termux-setup-storage and grant "
-                "access locally. For a fresh profile only, run this command to prepare key-only SSH "
-                "and packages. Continue after it prints the fingerprint.\n"
-                f"cp /sdcard/Download/{name} ~/phone-setup.sh && "
-                f"echo '{digest(script)}  phone-setup.sh' | (cd ~ && sha256sum -c - && bash phone-setup.sh)")
+        return (
+            "Open Termux, Boot and Widget once. In Termux run termux-setup-storage and grant "
+            "access locally. For a fresh profile only, run this command to prepare key-only SSH "
+            "and packages. Continue after it prints the fingerprint.\n"
+            f"cp /sdcard/Download/{name} ~/phone-setup.sh && "
+            f"echo '{digest(script)}  phone-setup.sh' | (cd ~ && sha256sum -c - && bash phone-setup.sh)"
+        )
 
     def first_launch(self):
         for pkg in ("com.termux", "com.termux.boot", "com.termux.widget"):
             dump = self.cmd("shell", "dumpsys", "package", pkg)
             if not re.search(r"User 0:.*notLaunched=false", dump):
-                raise Gate("Launch Termux, Termux:Boot and Termux:Widget once on the phone")
+                raise Gate(
+                    "Launch Termux, Termux:Boot and Termux:Widget once on the phone"
+                )
 
     @contextmanager
     def forward(self, port):
@@ -109,7 +129,9 @@ class Target:
     def pin(self, fingerprint):
         with self.forward(18023) as port:
             try:
-                key = run("ssh-keyscan", "-T", "4", "-t", "ed25519", "-p", port, "127.0.0.1")
+                key = run(
+                    "ssh-keyscan", "-T", "4", "-t", "ed25519", "-p", port, "127.0.0.1"
+                )
             except subprocess.CalledProcessError:
                 raise Gate(self.assist()) from None
         key = " ".join(key.split()[1:3])
@@ -121,8 +143,10 @@ class Target:
             if self.known.read_text() != record:
                 raise Gate("SSH host key changed. Verify locally")
         elif observed != fingerprint:
-            raise Gate("Compare this SSH fingerprint with Termux. Continue only if identical. "
-                       "Confirm adoption of the disabled stock sshd service. " + observed)
+            raise Gate(
+                "Compare this SSH fingerprint with Termux. Continue only if identical. "
+                "Confirm adoption of the disabled stock sshd service. " + observed
+            )
         else:
             with self.known.open("x") as f:
                 f.write(record)
@@ -131,8 +155,23 @@ class Target:
         if not self.known.is_file():
             raise Gate("No verified SSH recovery key for this device")
         with self.forward(port) as local:
-            return run("ssh", "-F", "/dev/null", "-i", KEY, "-oIdentitiesOnly=yes",
-                       "-oBatchMode=yes", "-oConnectTimeout=5", "-oStrictHostKeyChecking=yes",
-                       "-oHostKeyAlias=" + self.device_id, "-oUserKnownHostsFile=" + str(self.known),
-                       "-oGlobalKnownHostsFile=/dev/null", "-p", local, "127.0.0.1",
-                       command, data=data, timeout=150)
+            return run(
+                "ssh",
+                "-F",
+                "/dev/null",
+                "-i",
+                KEY,
+                "-oIdentitiesOnly=yes",
+                "-oBatchMode=yes",
+                "-oConnectTimeout=5",
+                "-oStrictHostKeyChecking=yes",
+                "-oHostKeyAlias=" + self.device_id,
+                "-oUserKnownHostsFile=" + str(self.known),
+                "-oGlobalKnownHostsFile=/dev/null",
+                "-p",
+                local,
+                "127.0.0.1",
+                command,
+                data=data,
+                timeout=150,
+            )
