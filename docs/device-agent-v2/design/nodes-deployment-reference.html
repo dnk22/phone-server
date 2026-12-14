@@ -1,0 +1,1504 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Devices — Device Fleet Ops</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="8df6545ec983612b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#005C55',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F766E',
+        'light-on-primary-container': '#A3FAEF',
+        'light-secondary': '#466460',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C5E6E1',
+        'light-on-secondary-container': '#4A6864',
+        'light-tertiary': '#7F4025',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#9C573A',
+        'light-on-tertiary-container': '#FFE5DB',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#F7FAF8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEFED',
+        'light-surface-container-high': '#E5E9E7',
+        'light-surface-container-highest': '#E0E3E1',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#D9E5E2',
+        'light-on-surface-variant': '#3E4947',
+        'light-outline': '#6E7977',
+        'light-outline-variant': '#BDC9C6',
+        'light-inverse-surface': '#2D3130',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#80D5CB',
+        'dark-primary': '#80D5CB',
+        'dark-on-primary': '#003733',
+        'dark-primary-container': '#0F766E',
+        'dark-on-primary-container': '#A3FAEF',
+        'dark-secondary': '#ACCDC8',
+        'dark-on-secondary': '#173532',
+        'dark-secondary-container': '#304E4B',
+        'dark-on-secondary-container': '#9EBFBA',
+        'dark-tertiary': '#FFB598',
+        'dark-on-tertiary': '#552007',
+        'dark-tertiary-container': '#9C573A',
+        'dark-on-tertiary-container': '#FFE5DB',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E1',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#262B2A',
+        'dark-surface-container-highest': '#313635',
+        'dark-on-surface': '#E0E3E1',
+        'dark-surface-variant': '#3E4947',
+        'dark-on-surface-variant': '#BDC9C6',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3E4947',
+        'dark-inverse-surface': '#E0E3E1',
+        'dark-inverse-on-surface': '#2D3130',
+        'dark-inverse-primary': '#006A63',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full px-page-margin py-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <main class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+
+      <!-- Minimal Page Header with Summary Counts -->
+      <header class="flex flex-wrap items-center justify-between gap-gutter-lg pb-gutter-md border-b border-light-outline-variant">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-9 h-9 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">devices</span>
+          </div>
+          <div class="flex flex-col">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Devices</h1>
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container-high text-light-on-surface font-mono tabular-nums">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm" id="total-count">5</span>
+              </span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+              <span class="tabular-nums">4 online</span> · <span class="tabular-nums">1 offline</span> </p>
+          </div>
+        </div>
+
+        <!-- Search & Status Filter Controls -->
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <div class="relative">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input id="device-search" type="search" placeholder="Filter name, ID, or IP..." aria-label="Filter devices" class="w-64 pl-8 pr-gutter-md py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+
+          <div class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant" role="group" aria-label="Filter by status">
+            <button type="button" data-filter="all" class="filter-btn px-2.5 py-1 rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change">
+              All <span class="font-mono text-mono-sm tabular-nums">(5)</span>
+            </button>
+            <button type="button" data-filter="online" class="filter-btn px-2.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+              Online <span class="font-mono text-mono-sm tabular-nums">(4)</span>
+            </button>
+            <button type="button" data-filter="offline" class="filter-btn px-2.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+              Offline <span class="font-mono text-mono-sm tabular-nums">(1)</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Compact Column Labels (Desktop) -->
+      
+
+      <!-- Device List Container -->
+      <section id="device-list" class="flex flex-col gap-gutter-sm" aria-label="Connected devices">
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-outline transition-colors duration-state-change ease-state-change">
+            <!-- Compact Collapsed Summary Row -->
+            <div role="button" tabindex="0" aria-expanded="false" onclick="toggleExpand(&#39;device-184290df185e4f3fc4eb&#39;)" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();toggleExpand(&#39;device-184290df185e4f3fc4eb&#39;);}" class="grid grid-cols-1 md:grid-cols-12 items-center gap-gutter-md px-gutter-lg py-gutter-md cursor-pointer select-none">
+              <!-- Identity -->
+              <div class="md:col-span-4 flex items-center gap-gutter-md min-w-0">
+                <div class="w-9 h-9 rounded-md bg-light-surface-container-low border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">smartphone</span>
+                </div>
+                <div class="min-w-0 flex flex-col">
+                  <div class="flex items-center gap-gutter-sm">
+                    <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface truncate">Redmi K20 Pro</h2>
+                    <span data-component-id="badge-neutral" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-1.5 py-0.5 rounded bg-light-surface-container text-light-on-surface-variant font-mono text-mono-sm uppercase">lan</span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant truncate">Android 14</span>
+                </div>
+              </div>
+
+              <!-- Endpoint -->
+              <div class="md:col-span-2 flex items-center gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">192.154.19.103</span>
+                <button type="button" onclick="event.stopPropagation(); copyText(&#39;192.154.19.103&#39;, &#39;IP copied&#39;)" aria-label="Copy IP 192.154.19.103" class="text-light-on-surface-variant hover:text-light-primary p-1 rounded">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+
+              <!-- Inline Resource Meters -->
+              <div class="md:col-span-4 grid grid-cols-3 gap-gutter-md">
+                
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">CPU</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">—</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+            <div class="h-full rounded-full bg-light-outline-variant" style="width: 0%"></div>
+          </div>
+        </div>
+      
+                
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">RAM</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">31%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+            <div class="h-full rounded-full bg-light-primary" style="width: 31%"></div>
+          </div>
+        </div>
+      
+                
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Storage</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">30%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+            <div class="h-full rounded-full bg-light-primary" style="width: 30%"></div>
+          </div>
+        </div>
+      
+              </div>
+
+              <!-- Status + Expand Chevron -->
+              <div class="md:col-span-2 flex items-center justify-end gap-gutter-sm">
+                
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container">
+            <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Online</span>
+          </span>
+                <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant transition-transform duration-state-change ease-state-change " aria-hidden="true">expand_more</span>
+              </div>
+            </div>
+
+            <!-- Expanded Detail Panel -->
+            
+          </article>
+        
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="rounded-md bg-light-surface-container-lowest border border-light-primary transition-colors duration-state-change ease-state-change">
+            <!-- Compact Collapsed Summary Row -->
+            <div role="button" tabindex="0" aria-expanded="true" onclick="toggleExpand(&#39;device-92a14c8b30e17d21a809&#39;)" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();toggleExpand(&#39;device-92a14c8b30e17d21a809&#39;);}" class="grid grid-cols-1 md:grid-cols-12 items-center gap-gutter-md px-gutter-lg py-gutter-md cursor-pointer select-none">
+              <!-- Identity -->
+              <div class="md:col-span-4 flex items-center gap-gutter-md min-w-0">
+                <div class="w-9 h-9 rounded-md bg-light-surface-container-low border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">smartphone</span>
+                </div>
+                <div class="min-w-0 flex flex-col">
+                  <div class="flex items-center gap-gutter-sm">
+                    <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface truncate">Pixel 7 Pro</h2>
+                    <span data-component-id="badge-neutral" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-1.5 py-0.5 rounded bg-light-surface-container text-light-on-surface-variant font-mono text-mono-sm uppercase">lan</span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant truncate">Android 14</span>
+                </div>
+              </div>
+
+              <!-- Endpoint -->
+              <div class="md:col-span-2 flex items-center gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">192.154.19.108</span>
+                <button type="button" onclick="event.stopPropagation(); copyText(&#39;192.154.19.108&#39;, &#39;IP copied&#39;)" aria-label="Copy IP 192.154.19.108" class="text-light-on-surface-variant hover:text-light-primary p-1 rounded">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+
+              <!-- Inline Resource Meters -->
+              <div class="md:col-span-4 grid grid-cols-3 gap-gutter-md">
+                
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">CPU</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">18%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+            <div class="h-full rounded-full bg-light-primary" style="width: 18%"></div>
+          </div>
+        </div>
+      
+                
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">RAM</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">54%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+            <div class="h-full rounded-full bg-light-primary" style="width: 54%"></div>
+          </div>
+        </div>
+      
+                
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Storage</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">42%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+            <div class="h-full rounded-full bg-light-primary" style="width: 42%"></div>
+          </div>
+        </div>
+      
+              </div>
+
+              <!-- Status + Expand Chevron -->
+              <div class="md:col-span-2 flex items-center justify-end gap-gutter-sm">
+                
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container">
+            <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Online</span>
+          </span>
+                <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant transition-transform duration-state-change ease-state-change rotate-180 text-light-primary" aria-hidden="true">expand_more</span>
+              </div>
+            </div>
+
+            <!-- Expanded Detail Panel -->
+            
+              <div class="border-t border-light-outline-variant bg-light-surface-container-low p-gutter-lg rounded-b-md">
+                <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full">
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-md mb-gutter-md">
+                    <div role="tablist" aria-label="Pixel 7 Pro sections" class="inline-flex flex-wrap items-center gap-gutter-xs p-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+                      
+                          <button role="tab" aria-selected="true" tabindex="0" onclick="switchTab(&#39;device-92a14c8b30e17d21a809&#39;, &#39;overview&#39;)" class="px-gutter-md py-1 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change bg-light-primary text-light-on-primary">
+                            <span data-design-text-token="label-lg">Overview</span>
+                          </button>
+                        
+                          <button role="tab" aria-selected="false" tabindex="-1" onclick="switchTab(&#39;device-92a14c8b30e17d21a809&#39;, &#39;health&#39;)" class="px-gutter-md py-1 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low">
+                            <span data-design-text-token="label-lg">Health</span>
+                          </button>
+                        
+                          <button role="tab" aria-selected="false" tabindex="-1" onclick="switchTab(&#39;device-92a14c8b30e17d21a809&#39;, &#39;services&#39;)" class="px-gutter-md py-1 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low">
+                            <span data-design-text-token="label-lg">Services</span>
+                          </button>
+                        
+                          <button role="tab" aria-selected="false" tabindex="-1" onclick="switchTab(&#39;device-92a14c8b30e17d21a809&#39;, &#39;network&#39;)" class="px-gutter-md py-1 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low">
+                            <span data-design-text-token="label-lg">Network</span>
+                          </button>
+                        
+                          <button role="tab" aria-selected="false" tabindex="-1" onclick="switchTab(&#39;device-92a14c8b30e17d21a809&#39;, &#39;logs&#39;)" class="px-gutter-md py-1 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low">
+                            <span data-design-text-token="label-lg">Logs</span>
+                          </button>
+                        
+                    </div>
+                    <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="restartSsh(this, &#39;Pixel 7 Pro&#39;)" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+                      <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">restart_alt</span>
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg">Restart SSH</span>
+                    </button>
+                  </div>
+
+                  <div role="tabpanel" tabindex="0">
+                    
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Device ID</span>
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface truncate" title="device-92a14c8b30e17d21a809">device-92a14c8b30e17d21a809</span>
+                <button type="button" onclick="copyText(&#39;device-92a14c8b30e17d21a809&#39;, &#39;Device ID copied&#39;)" aria-label="Copy device ID" class="text-light-on-surface-variant hover:text-light-primary shrink-0">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Platform</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Android 14 · <span class="font-mono text-mono-sm">aarch64</span></span>
+            </div>
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Agent &amp; Enrollment</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">v2.0.0 · Enrolled</span>
+            </div>
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Last Sample</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">8:07:05 PM · Up 14.6 hours</span>
+            </div>
+          </div>
+          
+        
+                  </div>
+                </div>
+              </div>
+            
+          </article>
+        
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-outline transition-colors duration-state-change ease-state-change">
+            <!-- Compact Collapsed Summary Row -->
+            
+
+            <!-- Expanded Detail Panel -->
+            
+          </article>
+        
+          
+        
+          
+        </section>
+
+      <!-- Empty Search State -->
+      <div id="empty-state" hidden class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl text-center">
+        <span class="material-symbols-outlined text-[28px] text-light-on-surface-variant mb-gutter-sm" aria-hidden="true">devices_off</span>
+        <p data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface mb-gutter-xs">No matching devices</p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Clear your search or switch the status filter to view all enrolled devices.</p>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- SSH Restart Confirmation Dialog -->
+  <div id="ssh-confirm-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="ssh-dialog-title" class="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/40 p-gutter-lg" onclick="if (event.target === this) closeSshConfirm();">
+    <div class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex items-start justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-9 h-9 rounded-md bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">restart_alt</span>
+          </div>
+          <div>
+            <h2 id="ssh-dialog-title" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Restart SSH service?</h2>
+            <p id="ssh-dialog-device" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">Redmi K20 Pro · 192.154.19.103</p>
+          </div>
+        </div>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="closeSshConfirm()" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+        Restarting <span class="font-mono text-mono-sm text-light-on-surface">sshd</span> will briefly drop any active SSH sessions or port-forwarding tunnels on this device.
+      </p>
+
+      <div class="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="closeSshConfirm()" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
+        </button>
+        <button id="ssh-confirm-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="confirmRestartSsh()" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">restart_alt</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Restart SSH</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deploy Device Agent Modal -->
+  <div id="deploy-modal" hidden role="dialog" aria-modal="true" aria-labelledby="deploy-modal-title" class="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/40 p-gutter-lg" onclick="if (event.target === this) closeDeployModal();">
+    <div class="w-full max-w-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+      <!-- Header -->
+      <div class="flex items-start justify-between gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <h2 id="deploy-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Deploy Device Agent</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Install runtime, SSH, supervisor, and enrollment services.</p>
+        </div>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="closeDeployModal()" aria-label="Close deploy modal" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Target Device Summary -->
+      <div class="flex items-center justify-between gap-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <div class="w-8 h-8 rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">smartphone</span>
+          </div>
+          <div class="min-w-0 flex flex-col">
+            <span id="deploy-device-name" data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface truncate">Redmi K20 Pro</span>
+            <span id="deploy-device-meta" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant truncate">192.154.19.103 · Android 14</span>
+          </div>
+        </div>
+        <span id="deploy-device-status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Online</span>
+        </span>
+      </div>
+
+      <!-- Simplified 4-Step Deployment Profile -->
+      <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm pb-gutter-xs border-b border-light-outline-variant">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Full Device Agent</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Root telemetry: Optional</span>
+        </div>
+        <div id="deploy-steps-list" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Detailed Running Logs (Fixed Max Height + Auto-Scroll) -->
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Deployment logs</span>
+          <span id="deploy-progress-label" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">0 / 4 steps</span>
+        </div>
+        <div id="deploy-log-box" class="h-40 max-h-40 overflow-y-auto overflow-x-auto rounded-md bg-light-inverse-surface text-light-inverse-on-surface p-gutter-md font-mono text-mono-sm flex flex-col gap-1">
+          <div class="text-light-inverse-on-surface/75">[READY] Select Start deployment to install agent services.</div>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="closeDeployModal()" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
+        </button>
+        <button id="deploy-start-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="startDeployDemo()" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+          <span id="deploy-start-label" data-design-text-token="label-lg" class="font-label text-label-lg">Start deployment</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Copy Toast Feedback -->
+  <div id="copy-toast" hidden role="status" class="fixed bottom-6 right-6 z-50 inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-light-inverse-surface text-light-inverse-on-surface">
+    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+    <span id="copy-toast-text" data-design-text-token="label-md" class="font-label text-label-md">Copied to clipboard</span>
+  </div>
+
+  <script>
+    const DEVICES = [
+      {
+        id: "device-184290df185e4f3fc4eb",
+        shortId: "f3fc4eb",
+        name: "Redmi K20 Pro",
+        icon: "smartphone",
+        status: "online",
+        statusLabel: "Online",
+        lastSeenRel: "Just now",
+        lastSeenExact: "12/13/2026, 8:08:22 PM",
+        lastSample: "8:07:46 PM",
+        ip: "192.154.19.103",
+        sshPort: "18022",
+        topology: "lan",
+        os: "Android 14",
+        arch: "aarch64",
+        agentVersion: "2.0.0",
+        enrollment: "Enrolled",
+        capabilities: ["health", "logs", "ssh"],
+        cpu: null,
+        maxFreq: "2.8 GHz",
+        ramPct: 31,
+        ramDetail: "1.7 / 5.4 GiB",
+        storagePct: 30,
+        storageDetail: "17.6 / 64 GB",
+        battery: null,
+        charging: null,
+        temp: null,
+        uptime: "5.2 hours",
+        services: [
+          { name: "Device Agent", state: "Running", details: [{ label: "Agent enabled", value: "Yes" }, { label: "Boot configured", value: "Yes" }] },
+          { name: "SSH", state: "Running", details: [{ label: "SSH enabled", value: "Yes" }, { label: "Local SSH probe", value: "Yes" }] },
+          { name: "Supervisor", state: "Running", details: [{ label: "Supervisor running", value: "Yes" }, { label: "Boot configured", value: "Yes" }] }
+        ],
+        logs: {
+          "Device Agent": [
+            "20:07:42.104 [INFO] agent.heartbeat: sample sent (ram=31%, storage=30%)",
+            "20:07:46.882 [INFO] agent.probe: local ssh probe healthy on :18022",
+            "20:08:12.019 [INFO] agent.net: lan interface active at 192.154.19.103"
+          ],
+          "SSH Server": [
+            "20:05:11.402 [INFO] sshd: listening on 0.0.0.0:18022",
+            "20:07:46.880 [INFO] sshd: local probe handshake ok (4ms)"
+          ],
+          "Supervisor": [
+            "14:56:02.001 [INFO] supervisor: boot sequence complete",
+            "14:56:03.210 [INFO] supervisor: started device-agent, sshd"
+          ]
+        }
+      },
+      {
+        id: "device-92a14c8b30e17d21a809",
+        shortId: "d21a809",
+        name: "Pixel 7 Pro",
+        icon: "smartphone",
+        status: "online",
+        statusLabel: "Online",
+        lastSeenRel: "1m ago",
+        lastSeenExact: "12/13/2026, 8:07:10 PM",
+        lastSample: "8:07:05 PM",
+        ip: "192.154.19.108",
+        sshPort: "18022",
+        topology: "lan",
+        os: "Android 14",
+        arch: "aarch64",
+        agentVersion: "2.0.0",
+        enrollment: "Enrolled",
+        capabilities: ["health", "logs", "ssh"],
+        cpu: 18,
+        maxFreq: "2.85 GHz",
+        ramPct: 54,
+        ramDetail: "6.5 / 12.0 GiB",
+        storagePct: 42,
+        storageDetail: "53.8 / 128 GB",
+        battery: "88%",
+        charging: "USB-C",
+        temp: "34°C",
+        uptime: "14.6 hours",
+        services: [
+          { name: "Device Agent", state: "Running", details: [{ label: "Agent enabled", value: "Yes" }, { label: "Boot configured", value: "Yes" }] },
+          { name: "SSH", state: "Running", details: [{ label: "SSH enabled", value: "Yes" }, { label: "Local SSH probe", value: "Yes" }] },
+          { name: "Supervisor", state: "Running", details: [{ label: "Supervisor running", value: "Yes" }, { label: "Boot configured", value: "Yes" }] }
+        ],
+        logs: {
+          "Device Agent": [
+            "20:07:05.331 [INFO] agent.heartbeat: cpu=18% ram=54% temp=34C",
+            "20:07:05.410 [INFO] agent.battery: level=88% source=usb-c"
+          ],
+          "SSH Server": [
+            "20:06:12.110 [INFO] sshd: session authenticated for lab-runner"
+          ],
+          "Supervisor": [
+            "05:31:00.120 [INFO] supervisor: all 2 managed services healthy"
+          ]
+        }
+      },
+      {
+        id: "device-44f89120c7b29e0411c3",
+        shortId: "e0411c3",
+        name: "Galaxy S23",
+        icon: "smartphone",
+        status: "warning",
+        statusLabel: "High Load",
+        lastSeenRel: "30s ago",
+        lastSeenExact: "12/13/2026, 8:07:55 PM",
+        lastSample: "8:07:50 PM",
+        ip: "192.154.19.112",
+        sshPort: "18022",
+        topology: "lan",
+        os: "Android 14",
+        arch: "aarch64",
+        agentVersion: "2.0.0",
+        enrollment: "Enrolled",
+        capabilities: ["health", "logs", "ssh"],
+        cpu: 84,
+        maxFreq: "3.36 GHz",
+        ramPct: 79,
+        ramDetail: "6.3 / 8.0 GiB",
+        storagePct: 61,
+        storageDetail: "156.2 / 256 GB",
+        battery: "62%",
+        charging: "AC",
+        temp: "41°C",
+        uptime: "28.1 hours",
+        services: [
+          { name: "Device Agent", state: "Running", details: [{ label: "Agent enabled", value: "Yes" }, { label: "Boot configured", value: "Yes" }] },
+          { name: "SSH", state: "Running", details: [{ label: "SSH enabled", value: "Yes" }, { label: "Local SSH probe", value: "Yes" }] },
+          { name: "Supervisor", state: "Running", details: [{ label: "Supervisor running", value: "Yes" }, { label: "Boot configured", value: "Yes" }] }
+        ],
+        logs: {
+          "Device Agent": [
+            "20:07:50.004 [WARN] agent.health: cpu load above 80% threshold (84%)",
+            "20:07:50.012 [INFO] agent.heartbeat: ram=79% temp=41C"
+          ],
+          "SSH Server": [
+            "20:04:01.902 [INFO] sshd: active tunnel port 18022"
+          ],
+          "Supervisor": [
+            "19:50:12.440 [INFO] supervisor: health check passed"
+          ]
+        }
+      },
+      {
+        id: "device-77b30912a6d48f55b201",
+        shortId: "f55b201",
+        name: "OnePlus 11",
+        icon: "smartphone",
+        status: "online",
+        statusLabel: "Online",
+        lastSeenRel: "2m ago",
+        lastSeenExact: "12/13/2026, 8:06:15 PM",
+        lastSample: "8:06:10 PM",
+        ip: "192.154.19.115",
+        sshPort: "18022",
+        topology: "wan",
+        os: "Android 13",
+        arch: "aarch64",
+        agentVersion: "1.9.4",
+        enrollment: "Enrolled",
+        capabilities: ["health", "logs", "ssh"],
+        cpu: 12,
+        maxFreq: "3.2 GHz",
+        ramPct: 41,
+        ramDetail: "6.6 / 16.0 GiB",
+        storagePct: 28,
+        storageDetail: "71.7 / 256 GB",
+        battery: "95%",
+        charging: "AC",
+        temp: "31°C",
+        uptime: "72.4 hours",
+        services: [
+          { name: "Device Agent", state: "Running", details: [{ label: "Agent enabled", value: "Yes" }, { label: "Boot configured", value: "Yes" }] },
+          { name: "SSH", state: "Running", details: [{ label: "SSH enabled", value: "Yes" }, { label: "Local SSH probe", value: "Yes" }] },
+          { name: "Supervisor", state: "Running", details: [{ label: "Supervisor running", value: "Yes" }, { label: "Boot configured", value: "Yes" }] }
+        ],
+        logs: {
+          "Device Agent": [
+            "20:06:10.221 [INFO] agent.heartbeat: sample sent (cpu=12%, ram=41%)"
+          ],
+          "SSH Server": [
+            "20:06:10.225 [INFO] sshd: probe ok"
+          ],
+          "Supervisor": [
+            "20:00:00.001 [INFO] supervisor: uptime 72.4h"
+          ]
+        }
+      },
+      {
+        id: "device-31c90244e1a80b77c910",
+        shortId: "b77c910",
+        name: "Xiaomi Pad 6",
+        icon: "tablet_android",
+        status: "offline",
+        statusLabel: "Offline",
+        lastSeenRel: "3h ago",
+        lastSeenExact: "12/13/2026, 5:14:09 PM",
+        lastSample: "5:14:02 PM",
+        ip: "192.154.19.121",
+        sshPort: "18022",
+        topology: "lan",
+        os: "Android 13",
+        arch: "aarch64",
+        agentVersion: "2.0.0",
+        enrollment: "Enrolled",
+        capabilities: ["health", "logs", "ssh"],
+        cpu: null,
+        maxFreq: "3.19 GHz",
+        ramPct: null,
+        ramDetail: "N/A",
+        storagePct: 48,
+        storageDetail: "61.4 / 128 GB",
+        battery: null,
+        charging: null,
+        temp: null,
+        uptime: "0 hours",
+        services: [
+          { name: "Device Agent", state: "Stopped", details: [{ label: "Agent enabled", value: "Yes" }, { label: "Boot configured", value: "Yes" }] },
+          { name: "SSH", state: "Stopped", details: [{ label: "SSH enabled", value: "Yes" }, { label: "Local SSH probe", value: "No" }] },
+          { name: "Supervisor", state: "Stopped", details: [{ label: "Supervisor running", value: "No" }, { label: "Boot configured", value: "Yes" }] }
+        ],
+        logs: {
+          "Device Agent": [
+            "17:14:02.910 [WARN] agent.heartbeat: connection timeout to control plane",
+            "17:14:09.004 [ERROR] agent.net: wlan0 link down"
+          ],
+          "SSH Server": [
+            "17:14:09.005 [WARN] sshd: socket closed"
+          ],
+          "Supervisor": [
+            "17:14:09.100 [INFO] supervisor: awaiting network recovery"
+          ]
+        }
+      }
+    ];
+
+    let expandedId = "device-184290df185e4f3fc4eb";
+    const activeTabs = { "device-184290df185e4f3fc4eb": "services" };
+    const activeLogSource = {};
+    const loadedLogs = {};
+    const rotatedStreams = {};
+    let currentFilter = "all";
+    let searchQuery = "";
+
+    function getDeviceResolution(device) {
+      if (device.icon === "tablet_android") return "2880×1800";
+      if (device.name === "Pixel 7 Pro") return "1440×3120";
+      if (device.name === "OnePlus 11") return "1440×3216";
+      return "1080×2340";
+    }
+
+    function toggleStreamRotate(id) {
+      rotatedStreams[id] = !rotatedStreams[id];
+      renderDevices();
+    }
+
+    function getStatusBadgeHtml(device) {
+      if (device.status === "online") {
+        return `
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container">
+            <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">${device.statusLabel}</span>
+          </span>`;
+      }
+      if (device.status === "warning") {
+        return `
+          <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container">
+            <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">${device.statusLabel}</span>
+          </span>`;
+      }
+      return `
+        <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container">
+          <span class="w-1.5 h-1.5 rounded-full bg-light-error" aria-hidden="true"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">${device.statusLabel}</span>
+        </span>`;
+    }
+
+    function getBarColor(pct) {
+      if (pct === null || pct === undefined) return "bg-light-outline-variant";
+      if (pct >= 75) return "bg-warning";
+      return "bg-light-primary";
+    }
+
+    function renderCompactMeter(label, pct) {
+      const hasVal = pct !== null && pct !== undefined;
+      const width = hasVal ? pct : 0;
+      const valText = hasVal ? `${pct}%` : "—";
+      const valColor = hasVal ? "text-light-on-surface" : "text-light-on-surface-variant";
+      return `
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">${label}</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm ${valColor} tabular-nums">${valText}</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+            <div class="h-full rounded-full ${getBarColor(pct)}" style="width: ${width}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTabPanel(device, tab) {
+      if (tab === "overview") {
+        return `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Device ID</span>
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface truncate" title="${device.id}">${device.id}</span>
+                <button type="button" onclick="copyText('${device.id}', 'Device ID copied')" aria-label="Copy device ID" class="text-light-on-surface-variant hover:text-light-primary shrink-0">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Platform</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">${device.os} · <span class="font-mono text-mono-sm">${device.arch}</span></span>
+            </div>
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Agent & Enrollment</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">v${device.agentVersion} · ${device.enrollment}</span>
+            </div>
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Last Sample</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">${device.lastSample} · Up ${device.uptime}</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm mt-gutter-md">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Capabilities:</span>
+            ${device.capabilities.map(cap => `
+              <span class="inline-flex items-center px-2 py-0.5 rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-sm text-light-on-surface">${cap}</span>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      if (tab === "health") {
+        const cpuVal = device.cpu !== null ? `${device.cpu}%` : "N/A";
+        const ramVal = device.ramPct !== null ? `${device.ramPct}%` : "N/A";
+        const storageVal = device.storagePct !== null ? `${device.storagePct}%` : "N/A";
+        const battVal = device.battery ? device.battery : "N/A";
+        const battMeta = device.battery ? `${device.charging} · ${device.temp}` : `Charging: N/A · Temp: N/A`;
+
+        return `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">CPU</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">${cpuVal}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+                <div class="h-full rounded-full ${getBarColor(device.cpu)}" style="width: ${device.cpu || 0}%"></div>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Max freq ${device.maxFreq}</span>
+            </article>
+
+            <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Memory (RAM)</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">${ramVal}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+                <div class="h-full rounded-full ${getBarColor(device.ramPct)}" style="width: ${device.ramPct || 0}%"></div>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">${device.ramDetail}</span>
+            </article>
+
+            <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Storage</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">${storageVal}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+                <div class="h-full rounded-full ${getBarColor(device.storagePct)}" style="width: ${device.storagePct || 0}%"></div>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">${device.storageDetail}</span>
+            </article>
+
+            <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Battery & Thermal</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">${battVal}</span>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">${battMeta}</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Uptime: ${device.uptime}</span>
+            </article>
+          </div>
+        `;
+      }
+
+      if (tab === "services") {
+        return `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            ${device.services.map(svc => {
+              const isRunning = svc.state === "Running";
+              const pillCls = isRunning ? "bg-success-container text-on-success-container" : "bg-light-error-container text-light-on-error-container";
+              const dotCls = isRunning ? "bg-success" : "bg-light-error";
+              return `
+                <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+                  <div class="flex items-center justify-between gap-gutter-sm pb-gutter-xs border-b border-light-outline-variant">
+                    <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">${svc.name}</span>
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full ${pillCls}">
+                      <span class="w-1.5 h-1.5 rounded-full ${dotCls}" aria-hidden="true"></span>
+                      <span data-design-text-token="label-md" class="font-label text-label-md">${svc.state}</span>
+                    </span>
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    ${svc.details.map(item => `
+                      <div class="flex items-center justify-between gap-gutter-sm">
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">${item.label}</span>
+                        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">${item.value}</span>
+                      </div>
+                    `).join("")}
+                  </div>
+                </article>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      if (tab === "network") {
+        const sshCmd = `ssh -p ${device.sshPort} root@${device.ip}`;
+        return `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Topology</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface uppercase">${device.topology}</span>
+            </div>
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Active Address</span>
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">${device.ip}</span>
+                <button type="button" onclick="copyText('${device.ip}', 'IP address copied')" aria-label="Copy IP address" class="text-light-on-surface-variant hover:text-light-primary">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">SSH Port & Command</span>
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">${sshCmd}</span>
+                <button type="button" onclick="copyText('${sshCmd}', 'SSH command copied')" aria-label="Copy SSH command" class="text-light-on-surface-variant hover:text-light-primary">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // logs tab
+      const selectedLog = activeLogSource[device.id] || "Device Agent";
+      const showLogs = loadedLogs[device.id];
+      const logLines = device.logs[selectedLog] || [];
+      return `
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <select
+              aria-label="Select log source"
+              onchange="changeLogSource('${device.id}', this.value)"
+              class="rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+            >
+              <option value="Device Agent" ${selectedLog === "Device Agent" ? "selected" : ""}>Device Agent</option>
+              <option value="SSH Server" ${selectedLog === "SSH Server" ? "selected" : ""}>SSH Server</option>
+              <option value="Supervisor" ${selectedLog === "Supervisor" ? "selected" : ""}>Supervisor</option>
+            </select>
+            <button
+              data-component-id="button-primary"
+              data-component-type="button"
+              data-component-variant="primary"
+              type="button"
+              onclick="readDeviceLogs('${device.id}')"
+              class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change"
+            >
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Read logs</span>
+            </button>
+          </div>
+          <div class="relative rounded-md bg-light-inverse-surface text-light-inverse-on-surface">
+            <button
+              type="button"
+              onclick="copyDeviceLogs('${device.id}')"
+              ${showLogs ? "" : "disabled"}
+              aria-label="Copy logs"
+              class="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 px-2 py-1 rounded bg-light-on-surface/20 text-light-inverse-on-surface hover:bg-light-on-surface/35 disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Copy</span>
+            </button>
+            <div class="h-48 max-h-48 overflow-y-auto overflow-x-auto p-gutter-md pr-20 font-mono text-mono-sm flex flex-col gap-1">
+              ${showLogs ? (
+                logLines.map(line => `<div class="whitespace-pre">${line}</div>`).join("")
+              ) : (
+                `<div class="text-light-inverse-on-surface/75">Select a service source and click Read logs to fetch the latest entries.</div>`
+              )}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDevices() {
+      const container = document.getElementById("device-list");
+      const emptyState = document.getElementById("empty-state");
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = DEVICES.filter(d => {
+        const matchesFilter =
+          currentFilter === "all" ||
+          (currentFilter === "online" && (d.status === "online" || d.status === "warning")) ||
+          (currentFilter === "offline" && d.status === "offline");
+        const matchesQuery =
+          !q ||
+          d.name.toLowerCase().includes(q) ||
+          d.id.toLowerCase().includes(q) ||
+          d.ip.toLowerCase().includes(q);
+        return matchesFilter && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = "";
+        emptyState.hidden = false;
+        return;
+      }
+
+      emptyState.hidden = true;
+      container.innerHTML = filtered.map(device => {
+        const isExpanded = expandedId === device.id;
+        const currentTab = activeTabs[device.id] || "overview";
+        const cardBorder = isExpanded ? "border-light-primary" : "border-light-outline-variant hover:border-light-outline";
+
+        return `
+          <article
+            data-component-id="card-outlined"
+            data-component-type="card"
+            data-component-variant="outlined"
+            class="rounded-md bg-light-surface-container-lowest border ${cardBorder} transition-colors duration-state-change ease-state-change"
+          >
+            <!-- Compact Collapsed Summary Row -->
+            <div
+              role="button"
+              tabindex="0"
+              aria-expanded="${isExpanded}"
+              onclick="toggleExpand('${device.id}')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleExpand('${device.id}');}"
+              class="grid grid-cols-1 md:grid-cols-12 items-center gap-gutter-md px-gutter-lg py-gutter-md cursor-pointer select-none"
+            >
+              <!-- Identity -->
+              <div class="md:col-span-4 flex items-center gap-gutter-md min-w-0">
+                <div class="w-9 h-9 rounded-md bg-light-surface-container-low border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">${device.icon}</span>
+                </div>
+                <div class="min-w-0 flex flex-col">
+                  <div class="flex items-center gap-gutter-sm">
+                    <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface truncate">${device.name}</h2>
+                    <span data-component-id="badge-neutral" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-1.5 py-0.5 rounded ${device.topology === 'wan' ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container text-light-on-surface-variant'} font-mono text-mono-sm uppercase">${device.topology}</span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant truncate">${device.os}</span>
+                </div>
+              </div>
+
+              <!-- Endpoint -->
+              <div class="md:col-span-2 flex items-center gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">${device.ip}</span>
+                <button
+                  type="button"
+                  onclick="event.stopPropagation(); copyText('${device.ip}', 'IP copied')"
+                  aria-label="Copy IP ${device.ip}"
+                  class="text-light-on-surface-variant hover:text-light-primary p-1 rounded"
+                >
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+
+              <!-- Inline Resource Meters -->
+              <div class="md:col-span-4 grid grid-cols-3 gap-gutter-md">
+                ${renderCompactMeter("CPU", device.cpu)}
+                ${renderCompactMeter("RAM", device.ramPct)}
+                ${renderCompactMeter("Storage", device.storagePct)}
+              </div>
+
+              <!-- Status + Expand Chevron -->
+              <div class="md:col-span-2 flex items-center justify-end gap-gutter-sm">
+                ${getStatusBadgeHtml(device)}
+                <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant transition-transform duration-state-change ease-state-change ${isExpanded ? "rotate-180 text-light-primary" : ""}" aria-hidden="true">expand_more</span>
+              </div>
+            </div>
+
+            <!-- Expanded Detail Panel -->
+            ${isExpanded ? `
+              <div class="border-t border-light-outline-variant bg-light-surface-container-low p-gutter-lg rounded-b-md">
+                <div class="flex flex-col lg:flex-row items-start gap-gutter-lg">
+                  <!-- Left: Device-Proportional Stream Viewport -->
+                  ${(() => {
+                    const isTablet = device.icon === "tablet_android";
+                    const isRotated = !!rotatedStreams[device.id];
+                    const isLandscape = isTablet ? !isRotated : isRotated;
+                    const frameWidth = isLandscape ? "w-full sm:w-80 lg:w-72" : "w-full sm:w-60 lg:w-56";
+                    const screenAspect = isLandscape ? (isTablet ? "aspect-[16/10]" : "aspect-[16/9]") : (isTablet ? "aspect-[10/16]" : "aspect-[9/16]");
+                    const resLabel = getDeviceResolution(device);
+                    return `
+                      <div class="${frameWidth} shrink-0 rounded-md bg-dark-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col">
+                        <div class="flex items-center justify-between px-gutter-md py-1.5 border-b border-dark-outline-variant bg-dark-surface-container-low">
+                          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">${resLabel}</span>
+                          <button type="button" onclick="openDeployModal('${device.id}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+                            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">rocket_launch</span>
+                            <span data-design-text-token="label-sm" class="font-label text-label-sm">Deploy</span>
+                          </button>
+                        </div>
+                        <div class="${screenAspect} w-full flex flex-col items-center justify-center gap-gutter-sm p-gutter-md text-dark-on-surface-variant">
+                          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">desktop_access_disabled</span>
+                          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant text-center">Streaming unavailable</span>
+                        </div>
+                        <div class="grid grid-cols-4 border-t border-dark-outline-variant bg-dark-surface-container-low">
+                          <button type="button" onclick="showToast('Sent Recents to ${device.name}')" aria-label="Recents" class="py-2 flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">crop_square</span>
+                          </button>
+                          <button type="button" onclick="showToast('Sent Home to ${device.name}')" aria-label="Home" class="py-2 flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">radio_button_unchecked</span>
+                          </button>
+                          <button type="button" onclick="showToast('Sent Back to ${device.name}')" aria-label="Back" class="py-2 flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">undo</span>
+                          </button>
+                          <button type="button" onclick="showToast('Stream options for ${device.name}')" aria-label="More stream controls" class="py-2 flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  })()}
+
+                  <!-- Right: Tabs & Detail Panels -->
+                  <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="flex-1 min-w-0 w-full flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-gutter-md mb-gutter-md">
+                      <div role="tablist" aria-label="${device.name} sections" class="inline-flex flex-wrap items-center gap-gutter-xs p-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+                        ${["overview", "health", "services", "network", "logs"].map(tabKey => {
+                          const selected = currentTab === tabKey;
+                          const label = tabKey.charAt(0).toUpperCase() + tabKey.slice(1);
+                          const cls = selected
+                            ? "bg-light-primary text-light-on-primary"
+                            : "text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low";
+                          return `
+                            <button
+                              role="tab"
+                              aria-selected="${selected}"
+                              tabindex="${selected ? 0 : -1}"
+                              onclick="switchTab('${device.id}', '${tabKey}')"
+                              class="px-gutter-md py-1 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change ${cls}"
+                            >
+                              <span data-design-text-token="label-lg">${label}</span>
+                            </button>
+                          `;
+                        }).join("")}
+                      </div>
+                      <button
+                        data-component-id="button-with-icon"
+                        data-component-type="button"
+                        data-component-variant="with-icon"
+                        type="button"
+                        onclick="restartSsh(this, '${device.name}')"
+                        class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change"
+                      >
+                        <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">restart_alt</span>
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg">Restart SSH</span>
+                      </button>
+                    </div>
+
+                    <div role="tabpanel" tabindex="0">
+                      ${renderTabPanel(device, currentTab)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ` : ""}
+          </article>
+        `;
+      }).join("");
+    }
+
+    function toggleExpand(id) {
+      expandedId = expandedId === id ? null : id;
+      renderDevices();
+    }
+
+    function switchTab(id, tab) {
+      activeTabs[id] = tab;
+      renderDevices();
+    }
+
+    function changeLogSource(id, source) {
+      activeLogSource[id] = source;
+      if (loadedLogs[id]) renderDevices();
+    }
+
+    function readDeviceLogs(id) {
+      loadedLogs[id] = true;
+      renderDevices();
+    }
+
+    function copyDeviceLogs(id) {
+      const device = DEVICES.find(d => d.id === id);
+      if (!device) return;
+      const selectedLog = activeLogSource[id] || "Device Agent";
+      const lines = device.logs[selectedLog] || [];
+      copyText(lines.join("\n"), `${selectedLog} logs copied`);
+    }
+
+    let pendingSshRestart = null;
+
+    function restartSsh(btn, deviceName) {
+      const device = DEVICES.find(d => d.name === deviceName);
+      pendingSshRestart = { btn, deviceName };
+      const metaEl = document.getElementById("ssh-dialog-device");
+      if (metaEl) {
+        metaEl.textContent = device ? `${device.name} · ${device.ip}` : deviceName;
+      }
+      const dialog = document.getElementById("ssh-confirm-dialog");
+      if (dialog) {
+        dialog.hidden = false;
+        const confirmBtn = document.getElementById("ssh-confirm-btn");
+        if (confirmBtn) confirmBtn.focus();
+      }
+    }
+
+    function closeSshConfirm() {
+      const dialog = document.getElementById("ssh-confirm-dialog");
+      if (dialog) dialog.hidden = true;
+      pendingSshRestart = null;
+    }
+
+    function confirmRestartSsh() {
+      if (!pendingSshRestart) return;
+      const { btn, deviceName } = pendingSshRestart;
+      closeSshConfirm();
+      const label = btn ? btn.querySelector("span[data-design-text-token='label-lg']") : null;
+      if (btn && label) {
+        btn.disabled = true;
+        label.textContent = "Restarting…";
+        setTimeout(() => {
+          btn.disabled = false;
+          label.textContent = "Restart SSH";
+          showToast(`SSH restarted on ${deviceName}`);
+        }, 650);
+      } else {
+        showToast(`SSH restarted on ${deviceName}`);
+      }
+    }
+
+    const DEPLOY_STEPS = [
+      {
+        title: "Termux Runtime & Boot",
+        detail: "Runtime, Boot, Widget",
+        logs: [
+          "[STEP 1/4] Checking ADB / USB transport...",
+          "[INFO] Installing Termux runtime v0.118.1...",
+          "[INFO] Configuring Termux:Boot & Termux:Widget shortcuts...",
+          "[OK] Termux environment ready."
+        ]
+      },
+      {
+        title: "Core Packages",
+        detail: "Python, OpenSSH, runit",
+        logs: [
+          "[STEP 2/4] Updating pkg repositories...",
+          "[INFO] Installing python 3.11, openssh 9.8p1, runit...",
+          "[INFO] Generating host sshd keys on :18022...",
+          "[OK] Core packages installed."
+        ]
+      },
+      {
+        title: "Device Agent & Config",
+        detail: "Agent v2.0.0, boot scripts",
+        logs: [
+          "[STEP 3/4] Pushing device-agent v2.0.0...",
+          "[INFO] Writing /etc/sv/device-agent/run & recovery hooks...",
+          "[INFO] Starting runit supervisor & local SSH probe...",
+          "[OK] Agent & supervisor running."
+        ]
+      },
+      {
+        title: "Secure Enrollment",
+        detail: "TLS keys & local approval",
+        logs: [
+          "[STEP 4/4] Registering device fingerprint...",
+          "[INFO] Exchanging mTLS enrollment certificate...",
+          "[OK] Device enrolled and verified online."
+        ]
+      }
+    ];
+
+    let activeDeployDevice = null;
+    let deployTimer = null;
+    let deployStepStates = ["pending", "pending", "pending", "pending"];
+
+    function renderDeploySteps() {
+      const container = document.getElementById("deploy-steps-list");
+      if (!container) return;
+      container.innerHTML = DEPLOY_STEPS.map((step, idx) => {
+        const st = deployStepStates[idx];
+        let iconHtml = `<span class="w-4 h-4 rounded-full border border-light-outline-variant shrink-0" aria-hidden="true"></span>`;
+        if (st === "running") {
+          iconHtml = `<span class="material-symbols-outlined text-[16px] text-light-primary shrink-0" aria-hidden="true">sync</span>`;
+        } else if (st === "done") {
+          iconHtml = `<span class="material-symbols-outlined text-[16px] text-success shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>`;
+        }
+        return `
+          <div class="flex items-start gap-gutter-sm rounded bg-light-surface-container-low px-gutter-sm py-gutter-xs">
+            <div class="mt-0.5">${iconHtml}</div>
+            <div class="min-w-0 flex flex-col">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface truncate">${step.title}</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant truncate">${step.detail}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openDeployModal(deviceId) {
+      const device = DEVICES.find(d => d.id === deviceId);
+      if (!device) return;
+      activeDeployDevice = device;
+      clearInterval(deployTimer);
+      deployStepStates = ["pending", "pending", "pending", "pending"];
+      renderDeploySteps();
+
+      document.getElementById("deploy-device-name").textContent = device.name;
+      document.getElementById("deploy-device-meta").textContent = `${device.ip} · ${device.os}`;
+      document.getElementById("deploy-progress-label").textContent = "0 / 4 steps";
+
+      const logBox = document.getElementById("deploy-log-box");
+      logBox.innerHTML = `<div class="text-light-inverse-on-surface/75">[READY] Ready to deploy Full Device Agent to ${device.name}.</div>`;
+
+      const startBtn = document.getElementById("deploy-start-btn");
+      const startLabel = document.getElementById("deploy-start-label");
+      startBtn.disabled = false;
+      startLabel.textContent = "Start deployment";
+
+      document.getElementById("deploy-modal").hidden = false;
+    }
+
+    function closeDeployModal() {
+      clearInterval(deployTimer);
+      const modal = document.getElementById("deploy-modal");
+      if (modal) modal.hidden = true;
+      activeDeployDevice = null;
+    }
+
+    function appendDeployLog(line) {
+      const logBox = document.getElementById("deploy-log-box");
+      if (!logBox) return;
+      const div = document.createElement("div");
+      div.className = "whitespace-pre";
+      div.textContent = line;
+      logBox.appendChild(div);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function startDeployDemo() {
+      if (!activeDeployDevice) return;
+      const startBtn = document.getElementById("deploy-start-btn");
+      const startLabel = document.getElementById("deploy-start-label");
+      const progressLabel = document.getElementById("deploy-progress-label");
+      const logBox = document.getElementById("deploy-log-box");
+
+      startBtn.disabled = true;
+      startLabel.textContent = "Deploying…";
+      logBox.innerHTML = "";
+      appendDeployLog(`[START] Deploying Full Device Agent to ${activeDeployDevice.name} (${activeDeployDevice.ip})...`);
+
+      const queue = [];
+      DEPLOY_STEPS.forEach((step, idx) => {
+        queue.push({ type: "step-start", idx });
+        step.logs.forEach(line => queue.push({ type: "log", line }));
+        queue.push({ type: "step-done", idx });
+      });
+
+      let cursor = 0;
+      clearInterval(deployTimer);
+      deployTimer = setInterval(() => {
+        if (cursor >= queue.length) {
+          clearInterval(deployTimer);
+          startBtn.disabled = false;
+          startLabel.textContent = "Redeploy";
+          showToast(`Deployed Device Agent on ${activeDeployDevice.name}`);
+          return;
+        }
+        const item = queue[cursor++];
+        if (item.type === "step-start") {
+          deployStepStates[item.idx] = "running";
+          renderDeploySteps();
+        } else if (item.type === "log") {
+          appendDeployLog(item.line);
+        } else if (item.type === "step-done") {
+          deployStepStates[item.idx] = "done";
+          renderDeploySteps();
+          progressLabel.textContent = `${item.idx + 1} / 4 steps`;
+        }
+      }, 220);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeSshConfirm();
+        closeDeployModal();
+      }
+    });
+
+    function copyText(text, message) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast(message);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById("copy-toast");
+      const textEl = document.getElementById("copy-toast-text");
+      textEl.textContent = msg;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 2000);
+    }
+
+    document.getElementById("device-search").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderDevices();
+    });
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.getAttribute("data-filter");
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          const active = b.getAttribute("data-filter") === currentFilter;
+          b.className = active
+            ? "filter-btn px-2.5 py-1 rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change"
+            : "filter-btn px-2.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change";
+        });
+        renderDevices();
+      });
+    });
+
+    renderDevices();
+  </script>
+
+
+</body></html>
