@@ -251,3 +251,50 @@ Use [normative specification and gate matrix](da-13-15-unified-infrastructure.md
   Verified retained SSH, sentinel identity and app data. Exit 0.
 - 15.5. Physical lifecycle requires verified enrollment first. Physical
   uninstall BLOCKED without separate explicit approval. Never run on K20.
+
+### DA-13–15 verification record
+
+2026-12-14 integration branch feat/da-13-15-unified-infrastructure, dev
+ae9e9e6. DA-13 05ab31e, DA-14 51024b3, DA-15 383be3a, corrections 413b66d.
+See the [roadmap](roadmap.md) for individual statuses.
+
+| Validation | Result |
+|---|---|
+| Device Agent, Automation and Core, each using its venv and python -m unittest discover -s tests | Exit 0, 15, 19 and 13 tests respectively |
+| Test dotenv with verified APP_ENV=test, phone_server_test on loopback 5433, make backend-migrate, alembic check, app.scripts.verify_database_schema, catalog sync | Exit 0 through 0014, no new upgrade operations. Development backup before additive upgrades. EDB untouched |
+| python -m app.scripts.export_openapi and python -m app.scripts.check_openapi --check-file | Exit 0, 71 paths, 114 schemas |
+| Producer and gateway npm run build including typecheck | Exit 0 each |
+| Web tsc -b, eslint ., Prettier check changed sources, vite build | Exit 0, one existing Fast Refresh warning in Nodes route |
+| Vitest run --browser.headless using temporary Vite config with installed Chrome channel, React dedupe and prebundled Radix Select and AlertDialog | Exit 0, 34 tests across 9 files including persisted gate and exact revision |
+| Ruff check changed Python files, git diff --check, bash -n for Termux scripts | Exit 0 |
+| PHONE_PROVISION_DIR pointing to pinned wheel cache, device-agent venv on PATH, python deploy/device-agent/termux/test-lifecycle.py | Exit 0, abfa55d8055ac475 → 13771655aae1d5f8 → original, then fixture-only quarantine |
+
+Chrome, two viewers on one USB device. Two sockets opened, zero reconnects
+during tab changes and polling. Collapse closed one socket and left the
+other canvas at 512 × 1080. The second page closed before a second close
+event was captured. Final idle reclamation was not independently measured.
+[Live desktop](evidence/live15-1440.png) · [Live mobile](evidence/live15-390.png)
+· [Persisted gate](evidence/da14-gate.png). No horizontal overflow detected.
+Home action reached the launcher. No automated permission approval.
+
+Mi 8 Lite stayed on the USB-first ID. Verified installed runtime and Widget
+hashes on the device. The owner handled security prompts. Android reported
+InstallFailed for Boot after Play Protect timeout. The remaining job stayed at
+step 0 waiting_for_user version 6, including after CMS reopen and backend
+reload. Native Termux launch and package installation were separately
+exercised via authorized screen input, outside the blocked CMS step.
+dpkg-query showed Python 3.14.10-3, OpenSSH 10.6p2-1, termux-api 0.60.1,
+termux-services 0.13-1 and util-linux 2.42.4. No claim of Agent installation
+or enrollment. No Debian, Node or application workloads provisioned.
+The operator-controlled phone policy and APKs were left in place.
+K20 strict pinned host access verified again at its current Agent-reported
+LAN address, unchanged Agent and sshd PIDs and TesterLab HTTP 200.
+
+**Outstanding gates.** P1 release blocker is physical Termux:Boot acceptance.
+Native bootstrap key comparison, runit startup, ticket consumption, USB/Agent
+deduplication on this phone, Wi-Fi SSH after detach, reboot/unlock and
+physical lifecycle have not been verified. Physical uninstall requires
+separate owner approval. P2 follow-ups include multi-viewer idle observation,
+broader role/device coverage, and recovery from partially written private
+configuration. P3 existing Fast Refresh warning. No known P0 from this run.
+Keep Draft. DA-06 and DA-10 remain open.

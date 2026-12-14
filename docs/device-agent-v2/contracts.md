@@ -154,3 +154,15 @@ observations. Running cancellation takes effect at the next checkpoint.
 Automation accepts only internal authenticated fixed phases, verifies the
 USB binding and pinned artifact set, returns sanitized outcomes. Private
 ticket is one-way and never a public job field.
+
+GET /infrastructure/nodes and its detail use enrollment (unregistered,
+enrolled, revoked), installation (unknown, installed, removed), agent_connected,
+usb_seen, diagnostic, resolution, stream_available and per-group samples
+(source and measured_at). USB age limit is 12 s. Agent heartbeat must be under
+30 s and checked_at between 30 s ahead and 35 s behind. Health groups older
+than 35 s are not selected. Services and health may be null. Consumers must
+retain zeroes. USB does not enable Agent logs or SSH restart. The relocated
+grid keeps auto.device.view and auto.device.control, including the existing
+screenshot permission. The deployment dependency requires both infra.nodes.view
+and infra.nodes.deploy or system admin. Only the actor or admin can read and
+resume a job. POST bodies accept no command, artifact URL or script.

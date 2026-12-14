@@ -156,3 +156,54 @@ device-agent. To roll back code, use the existing rollback script; if reverting
 Master too, roll back the Agent first. No reenrollment or SSH restart is
 required for this checkpoint. Preserve the previous release, identity, SSH
 keys, optional applications and Magisk/SELinux settings.
+
+### CMS assisted setup and recovery (DA-14–15)
+1. Back up development with `make db-backup DB_ARCHIVE=/private/path/before.dump`.
+   Verify on isolated phone_server_test first. Run `make backend-migrate`
+   against the selected development database. Start the existing Core,
+   Automation, gateway, producer, UI and TLS ingress as documented above.
+2. Set Automation's PHONE_MASTER_URL to the actual certificate-matching
+   https://<Master-LAN-IP>:8443 origin. Place public master.crt in the v2
+   sibling of the private provision directory. Default directory is
+   `$HOME/Library/Application Support/PhoneServer/provision`. Override with
+   PHONE_PROVISION_DIR in the process environment. Set mode 700. Supply an
+   approved Ed25519 key through PHONE_OPERATOR_KEY (default ~/.ssh/id_ed25519)
+   and APKSIGNER if Android build tools 36.0.0 are elsewhere.
+3. Cache com.termux_1002.apk, com.termux.boot_1000.apk and
+   com.termux.widget_1001.apk from https://f-droid.org/repo/ plus
+   websockets-16.0-py3-none-any.whl. Check official index-v1 metadata,
+   hashes and the common signing certificate against provisioning/artifacts.py.
+   Run `python3 deploy/device-agent/termux/manifest.py` from the repo root
+   only when reviewing an intentional release change. Inspect sources.json
+   against the reviewed changes before committing it. Keep private files,
+   APKs and wheels out of Git.
+4. Select the authorized USB phone in Infrastructure → Nodes → Deploy →
+   Start installation. Check target ID, battery, free space and USB trust.
+   Complete Android prompts on the phone. If USB installation is declined,
+   only use the exact verified APKs via a locally permitted installer.
+   Stop on Android policy denial. Open Termux and both add-ons once.
+   Reopen View deployment and use Continue. Check the copied setup script's
+   hash with the displayed command before execution in native Termux.
+   Keep existing SSH/config files and stop on conflicts. Compare the host
+   fingerprint on the phone with the next gate before confirming. Never
+   accept a changed host pin without independent review.
+5. Wait for verified membership and check SSH on port 18022 with the pinned
+   key. For example, use `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes
+   -o HostKeyAlias=<canonical-id> -o UserKnownHostsFile=<cache>/<canonical-id>.host
+   -i <operator-key> -p 18022 <phone-ip> uptime`. Check Agent connectivity
+   again after unplugging. A waiting network gate needs reachable TLS and
+   Wi-Fi. Continue rechecks the session and may refresh an expired, pending
+   invitation only if Core has no enrollment and the local identity is unclaimed.
+6. Manage Agent exposes Update, Repair and Rollback over the same verified
+   USB target. Repair requires a matching release. Rollback checks the saved
+   previous path, completion marker, source digest with retained requirements
+   and local TLS import before switching. Legacy releases lacking requirements
+   need manual review. Uninstall needs explicit owner authorization, system
+   admin, typed target and verified SSH recovery. It quarantines the Agent
+   and revokes its credential while preserving SSH, Termux and user files.
+   Never use the protected K20 for acceptance.
+7. Closing the dialog leaves the job active. Cancel stops at a checkpoint
+   without undoing changes. After a worker interruption inspect the phone,
+   reopen after the ten-minute expiry and verify before continuing. If
+   private setup was interrupted midway, preserve the files and inspect
+   them manually. Do not wipe an installation or delete a host pin to retry.
