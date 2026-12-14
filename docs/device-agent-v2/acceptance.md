@@ -210,3 +210,6 @@ checks. Longer runtime and cumulative overhead were outside the revised gate.
 
 The existing DA-11 USB discovery limitation on the dev schema at 0010
 remains documented separately. DA-12 required no migration.
+
+## DA-13–DA-15 acceptance (approved, not yet run)
+Use [normative specification and gate matrix](da-13-15-unified-infrastructure.md). Owner supplies a second Android via USB; actual authorization, root, package and network state must be measured. DA-13: USB-only no-Agent Online even on different network, live ADB telemetry/stream, same canonical ID after enrollment, no stale/duplicate presence, permissions and streaming cleanup. DA-14: actual full CMS deploy on second phone, verified manual wait/continue, truthful logs, reload/reopen and recovery, native Termux services, SSH and Agent, unplugged Wi-Fi and reboot/unlock. DA-15: idempotent install, update, repair, rollback; uninstall only on explicitly authorized recoverable target, restore managed state. Test negative cases safely with fixtures; K20 and optional workloads untouched. Network-unreachable installation is not full acceptance. Record actual command/exit/count, release/identity, sanitized evidence, screenshots, DB/OpenAPI/browser results, blockers and rollback. No physical PASS from mocks. DA-06/DA-10 may be closed only when their actual outstanding gates are verified.
