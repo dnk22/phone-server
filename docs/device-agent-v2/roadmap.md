@@ -80,3 +80,31 @@ battery/memory API contract and Web fields, focused tests and K20 acceptance.
 Base dev fe797b7 includes merged UI PR #5. No new database migration,
 privileged Agent service, SSH configuration change, or new dependency.
 Core OpenAPI and the isolated test suite passed. K20 Wi-Fi telemetry, root-disabled regression and live browser verification are recorded in [acceptance.md](acceptance.md#da-12-results-on-13-december-2026-ict).
+
+## DA-13–DA-15 — Unified Infrastructure and full provisioning
+Approved 2026-12-14 by owner. Detailed normative specification: [DA-13–15](da-13-15-unified-infrastructure.md). [HTML design](design/nodes-deployment-reference.html).
+One feature branch from latest dev, coherent checkpoint commits and one PR. Execute sequentially without further design approval; keep safe independent work moving on blockers. No automatic merge. These are APPROVED, not implemented or accepted.
+
+| ID | Scope | Dependency | Status |
+|---|---|---|---|
+| DA-13.1 | Registry and identity | DA-12 | APPROVED |
+| DA-13.2 | USB + Agent presence | DA-13.1 | APPROVED |
+| DA-13.3 | Unified telemetry | DA-13.2 | APPROVED |
+| DA-13.4 | Streaming migration | DA-13.2 | APPROVED |
+| DA-13.5 | Nodes HTML UI | DA-13.3/4 | APPROVED |
+| DA-13.6 | API/RBAC/acceptance | DA-13.5 | APPROVED |
+| DA-14.1 | Artifact/release manifest | DA-13 | APPROVED |
+| DA-14.2 | Android preflight | DA-14.1 | APPROVED |
+| DA-14.3 | Termux bootstrap | DA-14.2 | APPROVED |
+| DA-14.4 | Full installer/enrollment | DA-14.3 | APPROVED |
+| DA-14.5 | Persistent deployment job engine | DA-14.2–4 | APPROVED |
+| DA-14.6 | Manual confirmation gates | DA-14.5 | APPROVED |
+| DA-14.7 | Deployment modal/live logs | DA-14.5/6 | APPROVED |
+| DA-14.8 | Fresh-device physical acceptance | DA-14.7 | APPROVED |
+| DA-15.1 | Update | DA-14 | APPROVED |
+| DA-15.2 | Repair | DA-14 | APPROVED |
+| DA-15.3 | Rollback | DA-15.1 | APPROVED |
+| DA-15.4 | Uninstall | DA-14 | APPROVED |
+| DA-15.5 | Lifecycle acceptance | DA-15.1–4 | APPROVED |
+
+Order is logical dependency, not a mandate to implement a complete installer before designing job persistence. Define exact contracts early and integrate incrementally. Do not rewrite historical PASS or outstanding DA-06/DA-10 gates without actual evidence.
