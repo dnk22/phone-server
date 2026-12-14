@@ -242,3 +242,12 @@ Use [normative specification and gate matrix](da-13-15-unified-infrastructure.md
   verified. Android rejected remaining USB install. Observed persisted waiting
   gate and canceled predecessor. No enrollment ticket issued at this gate.
 - 14.8. Full hardware verification remains open. DA-06/10 unchanged.
+
+### DA-15 · 2026-12-14 · PARTIAL PASS
+- 15.1–4. Disposable filesystem with real venv, pinned wheel, native target
+  ABI and service fixtures, macOS atomic-rename adaptation. Repeat install
+  preserves manifest. Removed one managed shortcut in the fixture, repaired,
+  updated to a distinct temporary source release, rolled back, quarantined.
+  Verified retained SSH, sentinel identity and app data. Exit 0.
+- 15.5. Physical lifecycle requires verified enrollment first. Physical
+  uninstall BLOCKED without separate explicit approval. Never run on K20.

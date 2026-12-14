@@ -37,6 +37,7 @@ mkdir -m 700 "$HOME/server" "$HOME/server/config"
 install -m 600 enrollment master.crt operator.pub "$HOME/server/config/"
 export ADOPT_DISABLED_SSH=yes PLUGINS_VERIFIED=yes SSH_PORT=18022 AGENT_ROOT_TELEMETRY=false
 bash deploy/device-agent/termux/install.sh
+install -m 600 device-agent/requirements.txt ~/server/agent/requirements.txt
 """
 VERIFY = """
 test -x ~/.termux/boot/10-home-server
@@ -66,6 +67,13 @@ def execute(target, body):
     if body.phase == "verify":
         target.ssh(18022, CHECK + VERIFY)
         return dict(verified=True, message="Verified key-only SSH, services, boot, telemetry and Agent")
+    if body.phase == "inspect":
+        import subprocess
+        try:
+            target.ssh(18022, CHECK + VERIFY)
+            return dict(skipped=True, message="Local installation verified. Checking enrolled identity")
+        except subprocess.CalledProcessError:
+            pass
     if body.phase in ("packages", "inspect"):
         origin()
         target.ssh(18023, CHECK + FRESH)

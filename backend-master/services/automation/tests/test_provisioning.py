@@ -23,3 +23,22 @@ class Provisioning(unittest.TestCase):
         with patch.object(target, "cmd", side_effect=["29", "arm64-v8a",
               "/dev/block/dm-2 51335768 8480784 42707528 17% /data", "level: 42"]):
             target.preflight()
+
+
+class Lifecycle(unittest.TestCase):
+    def test_rollback_rejects_arbitrary_paths(self):
+        from app.integrations.provisioning.lifecycle import rollback_check
+        for value in ["", "../agent", "0000;echo bad", "a" * 17]:
+            with self.assertRaises(Gate):
+                rollback_check(value)
+
+    def test_repair_healthy_does_not_write(self):
+        from unittest.mock import Mock
+        from app.integrations.provisioning.lifecycle import current_id, maintain
+        target = Mock(device_id="device-" + "b" * 20)
+        target.ssh.return_value = current_id()
+        result = maintain(target, Phase(device_id=target.device_id, operation="repair", phase="inspect"))
+        self.assertTrue(result["skipped"])
+        for call in target.ssh.call_args_list:
+            self.assertEqual(len(call.args), 2)
+            self.assertNotIn("install.sh", call.args[1])

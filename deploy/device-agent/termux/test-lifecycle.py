@@ -65,6 +65,21 @@ def check(tmp):
     manifest = (root / "state/install.manifest").read_bytes()
     run("update.sh")
     assert manifest == (root / "state/install.manifest").read_bytes()
+    original = (root / "agent").resolve()
+    (home / "bin/server-status").unlink()
+    run("install.sh")
+    assert (home / "bin/server-status").is_file()
+    assert (root / "agent").resolve() == original
+    # Build a second distinct release solely in the temporary fixture.
+    (tmp / "device-agent").unlink()
+    shutil.copytree(stage / "device-agent", tmp / "device-agent",
+                    ignore=shutil.ignore_patterns(".venv", "__pycache__", "*.pyc"))
+    with (tmp / "device-agent/app/__init__.py").open("a") as f:
+        f.write("\n# disposable update\n")
+    run("update.sh")
+    assert (root / "agent").resolve() != original
+    run("rollback.sh")
+    assert (root / "agent").resolve() == original
     run("uninstall.sh")
     assert not (service / "device-agent").exists()
     assert (root / "status.sh").read_text() == "original"
