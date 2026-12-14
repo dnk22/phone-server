@@ -143,6 +143,26 @@ async def snapshots():
     return {key: s.snapshot for key, s in live.items()}
 
 
+@router.get("/inventory")
+async def inventory():
+    container = get_container()
+    items = {}
+    async with guard:
+        for d in await container.devices.list():
+            session = live.get(d.device_id)
+            item = items[d.device_id] = dict(stream=d.stream_available)
+            if session and session.fresh():
+                item["agent"] = session.snapshot
+            if d.adb_usb and d.adb_seen and d.probe:
+                item["usb"] = dict(
+                    seen=d.adb_seen, model=d.probe.model, name=d.probe.name,
+                    android_version=d.probe.android_version, arch=d.probe.abi,
+                    resolution=d.probe.resolution, ip=d.probe.ip,
+                    health=DeviceHealthResponse.from_domain(d.adb_health) if d.adb_health else None,
+                )
+    return dict(items=items, discovery=container.adb_discovery.status())
+
+
 @router.get("/usb")
 async def usb():
     devices = get_container().devices

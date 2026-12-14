@@ -42,6 +42,8 @@ class AdbDeviceProbe:
     model: str | None
     android_version: str | None
     resolution: str | None
+    abi: str | None = None
+    ip: str | None = None
 
 
 @dataclass(slots=True)
@@ -52,6 +54,9 @@ class Device:
     model: str | None = None
     android_version: str | None = None
     resolution: str | None = None
+    adb_seen: datetime | None = None
+    adb_health: DeviceHealth | None = None
+    probe: AdbDeviceProbe | None = None
     battery: int | None = None
     charging: bool | None = None
     last_seen_at: datetime = field(default_factory=lambda: datetime.now(UTC))

@@ -42,6 +42,14 @@ class AdbClient:
             self._shell(serial, "wm", "size"),
         )
         physical_id, model, android_version, raw_size = values
+        abi = address = None
+        try:
+            abi = (await self._shell(serial, "getprop", "ro.product.cpu.abi")).strip()
+            raw = await self._shell(serial, "ip", "-4", "addr", "show", "wlan0")
+            if match := re.search(r"inet ([0-9.]+)/", raw):
+                address = match.group(1)
+        except AdbCommandError:
+            pass
         size_match = re.search(r"(?:Physical|Override) size:\s*(\d+x\d+)", raw_size)
         return AdbDeviceProbe(
             serial=serial,
@@ -49,6 +57,7 @@ class AdbClient:
             name=model.strip() or "Android device",
             model=model.strip() or None,
             android_version=android_version.strip() or None,
+            abi=abi, ip=address,
             resolution=size_match.group(1) if size_match else None,
         )
 

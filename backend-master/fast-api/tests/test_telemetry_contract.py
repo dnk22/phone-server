@@ -22,6 +22,8 @@ class TelemetryContract(unittest.TestCase):
         from app.modules.infrastructure.router import Node
 
         payload = Node(device_id="device-" + "a" * 20, agent_id=uuid4(),
+                       agent_connected=True, enrollment="enrolled", installation="installed",
+                       usb_seen=None, resolution=None, stream_available=False, samples={}, diagnostic=None,
                        name="Test", online=True, last_seen=None, revoked_at=None, stale=False,
                        snapshot=dict(checked_at=datetime.now(UTC), device={}, network={}, services={}, health=health))
         self.assertEqual(payload.model_dump(mode="json")["snapshot"]["health"]["memory"]["available_bytes"], 3889312 * 1024)

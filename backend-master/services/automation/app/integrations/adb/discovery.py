@@ -62,7 +62,7 @@ class AdbDiscovery:
         }
 
     async def _load_usb_aliases(self) -> bool:
-        if self._aliases_loaded:
+        if not self._internal_key:
             return True
         try:
             url = urlsplit(self._core_url)
@@ -98,6 +98,7 @@ class AdbDiscovery:
 
     async def scan_once(self) -> None:
         if not await self._load_usb_aliases():
+            await self._clear()
             return
         try:
             states = await self._client.devices()
@@ -106,6 +107,7 @@ class AdbDiscovery:
             self.available = False
             if self.last_error != message:
                 logger.warning("ADB discovery is degraded: %s", message)
+            await self._clear()
             self.last_error = message
             return
 
@@ -133,6 +135,13 @@ class AdbDiscovery:
             await self._registry.remove_adb(serial)
         self._known_serials = probed
         self.authorized_devices = len(probed)
+
+    async def _clear(self):
+        for serial in self._known_serials:
+            self._health.remove(serial)
+            await self._registry.remove_adb(serial)
+        self._known_serials.clear()
+        self.authorized_devices = 0
 
     async def _run(self) -> None:
         while True:

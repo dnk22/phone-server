@@ -2783,13 +2783,52 @@
       },
       "Node": {
         "properties": {
+          "agent_connected": {
+            "title": "Agent Connected",
+            "type": "boolean"
+          },
           "agent_id": {
-            "format": "uuid",
-            "title": "Agent Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
           },
           "device_id": {
             "title": "Device Id",
+            "type": "string"
+          },
+          "diagnostic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnostic"
+          },
+          "enrollment": {
+            "enum": [
+              "enrolled",
+              "revoked",
+              "unregistered"
+            ],
+            "title": "Enrollment",
+            "type": "string"
+          },
+          "installation": {
+            "enum": [
+              "installed",
+              "unknown"
+            ],
+            "title": "Installation",
             "type": "string"
           },
           "last_seen": {
@@ -2819,6 +2858,17 @@
             ],
             "title": "Online"
           },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
           "revoked_at": {
             "anyOf": [
               {
@@ -2830,6 +2880,13 @@
               }
             ],
             "title": "Revoked At"
+          },
+          "samples": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Sample"
+            },
+            "title": "Samples",
+            "type": "object"
           },
           "snapshot": {
             "anyOf": [
@@ -2844,11 +2901,35 @@
           "stale": {
             "title": "Stale",
             "type": "boolean"
+          },
+          "stream_available": {
+            "title": "Stream Available",
+            "type": "boolean"
+          },
+          "usb_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usb Seen"
           }
         },
         "required": [
           "device_id",
           "agent_id",
+          "agent_connected",
+          "installation",
+          "enrollment",
+          "usb_seen",
+          "resolution",
+          "stream_available",
+          "samples",
+          "diagnostic",
           "name",
           "online",
           "last_seen",
@@ -2872,7 +2953,14 @@
             "type": "object"
           },
           "health": {
-            "$ref": "#/components/schemas/AutomationDeviceHealth"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutomationDeviceHealth"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "network": {
             "additionalProperties": true,
@@ -2880,9 +2968,16 @@
             "type": "object"
           },
           "services": {
-            "additionalProperties": true,
-            "title": "Services",
-            "type": "object"
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Services"
           }
         },
         "required": [
@@ -4412,6 +4507,29 @@
           "result"
         ],
         "title": "Result",
+        "type": "object"
+      },
+      "Sample": {
+        "properties": {
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "agent",
+              "adb"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "measured_at"
+        ],
+        "title": "Sample",
         "type": "object"
       },
       "SessionAdminPublic": {

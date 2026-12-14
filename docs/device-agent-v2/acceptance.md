@@ -213,3 +213,18 @@ remains documented separately. DA-12 required no migration.
 
 ## DA-13–DA-15 acceptance (approved, not yet run)
 Use [normative specification and gate matrix](da-13-15-unified-infrastructure.md). Owner supplies a second Android via USB; actual authorization, root, package and network state must be measured. DA-13: USB-only no-Agent Online even on different network, live ADB telemetry/stream, same canonical ID after enrollment, no stale/duplicate presence, permissions and streaming cleanup. DA-14: actual full CMS deploy on second phone, verified manual wait/continue, truthful logs, reload/reopen and recovery, native Termux services, SSH and Agent, unplugged Wi-Fi and reboot/unlock. DA-15: idempotent install, update, repair, rollback; uninstall only on explicitly authorized recoverable target, restore managed state. Test negative cases safely with fixtures; K20 and optional workloads untouched. Network-unreachable installation is not full acceptance. Record actual command/exit/count, release/identity, sanitized evidence, screenshots, DB/OpenAPI/browser results, blockers and rollback. No physical PASS from mocks. DA-06/DA-10 may be closed only when their actual outstanding gates are verified.
+
+### DA-13 · 2026-12-14 · PARTIAL PASS
+- 13.1–3. Automation reported one authorized Mi 8 Lite, Android 10, arm64,
+  without Termux. CMS reported USB Online alongside one LAN K20.
+  Discovered Android 10 diskstats System Size below /data capacity. Fixed
+  estimator and reproduced nonzero usage (32%). Agent groups take priority,
+  ADB fallback carries a sample time. USB expires at 12 seconds.
+- 13.4–5. Chrome Nodes Health rendered 512 × 1080 canvas, Home control
+  and launcher observed. No document overflow at 390 or 1440 px.
+  [Desktop](evidence/d13-1440.png) · [Mobile](evidence/d13-390.png).
+  Canvas masked for privacy. Multi-viewer physical cleanup still pending.
+- 13.6. PostgreSQL test then backed-up dev through 0013. Core unittest 8,
+  Automation 12 passed. K20 via current Agent LAN address, strict saved
+  SSH host key, runit Agent 6112, sshd 6107 and TesterLab HTTP 200.
+  No SSH config edit. Full cross-checkpoint checks below.

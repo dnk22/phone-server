@@ -30,38 +30,12 @@ export function DeviceCard({
         />
 
         <div className='grid h-[23rem] grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
-          <div className='flex min-h-0 flex-col bg-neutral-950'>
-            {streamCapable ? (
-              expanded ? (
-                <div className='min-h-0 flex-1 bg-neutral-950 p-2' />
-              ) : (
-                <StreamSurface
-                  canvasId='card'
-                  snapshot={stream.snapshot}
-                  canControl={stream.canControl}
-                  controlMode
-                  realtimeControls={stream.realtimeControls}
-                  className='min-h-0 flex-1 p-2'
-                  onRetry={() => void stream.retry()}
-                  onCanvasReady={stream.setCanvasElement}
-                  onTouch={stream.sendTouch}
-                  onScroll={stream.sendScroll}
-                />
-              )
-            ) : (
-              <StreamUnavailable />
-            )}
-            <DeviceControls
-              deviceId={device.device_id}
-              deviceName={device.name}
-              canControl={stream.canControl}
-              canRestartStream={streamCapable}
-              className='border-neutral-800 text-neutral-300'
-              onNavigate={stream.sendNavigation}
-              onRestartStream={() => void stream.retry()}
-            />
-          </div>
-
+          <Viewer
+            device={device}
+            stream={stream}
+            expanded={expanded}
+            streamCapable={streamCapable}
+          />
           <div className='min-h-0 min-w-0 overflow-hidden bg-card'>
             <DeviceTabs device={device} className='h-full' />
           </div>
@@ -76,5 +50,53 @@ export function DeviceCard({
         onClose={() => onExpandedChange(false)}
       />
     </>
+  )
+}
+
+export function Viewer({
+  device,
+  stream,
+  expanded,
+  streamCapable,
+}: {
+  device: { device_id: string; name: string }
+  stream: ReturnType<typeof useDeviceStream>
+  expanded: boolean
+  streamCapable: boolean
+}) {
+  return (
+    <div className='flex min-h-0 flex-col bg-neutral-950'>
+      {streamCapable ? (
+        expanded ? (
+          <div className='min-h-0 flex-1 bg-neutral-950 p-2' />
+        ) : (
+          <StreamSurface
+            canvasId='card'
+            snapshot={stream.snapshot}
+            canControl={stream.canControl}
+            controlMode
+            realtimeControls={stream.realtimeControls}
+            className='min-h-0 flex-1 p-2'
+            onRetry={() => void stream.retry()}
+            onCanvasReady={stream.setCanvasElement}
+            onTouch={stream.sendTouch}
+            onScroll={stream.sendScroll}
+          />
+        )
+      ) : (
+        <StreamUnavailable />
+      )}
+      {streamCapable && (
+        <DeviceControls
+          deviceId={device.device_id}
+          deviceName={device.name}
+          canControl={stream.canControl}
+          canRestartStream={streamCapable}
+          className='border-neutral-800 text-neutral-300'
+          onNavigate={stream.sendNavigation}
+          onRestartStream={() => void stream.retry()}
+        />
+      )}
+    </div>
   )
 }

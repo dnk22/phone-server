@@ -242,7 +242,7 @@ def _parse_storage(output: str) -> StorageHealth | None:
     system_match = _SYSTEM_SIZE.search(output)
     physical_total = (
         int(system_match.group(1))
-        if system_match
+        if system_match and usable_total and int(system_match.group(1)) >= usable_total
         else _normalize_capacity(usable_total, _STORAGE_TIERS_BYTES, minimum_ratio=0.6)
     )
     if usable_total is None and physical_total is None:

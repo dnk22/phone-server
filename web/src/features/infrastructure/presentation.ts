@@ -76,7 +76,7 @@ export function resources(node: Node): Record<Resource, number | null> {
 
 export function batteryPercent(node: Node) {
   return state(node) === 'Online'
-    ? validPercent(node.snapshot?.health.battery.level_percent)
+    ? validPercent(node.snapshot?.health?.battery.level_percent)
     : null
 }
 

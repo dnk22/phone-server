@@ -41,13 +41,26 @@ class NodeSnapshot(BaseModel):
     checked_at: datetime
     device: dict
     network: dict
-    health: AutomationDeviceHealth
-    services: dict
+    health: AutomationDeviceHealth | None
+    services: dict | None
+
+
+class Sample(BaseModel):
+    source: Literal["agent", "adb"]
+    measured_at: datetime
 
 
 class Node(BaseModel):
     device_id: str
-    agent_id: UUID
+    agent_id: UUID | None
+    agent_connected: bool
+    installation: Literal["installed", "unknown"]
+    enrollment: Literal["enrolled", "revoked", "unregistered"]
+    usb_seen: datetime | None
+    resolution: str | None
+    stream_available: bool
+    samples: dict[str, Sample]
+    diagnostic: str | None
     name: str
     online: bool | None
     last_seen: datetime | None
@@ -125,28 +138,87 @@ async def inventory(db, device_id=None):
         query = query.where(nodes.c.device_id == device_id)
     rows = (await db.execute(query.order_by(nodes.c.name))).mappings().all()
     try:
-        live = await request("")
+        live = await request("/inventory")
     except HTTPException:
         live = None
+    return compose(rows, live, device_id)
+
+
+def fresh(value, limit):
+    if not value:
+        return False
+    age = (datetime.now(UTC) - datetime.fromisoformat(value)).total_seconds()
+    return -30 <= age <= limit
+
+
+def measurements(agent, usb):
+    samples = {}
+    health = None
+    for source, snapshot in (("agent", agent), ("adb", usb)):
+        data = snapshot and snapshot.get("health")
+        if not data or not fresh(data["updated_at"], 35):
+            continue
+        if health is None:
+            health = dict(data)
+        for key in ("battery", "memory", "cpu", "storage", "uptime_seconds"):
+            group = data[key]
+            if key in samples or group is None:
+                continue
+            if isinstance(group, dict) and all(v is None for v in group.values()):
+                continue
+            health[key] = group
+            samples[key] = Sample(source=source, measured_at=data["updated_at"])
+    return health, samples
+
+
+def compose(rows, live, selected=None):
+    records = {r["device_id"]: dict(r) for r in rows}
+    items = (live or {}).get("items", {})
+    discovery = (live or {}).get("discovery", {})
+    diagnostic = None
+    if live is None:
+        diagnostic = "Live inventory unavailable"
+    elif discovery.get("unauthorized_devices"):
+        diagnostic = "Unlock the USB device and approve debugging locally"
+    elif discovery.get("status") == "degraded":
+        diagnostic = "USB discovery unavailable"
     result = []
-    for row in rows:
-        snapshot = (
-            live.get(row["device_id"]) if live and not row["revoked_at"] else None
-        )
-        stale = True
-        if snapshot:
-            age = (
-                datetime.now(UTC) - datetime.fromisoformat(snapshot["checked_at"])
-            ).total_seconds()
-            stale = not -30 <= age <= 35
-        result.append(
-            Node(
-                **row,
-                online=bool(snapshot) if live is not None else None,
-                snapshot=snapshot,
-                stale=stale,
+    for key in dict.fromkeys([*records, *items]):
+        if selected and key != selected:
+            continue
+        entry = items.get(key, {})
+        usb = entry.get("usb")
+        if usb and not fresh(usb["seen"], 12):
+            usb = None
+        row = records.get(key)
+        if not row:
+            if not usb:
+                continue
+            row = dict(device_id=key, name=usb["name"], agent_id=None,
+                       last_seen=None, revoked_at=None)
+        agent = entry.get("agent") if row["agent_id"] and not row["revoked_at"] else None
+        if agent and not fresh(agent["checked_at"], 35):
+            agent = None
+        health, samples = measurements(agent, usb)
+        snapshot = None
+        if agent:
+            snapshot = dict(agent, health=health)
+        elif usb:
+            snapshot = dict(
+                checked_at=usb["seen"], health=health, services=None,
+                device=dict(model=usb["model"], arch=usb["arch"], version=None,
+                            android_version=usb["android_version"], link="usb",
+                            capabilities={"screen_stream": entry["stream"]}),
+                network=dict(active_address=usb["ip"], interfaces={}, ssh_port=None),
             )
-        )
+        result.append(Node(
+            **row, snapshot=snapshot, samples=samples, diagnostic=diagnostic,
+            online=bool(snapshot) if live is not None else None, stale=not snapshot,
+            agent_connected=bool(agent), installation="installed" if agent else "unknown",
+            enrollment="revoked" if row["revoked_at"] else "enrolled" if row["agent_id"] else "unregistered",
+            usb_seen=usb and usb["seen"], resolution=usb and usb["resolution"],
+            stream_available=bool(snapshot and entry.get("stream")),
+        ))
     return result
 
 

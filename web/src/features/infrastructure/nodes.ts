@@ -9,6 +9,14 @@ type Capacity = {
 }
 type Service = { state: string; enabled: boolean | null }
 export type Node = {
+  usb_seen?: string | null
+  agent_connected?: boolean
+  diagnostic?: string | null
+  stream_available?: boolean
+  resolution?: string | null
+  enrollment?: 'unregistered' | 'enrolled' | 'revoked'
+  installation?: 'unknown' | 'installed'
+  samples?: Record<string, { source: string; measured_at: string }>
   device_id: string
   name: string
   last_seen: string | null
@@ -18,9 +26,9 @@ export type Node = {
   snapshot: null | {
     checked_at: string
     device: {
-      version: string
+      version: string | null
       model: string | null
-      arch: string
+      arch: string | null
       android_version: string | null
       link: string
       capabilities: Record<string, boolean>
@@ -28,16 +36,16 @@ export type Node = {
     network: {
       active_address: string | null
       interfaces: Record<string, string>
-      ssh_port: number
+      ssh_port: number | null
     }
-    health: {
+    health: null | {
       battery: BatteryTelemetry
       cpu: { usage_percent: number | null; max_frequency_hz: number | null }
       memory: Capacity & { available_bytes?: number | null }
       storage: Capacity
       uptime_seconds: number | null
     }
-    services: {
+    services: null | {
       sshd: Service
       'device-agent': Service
       boot: boolean
@@ -78,6 +86,7 @@ export function metric(
         suffix
 }
 export function state(node: Node) {
+  if (node.usb_seen && node.online && !node.stale) return 'Online'
   return node.revoked_at
     ? 'Revoked'
     : node.online == null
