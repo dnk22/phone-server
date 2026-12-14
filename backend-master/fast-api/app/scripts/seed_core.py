@@ -6,6 +6,7 @@ import logging
 from dataclasses import dataclass
 
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.database.metadata import import_all_models
 from app.modules.navigation.models import Menu, MenuGroup
@@ -142,14 +143,14 @@ CORE_MENUS = (
     ),
     CoreMenuSeed(
         code="auto.device",
-        name="Devices",
-        group_code="automation",
-        path="/cms/automation/devices",
+        name="Screen Streaming",
+        group_code="infrastructure",
+        path="/cms/infrastructure/screen-streaming",
         icon="smartphone",
-        sort_order=10,
+        sort_order=30,
         product_code="automation",
         feature_code="auto.device",
-        parent_code="automation",
+        parent_code="infrastructure",
     ),
     CoreMenuSeed(
         code="multimedia",
@@ -159,6 +160,17 @@ CORE_MENUS = (
         icon="video",
         sort_order=10,
         product_code="multimedia",
+    ),
+    CoreMenuSeed(
+        code="auto.workflow",
+        name="Workflows",
+        group_code="automation",
+        path="/cms/automation/workflows",
+        icon="workflow",
+        sort_order=10,
+        product_code="automation",
+        feature_code="auto.workflow",
+        parent_code="automation",
     ),
     CoreMenuSeed(
         code="media.workflow",
@@ -175,65 +187,64 @@ CORE_MENUS = (
 
 
 async def seed_core_navigation(*, dry_run: bool = False) -> tuple[int, int, int, int]:
-    async with cli_session() as session:
-        async with session.begin():
-            group_codes = {item.group_code for item in CORE_MENU_GROUPS}
-            existing_group_codes = set(
-                await session.scalars(
-                    select(MenuGroup.group_code).where(
-                        MenuGroup.group_code.in_(group_codes)
-                    )
+    async with cli_session() as session, session.begin():
+        group_codes = {item.group_code for item in CORE_MENU_GROUPS}
+        existing_group_codes = set(
+            await session.scalars(
+                select(MenuGroup.group_code).where(
+                    MenuGroup.group_code.in_(group_codes)
                 )
             )
-            groups_created = 0
-            for definition in CORE_MENU_GROUPS:
-                if definition.group_code in existing_group_codes:
-                    continue
-                session.add(
-                    MenuGroup(
-                        group_code=definition.group_code,
-                        group_name=definition.group_name,
-                    )
+        )
+        groups_created = 0
+        for definition in CORE_MENU_GROUPS:
+            if definition.group_code in existing_group_codes:
+                continue
+            session.add(
+                MenuGroup(
+                    group_code=definition.group_code,
+                    group_name=definition.group_name,
                 )
-                groups_created += 1
+            )
+            groups_created += 1
+        await session.flush()
+
+        menu_codes = {item.code for item in CORE_MENUS}
+        existing_menus = {
+            menu.code: menu
+            for menu in await session.scalars(
+                select(Menu).where(Menu.code.in_(menu_codes))
+            )
+        }
+        menus_created = 0
+        for definition in CORE_MENUS:
+            if definition.code in existing_menus:
+                continue
+            parent = (
+                existing_menus.get(definition.parent_code)
+                if definition.parent_code
+                else None
+            )
+            menu = Menu(
+                code=definition.code,
+                name=definition.name,
+                group_code=definition.group_code,
+                path=definition.path,
+                icon=definition.icon,
+                sort_order=definition.sort_order,
+                product_code=definition.product_code,
+                feature_code=definition.feature_code,
+                parent_id=parent.id if parent else None,
+                is_active=True,
+                is_visible=True,
+            )
+            session.add(menu)
+            existing_menus[definition.code] = menu
+            menus_created += 1
             await session.flush()
 
-            menu_codes = {item.code for item in CORE_MENUS}
-            existing_menus = {
-                menu.code: menu
-                for menu in await session.scalars(
-                    select(Menu).where(Menu.code.in_(menu_codes))
-                )
-            }
-            menus_created = 0
-            for definition in CORE_MENUS:
-                if definition.code in existing_menus:
-                    continue
-                parent = (
-                    existing_menus.get(definition.parent_code)
-                    if definition.parent_code
-                    else None
-                )
-                menu = Menu(
-                    code=definition.code,
-                    name=definition.name,
-                    group_code=definition.group_code,
-                    path=definition.path,
-                    icon=definition.icon,
-                    sort_order=definition.sort_order,
-                    product_code=definition.product_code,
-                    feature_code=definition.feature_code,
-                    parent_id=parent.id if parent else None,
-                    is_active=True,
-                    is_visible=True,
-                )
-                session.add(menu)
-                existing_menus[definition.code] = menu
-                menus_created += 1
-                await session.flush()
-
-            if dry_run:
-                await session.rollback()
+        if dry_run:
+            await session.rollback()
 
     return (
         groups_created,
@@ -318,7 +329,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return asyncio.run(run(check=args.check, dry_run=args.dry_run))
-    except Exception as exc:
+    except (ValueError, OSError, RuntimeError, SQLAlchemyError) as exc:
         logger.error("Core seed failed: %s", exc)
         return 1
 

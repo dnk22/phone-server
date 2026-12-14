@@ -9,12 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.authorization.dependencies import require_permission, require_system_admin
 from app.database.session import get_db_session
-from app.modules.identity.dependencies import AuthContext
 from app.modules.automation.schemas import AutomationDeviceHealth
+from app.modules.identity.dependencies import AuthContext
 
 from .definitions import CONTROL, LOGS, VIEW
+from .deployments import router as deployments_router
 from .enrollment import event, issue, lock_identity
-from .models import audit, nodes, tickets
+from .models import audit, jobs, nodes, tickets
 from .transport import request
 
 router = APIRouter(prefix="/infrastructure", tags=["Infrastructure"])
@@ -41,13 +42,26 @@ class NodeSnapshot(BaseModel):
     checked_at: datetime
     device: dict
     network: dict
-    health: AutomationDeviceHealth
-    services: dict
+    health: AutomationDeviceHealth | None
+    services: dict | None
+
+
+class Sample(BaseModel):
+    source: Literal["agent", "adb"]
+    measured_at: datetime
 
 
 class Node(BaseModel):
     device_id: str
-    agent_id: UUID
+    agent_id: UUID | None
+    agent_connected: bool
+    installation: Literal["installed", "unknown", "removed"]
+    enrollment: Literal["enrolled", "revoked", "unregistered"]
+    usb_seen: datetime | None
+    resolution: str | None
+    stream_available: bool
+    samples: dict[str, Sample]
+    diagnostic: str | None
     name: str
     online: bool | None
     last_seen: datetime | None
@@ -125,26 +139,146 @@ async def inventory(db, device_id=None):
         query = query.where(nodes.c.device_id == device_id)
     rows = (await db.execute(query.order_by(nodes.c.name))).mappings().all()
     try:
-        live = await request("")
+        live = await request("/inventory")
     except HTTPException:
         live = None
+    result = compose(rows, live, device_id)
+    if result:
+        # An observed local install remains meaningful while the Agent is disconnected.
+        history = (
+            await db.execute(
+                select(jobs.c.device_id, jobs.c.operation, jobs.c.groups, jobs.c.state)
+                .where(
+                    jobs.c.device_id.in_([n.device_id for n in result]),
+                    jobs.c.step == 3,
+                )
+                .distinct(jobs.c.device_id)
+                .order_by(jobs.c.device_id, jobs.c.created_at.desc())
+            )
+        ).all()
+        latest = {j.device_id: j for j in history}
+        for node in result:
+            job = latest.get(node.device_id)
+            if job and job.operation == "uninstall" and job.state == "completed":
+                node.installation = "removed"
+            elif (
+                job
+                and job.operation != "uninstall"
+                and job.groups[2] in ("completed", "skipped")
+            ):
+                node.installation = "installed"
+    return result
+
+
+def fresh(value, limit):
+    if not value:
+        return False
+    age = (datetime.now(UTC) - datetime.fromisoformat(value)).total_seconds()
+    return -30 <= age <= limit
+
+
+def measurements(agent, usb):
+    samples = {}
+    health = None
+    for source, snapshot in (("agent", agent), ("adb", usb)):
+        data = snapshot and snapshot.get("health")
+        if not data or not fresh(data["updated_at"], 35):
+            continue
+        if health is None:
+            health = dict(data)
+        for key in ("battery", "memory", "cpu", "storage", "uptime_seconds"):
+            group = data[key]
+            if key in samples or group is None:
+                continue
+            if isinstance(group, dict) and all(v is None for v in group.values()):
+                continue
+            health[key] = group
+            samples[key] = Sample(source=source, measured_at=data["updated_at"])
+    return health, samples
+
+
+def compose(rows, live, selected=None):
+    records = {r["device_id"]: dict(r) for r in rows}
+    items = (live or {}).get("items", {})
+    discovery = (live or {}).get("discovery", {})
+    diagnostic = None
+    if live is None:
+        diagnostic = "Live inventory unavailable"
+    elif discovery.get("unauthorized_devices"):
+        diagnostic = "Unlock the USB device and approve debugging locally"
+    elif discovery.get("status") == "degraded":
+        diagnostic = "USB discovery unavailable"
     result = []
-    for row in rows:
-        snapshot = (
-            live.get(row["device_id"]) if live and not row["revoked_at"] else None
+    for key in dict.fromkeys([*records, *items]):
+        if selected and key != selected:
+            continue
+        entry = items.get(key, {})
+        usb = entry.get("usb")
+        if usb and not fresh(usb["seen"], 12):
+            usb = None
+        row = records.get(key)
+        if not row:
+            if not usb:
+                continue
+            row = {
+                "device_id": key,
+                "name": usb["name"],
+                "agent_id": None,
+                "last_seen": None,
+                "revoked_at": None,
+            }
+        agent = (
+            entry.get("agent") if row["agent_id"] and not row["revoked_at"] else None
         )
-        stale = True
-        if snapshot:
-            age = (
-                datetime.now(UTC) - datetime.fromisoformat(snapshot["checked_at"])
-            ).total_seconds()
-            stale = not -30 <= age <= 35
+        if agent and not fresh(agent["checked_at"], 35):
+            agent = None
+        health, samples = measurements(agent, usb)
+        snapshot = None
+        if agent:
+            snapshot = dict(agent, health=health)
+            if usb:
+                info = dict(agent["device"])
+                for field in ("model", "arch", "android_version"):
+                    if not info.get(field):
+                        info[field] = usb.get(field)
+                snapshot["device"] = info
+        elif usb:
+            snapshot = {
+                "checked_at": usb["seen"],
+                "health": health,
+                "services": None,
+                "device": {
+                    "model": usb["model"],
+                    "arch": usb["arch"],
+                    "version": None,
+                    "android_version": usb["android_version"],
+                    "link": "usb",
+                    "capabilities": {"screen_stream": entry["stream"]},
+                },
+                "network": {
+                    "active_address": usb["ip"],
+                    "interfaces": {},
+                    "ssh_port": None,
+                },
+            }
         result.append(
             Node(
                 **row,
-                online=bool(snapshot) if live is not None else None,
                 snapshot=snapshot,
-                stale=stale,
+                samples=samples,
+                diagnostic=diagnostic,
+                online=bool(snapshot) if live is not None else None,
+                stale=not snapshot,
+                agent_connected=bool(agent),
+                installation="installed" if agent else "unknown",
+                enrollment="revoked"
+                if row["revoked_at"]
+                else "enrolled"
+                if row["agent_id"]
+                else "unregistered",
+                usb_seen=usb and usb["seen"],
+                resolution=usb and usb["resolution"],
+                stream_available=bool(snapshot and entry.get("stream")),
             )
         )
     return result
@@ -192,7 +326,7 @@ async def command(db, actor, device_id, action, params):
     try:
         raw = await request(
             "/" + device_id + "/dispatch",
-            dict(action=action, params=params, command_id=str(cid)),
+            {"action": action, "params": params, "command_id": str(cid)},
         )
         result = Result.model_validate(raw)
         if result.command_id != cid:
@@ -229,14 +363,18 @@ async def logs(
 ) -> Result:
     response.headers["Cache-Control"] = "no-store"
     return await command(
-        db, user.user_id, device_id, "logs.tail", dict(service=service, lines=lines)
+        db, user.user_id, device_id, "logs.tail", {"service": service, "lines": lines}
     )
 
 
 @router.post("/nodes/{device_id}/restart-ssh", operation_id="restartNodeSSH")
 async def restart(device_id: Device, db: DB, user: Control) -> Result:
+    if await db.scalar(
+        select(jobs.c.id).where(jobs.c.active, jobs.c.device_id == device_id)
+    ):
+        raise HTTPException(409, "Deployment in progress")
     return await command(
-        db, user.user_id, device_id, "service.restart", dict(service="sshd")
+        db, user.user_id, device_id, "service.restart", {"service": "sshd"}
     )
 
 
@@ -262,3 +400,6 @@ async def inspect_node(
         action,
         {"service": service} if action == "service.status" else {},
     )
+
+
+router.include_router(deployments_router)

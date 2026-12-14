@@ -15,3 +15,9 @@ CONTROL = PermissionDefinition(
 LOGS = PermissionDefinition(
     "infra.nodes.logs", "View core logs", "Read bounded Agent and SSH logs", NODES
 )
+DEPLOY = PermissionDefinition(
+    "infra.nodes.deploy",
+    "Manage Device Agent",
+    "Provision and maintain a selected USB node",
+    NODES,
+)

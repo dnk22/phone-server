@@ -24,3 +24,22 @@ Cloudflare/public ingress, WAN SSH/ADB overlay, web terminal, arbitrary shell, p
 
 ## Approved architecture extension (DA-13–DA-15)
 See [normative specification](da-13-15-unified-infrastructure.md). Supersedes historical Agent-only Infrastructure and remote-deploy exclusion solely for authorized, allowlisted Master-controlled provisioning/lifecycle. Core combines durable enrolled inventory with live USB/Agent presence from the same internal Automation registry. USB-only authorized devices can be online without Agent. Move existing streaming experience under Infrastructure and embed its shared viewport in Nodes. Core owns durable deployment jobs, RBAC and audit; internal Automation executes fixed verified installation operations using the existing Termux installer. No new physical service, generic shell, arbitrary package orchestration or inbound Agent endpoint. All previous trust, identity, recovery and data-preservation boundaries remain.
+
+### DA-13–15 implementation
+Automation publishes one internal inventory from the existing registry and
+ready sessions. Core outer joins enrolled identities with authorized USB
+observations using confirmed physical links. An unregistered USB row is
+ephemeral. A revoked identity disables Agent routing even with USB present.
+The canonical key also drives the shared Screen Streaming viewer. A panel
+owns its WebSocket, the gateway owns last-viewer idle reclamation.
+
+Core grants deployment separately from viewing and controlling the screen.
+PostgreSQL holds checkpoints and a per-target exclusion index. A background
+task executes one bounded fixed phase at a time through the loopback
+Automation service. The latter takes a per-device file lock, checks explicit
+USB serial, physical property and build fingerprint, and refuses the protected
+K20. Only USB with a verified operator key and host pin is supported for
+lifecycle. The local setup script contains public material only. A temporary
+key-only sshd on device loopback supports setup, followed by managed SSH
+on 18022. Root is outside the provisioning profile. A failed gate retains
+the target lock until resolved or safely canceled. No new service is required.

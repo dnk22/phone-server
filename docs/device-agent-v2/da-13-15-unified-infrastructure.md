@@ -1,6 +1,6 @@
 # DA-13–DA-15 — Unified Infrastructure and full device provisioning
 
-Status: APPROVED by owner, 2026-12-14. Implementation pending.
+Status: APPROVED by owner, 2026-12-14. Partial implementation and physical acceptance on the integration branch. See [evidence](acceptance.md#da-1315-verification-record).
 Baseline: dev 4f4f3715fab790cd2d09e3bab9666b351f9e6682 (DA-12 integrated).
 This is the authoritative delta to V2 architecture/contracts for these checkpoints only.
 Design: [owner supplied HTML](design/nodes-deployment-reference.html), static reference only; never serve as production or execute its mock actions.
