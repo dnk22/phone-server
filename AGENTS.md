@@ -6,6 +6,13 @@
 - Complete the requested checkpoint only; do not automatically start later checkpoints. Use the local project skills in .agents/skills/ for the applicable workflow.
 - main is production; dev is integration. Work on the requested feature branch/PR, preserve user changes, avoid unrelated edits, no force-push, no automatic merge unless explicitly requested. Keep commits scoped and update evidence/status in docs.
 
+## Approved DA-13–DA-15 execution program
+- Read docs/device-agent-v2/da-13-15-unified-infrastructure.md and design/nodes-deployment-reference.html. These supersede older Agent-only inventory, menu and no-provisioning rules only within the approved program.
+- Owner explicitly authorizes Codex to implement DA-13, DA-14 and DA-15 consecutively on one integration feature branch from latest dev, with checkpoint commits/evidence and one PR; no repeated design approval, no automatic merge. Continue independent safe work if blocked. Actual destructive actions still require explicit approval.
+- Infrastructure = unified USB/Agent inventory, embedded stream and Screen Streaming menu; Automation retains Workflows. Reuse registry, stream engine and installer. Primary UI status Online/Offline, independent Agent state and per-action transport/authorization.
+- Only scoped Master-controlled, fixed artifact provisioning/lifecycle is allowed: durable jobs, exclusive device target, verified manual gates, bounded/redacted logs and safe resume/cancel. No generic remote shell/package manager or untrusted artifact execution. Native non-root runtime, trusted signed packages, no permission bypass, no secrets in shared storage/logs/browser.
+- Fresh USB phone is the deployment test target; verify its identity and recovery first. K20 existing SSH, Agent, identity and workloads are protected. No assumption that a new phone is rooted, disposable or network reachable. Do not claim physical PASS until observed.
+
 ## Architecture invariants
 - Single logical Master, many outbound headless Agents. Master can move hosts or coexist with an Agent; no election, HA or cluster of Masters.
 - Web -> Core FastAPI authorization/public API -> internal services. Agent initiates enrollment/authenticated WS; no Agent Web UI or inbound HTTP API. Never expose internal Automation/Gateway, raw ADB or PostgreSQL publicly.
