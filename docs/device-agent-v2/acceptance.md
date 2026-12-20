@@ -315,3 +315,20 @@ separate owner approval. P2 follow-ups include multi-viewer idle observation,
 broader role/device coverage, and recovery from partially written private
 configuration. P3 existing Fast Refresh warning. No known P0 from this run.
 Keep Draft. DA-06 and DA-10 remain open.
+
+## DA-13–15-FIX2 results
+
+### FIX2-01 artifact integrity — PASS (automated) / physical gate pending FIX2-08
+
+| Check | Status | Evidence |
+|---|---|---|
+| Manifest pins match repository bytes | PASS | Regenerated `deploy/device-agent/termux/sources.json` with the reviewed procedure (`deploy/device-agent/termux/manifest.py`); diff contains exactly one line (rollback.sh `16803d04…` -> `4b43b3a3…`), all other 33 entries byte-identical. |
+| Deterministic whole-manifest integrity test | PASS | New `backend-master/services/automation/tests/test_artifact_integrity.py::FullManifestIntegrity` hashes every manifest entry against actual bytes. Negative proof: with the stale rollback.sh pin restored, the test fails (errors=1); after regeneration it passes. |
+| Real bundle() integration test | PASS | `BundlePath` tests exercise the real `artifacts.bundle()` code path over a hermetic fixture tree: correct archive members (`sources` + wheel, 0600 bytes), rejection of modified artifact, modified wheel, wrong release identity, and missing source. |
+| Release identity change | PASS (documented) | New release digest = SHA-256 of the regenerated manifest: `4e47c2972abf91ff5178e238b531c59fc0edb9e50dab057b7412e68917f2f8b5` (old: digest of manifest pinning `16803d04…`). |
+| Old persisted jobs | PASS (designed behavior) | Jobs persisted with the old `agent_jobs.release` value now fail the `release() != body.release` gate in the automation provisioning service and surface the "USB target or reviewed release changed. Cancel and review" gate. No silent retargeting; operator cancels and re-deploys. |
+| Physical acceptance | NOT TESTED | Depends on FIX2-08 physical round (real bundle deployment to the disposable device). |
+
+No weakening of checksum/signer/TLS/SSH verification; pins are generated only by the reviewed manifest script at authoring time, never at deployment.
+
+Automated command: `backend-master/services/automation/.venv/bin/python -m unittest discover -s tests` -> **29 tests, OK** (22 pre-existing + 7 new FIX2-01). Commit SHA recorded in PR #7 handoff.
