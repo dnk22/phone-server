@@ -62,6 +62,7 @@ jobs = Table(
     Column("step", Integer, nullable=False),
     Column("version", Integer, nullable=False),
     Column("groups", JSONB, nullable=False),
+    Column("context", JSONB, nullable=False, server_default=text("{}")),
     Column("logs", JSONB, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),

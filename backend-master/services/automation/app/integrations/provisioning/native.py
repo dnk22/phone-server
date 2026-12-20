@@ -15,17 +15,19 @@ export SVDIR="$PREFIX/var/service"
 for cmd in python sshd sv service-daemon termux-wake-lock flock; do command -v "$cmd" >/dev/null; done
 python -c 'import sys, ssl, venv; assert sys.version_info >= (3,11)'
 """
-FRESH = """
-test ! -e "$HOME/server" && test ! -L "$HOME/server" || exit 2
-test ! -e "$SVDIR/device-agent"
-if test -e "$SVDIR/sshd/run"; then
+# Fresh, partial (bootstrap SSH up, install interrupted) and managed
+# (install.manifest / identity present) profiles may resume. Only a foreign
+# ~/server with no managed marker, or a symlinked root, is rejected.
+# install.sh itself is idempotent and backs up owned files before replacing.
+RESUMABLE = """
+test ! -L "$HOME/server"
+test ! -e "$SVDIR/device-agent" || test -s "$HOME/server/state/install.manifest"
+if test -e "$HOME/server" && test ! -e "$HOME/server/state/install.manifest" && test ! -e "$HOME/server/state/identity.json" && test ! -e "$HOME/server/config/agent.env"; then exit 2; fi
+if test -e "$SVDIR/sshd/run" && test ! -e "$HOME/server/state/install.manifest"; then
   test -f "$SVDIR/sshd/down"
   test ! -L "$SVDIR/sshd/run"
   dpkg-query -S "$SVDIR/sshd/run" | grep -q '^openssh:'
 fi
-for file in ~/.termux/boot/10-home-server ~/.shortcuts/{Restart\\ SSH,Server\\ Status} ~/bin/{server-start,server-status,ssh-restart}; do
-  test ! -e "$file" && test ! -L "$file" || exit 3
-done
 """
 STAGE = """
 work=$(mktemp -d "$HOME/.phone-stage.XXXXXXXX")
@@ -92,16 +94,16 @@ def execute(target, body):
             pass
     if body.phase in ("packages", "inspect"):
         origin()
-        target.ssh(18023, CHECK + FRESH)
+        target.ssh(18023, CHECK + RESUMABLE)
         return {
             "ready": True,
-            "message": "Verified native Termux packages, SSH key and clean profile",
+            "message": "Verified native Termux packages, SSH key and resumable profile",
         }
     if body.phase != "apply" or not body.ticket:
-        raise Gate("Fresh verified invitation required")
+        raise Gate("Verified invitation required")
     data = bundle(body.release, body.ticket.get_secret_value())
     settings = f"export MASTER_URL={origin()} AGENT_NAME={shlex.quote(target.model)}\n"
-    target.ssh(18023, CHECK + FRESH + STAGE + settings + CONFIG, data)
+    target.ssh(18023, CHECK + RESUMABLE + STAGE + settings + CONFIG, data)
     target.ssh(
         18022,
         CHECK

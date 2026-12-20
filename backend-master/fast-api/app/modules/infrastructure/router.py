@@ -78,6 +78,7 @@ class Result(BaseModel):
 
 @router.post("/invitations", operation_id="inviteAgent")
 async def invite(body: Invite, db: DB, admin: Admin, response: Response) -> Ticket:
+    await lock_identity(db)
     if body.usb_device_id and body.usb_device_id not in (await request("/usb"))["ids"]:
         raise HTTPException(409, "Select a connected USB device")
     response.headers["Cache-Control"] = "no-store"
@@ -177,23 +178,67 @@ def fresh(value, limit):
     return -30 <= age <= limit
 
 
+def _field_merge(agent_group, adb_group):
+    """Fill only None fields of the Agent group from ADB; never overwrite a
+    measured Agent value, never fabricate, and preserve zero vs None."""
+    if not isinstance(agent_group, dict) or not isinstance(adb_group, dict):
+        return agent_group
+    merged = dict(agent_group)
+    for field, value in adb_group.items():
+        if merged.get(field) is None and value is not None:
+            merged[field] = value
+    return merged
+
+
 def measurements(agent, usb):
     samples = {}
     health = None
-    for source, snapshot in (("agent", agent), ("adb", usb)):
-        data = snapshot and snapshot.get("health")
-        if not data or not fresh(data["updated_at"], 35):
+    agent_data = agent and agent.get("health")
+    adb_data = usb and usb.get("health")
+    if agent_data and not fresh(agent_data["updated_at"], 35):
+        agent_data = None
+    if adb_data and not fresh(adb_data["updated_at"], 35):
+        adb_data = None
+    if agent_data:
+        health = dict(agent_data)
+    elif adb_data:
+        health = dict(adb_data)
+    if health is None:
+        return None, samples
+    for key in ("battery", "memory", "cpu", "storage"):
+        agent_group = agent_data.get(key) if agent_data else None
+        adb_group = adb_data.get(key) if adb_data else None
+        if agent_group is None and adb_group is None:
             continue
-        if health is None:
-            health = dict(data)
-        for key in ("battery", "memory", "cpu", "storage", "uptime_seconds"):
-            group = data[key]
-            if key in samples or group is None:
-                continue
-            if isinstance(group, dict) and all(v is None for v in group.values()):
-                continue
-            health[key] = group
-            samples[key] = Sample(source=source, measured_at=data["updated_at"])
+        if agent_group is not None and adb_group is not None:
+            health[key] = _field_merge(agent_group, adb_group)
+            used_agent = any(
+                v is not None for v in agent_group.values()
+            ) if isinstance(agent_group, dict) else bool(agent_group)
+            source = "agent" if used_agent else "adb"
+            measured = (
+                agent_data["updated_at"]
+                if source == "agent"
+                else adb_data["updated_at"]
+            )
+        elif agent_group is not None:
+            health[key] = agent_group
+            source, measured = "agent", agent_data["updated_at"]
+        else:
+            health[key] = adb_group
+            source, measured = "adb", adb_data["updated_at"]
+        if isinstance(health[key], dict) and all(
+            v is None for v in health[key].values()
+        ):
+            continue
+        samples[key] = Sample(source=source, measured_at=measured)
+    if health.get("uptime_seconds") is None and adb_data:
+        health["uptime_seconds"] = adb_data.get("uptime_seconds")
+    if health.get("uptime_seconds") is not None:
+        samples["uptime_seconds"] = Sample(
+            source="agent" if agent_data and agent_data.get("uptime_seconds") is not None else "adb",
+            measured_at=(agent_data or adb_data)["updated_at"],
+        )
     return health, samples
 
 

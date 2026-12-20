@@ -40,6 +40,18 @@ async def issue(db, actor, device_id=None, *, renew=False):
         )
     ):
         raise HTTPException(409, "USB device already enrolled or linked")
+    # One live unclaimed ticket per target: callers hold lock_identity, so
+    # concurrent issues serialize and cannot mint duplicate tickets.
+    if device_id and await db.scalar(
+        select(tickets.c.digest)
+        .where(
+            tickets.c.device_id == device_id,
+            tickets.c.claim.is_(None),
+            tickets.c.expires_at > datetime.now(UTC),
+        )
+        .limit(1)
+    ):
+        raise HTTPException(409, "A live invitation already exists for this device")
     device_id = device_id or "device-" + secrets.token_hex(10)
     token = secrets.token_urlsafe(32)
     expires = datetime.now(UTC) + timedelta(minutes=10)

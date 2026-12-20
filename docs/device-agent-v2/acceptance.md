@@ -290,6 +290,23 @@ The operator-controlled phone policy and APKs were left in place.
 K20 strict pinned host access verified again at its current Agent-reported
 LAN address, unchanged Agent and sshd PIDs and TesterLab HTTP 200.
 
+## DA-13–15-FIX results
+
+### FIX acceptance matrix
+
+| FIX | Status | Evidence |
+|---|---|---|
+| FIX-01 Recovery/idempotency | PARTIAL PASS (code) | `native.py` RESUMABLE accepts fresh/partial/managed, rejects only foreign `~/server` or symlinked root; install.sh idempotent. Structured job `context` (migration 0015) stores fingerprint/last gate; resume no longer parses logs. Automated tests pass; physical resume from the incomplete Mi 8 Lite install NOT TESTED. |
+| FIX-02 Repair/lifecycle | PARTIAL PASS (code) | `repair_via_bootstrap` repairs over bootstrap SSH 18023 when managed SSH 18022 is down; rollback.sh no-ops when already at previous release. Disposable lifecycle fixture exit 0. Physical repair/update/rollback/uninstall NOT TESTED. |
+| FIX-03 Concurrency/enrollment | PASS (automated) | One live unclaimed ticket per target (duplicate issue -> 409, DB test), invite under `lock_identity`, active-job unique index retained, stale gate version/step checks retained. Core 18 tests exit 0 on isolated `phone_server_test` at 0015. |
+| FIX-04 Field-level telemetry | PASS (automated) | `measurements()` fills only None fields from ADB, preserves zero, freshness-gates both sources. 4 new tests in `test_telemetry_merge.py` exit 0. Physical USB-only telemetry NOT TESTED (Master not running). |
+| FIX-05 Deployment progress/logs | PARTIAL PASS | Modal already persisted via polling/reopen; added Cancelled icon, running/failed/waiting highlight, Retry for terminal failed/canceled jobs. Web `tsc`/`vite build`/ESLint/Prettier exit 0. Browser tests BLOCKED: no Chrome/Playwright in this environment. |
+| FIX-06 Optional root telemetry | PASS (pre-existing, verified) | Agent `RootTelemetry` opt-in `AGENT_ROOT_TELEMETRY` (default false), persisted in `agent.env`; DA-12 K20 evidence stands. No SELinux/Magisk changes. |
+| FIX-07 Protected device policy | PASS (code) | Serial/ID moved from `target.py` literals to Automation `PROTECTED_DEVICE_SERIALS`/`PROTECTED_DEVICE_IDS` settings (defaults preserve K20 protection). Existing K20 untouched this session. |
+| FIX-08 Physical acceptance | BLOCKED / Waiting for User | Mi 8 Lite `1d361ca1` USB-connected, Android 10 arm64, Termux + Widget present, Boot missing, no root, 58%, 41 GiB free. Master not running; dev DB not at 0015. Needs operator: start Master after backup+migration, approve USB debugging, first-launch Termux/Boot/Widget, handle Play Protect for Boot, confirm gates. Do not bypass Play Protect. |
+
+Automated results (this fix): Automation `python -m unittest discover -s tests` 22 passed; Device Agent 15 passed; Core (isolated test DB, dotenv `.env.test`) 18 passed; `alembic upgrade head` -> 0015, `verify_database_schema` passed; `check_openapi --check-file` 71 paths/114 schemas; lifecycle fixture `Disposable lifecycle OK`; `bash -n` and `git diff --check` exit 0. Ruff NOT RUN (not installed in venvs). Web browser suite NOT RUN/BLOCKED (no browser binary).
+
 **Outstanding gates.** P1 release blocker is physical Termux:Boot acceptance.
 Native bootstrap key comparison, runit startup, ticket consumption, USB/Agent
 deduplication on this phone, Wi-Fi SSH after detach, reboot/unlock and

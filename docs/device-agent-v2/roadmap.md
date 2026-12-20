@@ -110,3 +110,13 @@ One feature branch from latest dev, coherent checkpoint commits and one PR. Exec
 Order is logical dependency, not a mandate to implement a complete installer before designing job persistence. Define exact contracts early and integrate incrementally. Do not rewrite historical PASS or outstanding DA-06/DA-10 gates without actual evidence.
 
 See [physical observations and verification](acceptance.md#da-1315-verification-record) for fixture boundaries, hardware blockers and remaining work.
+
+## DA-13–15-FIX — Final Implementation & Acceptance (PR #7)
+Implementation on the same branch. FIX-01/02/03/04/05/07 code changes landed
+with regression tests; FIX-06 was already implemented agent-side (opt-in
+`AGENT_ROOT_TELEMETRY`, default off, persisted in `agent.env`). FIX-08
+physical acceptance is **BLOCKED / Waiting for User**: the Mi 8 Lite is
+USB-connected (Termux + Widget present, Boot missing, no root, 58%), but
+the Master stack is not running and the dev DB is not yet at migration
+0015. Full deploy needs operator action at Android first-launch and
+Play Protect prompts. See [acceptance.md](acceptance.md#da-1315-fix-results).

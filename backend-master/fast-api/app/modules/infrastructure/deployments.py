@@ -96,6 +96,15 @@ def record(job, state, message):
         "step": job["step"],
         "message": message[:900],
     }
+    # Structured checkpoint: resume reads this, never parses human logs.
+    job.setdefault("context", {})
+    if state in ("waiting_for_user", "failed", "awaiting_connection", "recovery"):
+        job["context"]["last_gate"] = {
+            "state": state,
+            "step": job["step"],
+            "at": now.isoformat(),
+            "message": message[:900],
+        }
     job.update(
         state=state,
         updated_at=now,
@@ -164,9 +173,14 @@ async def phase_result(db, job, resumed=False):
         await eligible(db, key, op)
         await db.commit()
     if phase == "packages":
-        match = re.search(r"SHA256:[a-zA-Z0-9+/]{43}$", job["logs"][-2]["message"])
-        if match:
-            extra["fingerprint"] = match[0]
+        fingerprint = (job.get("context") or {}).get("fingerprint")
+        if not fingerprint and job.get("logs"):
+            match = re.search(
+                r"SHA256:[a-zA-Z0-9+/]{43}$", job["logs"][-2]["message"]
+            )
+            fingerprint = match[0] if match else None
+        if fingerprint:
+            extra["fingerprint"] = fingerprint
     if phase == "apply":
         check = await dispatch(job, "inspect")
         if not check.get("ready"):
@@ -269,6 +283,10 @@ async def worker(key, job_id, version, resumed=False):
             if not job or job["version"] != version or job["state"] != "running":
                 return
             message = result["message"]
+            if PHASES[job["step"]] == "packages" and not result.get("failed"):
+                match = re.search(r"SHA256:[a-zA-Z0-9+/]{43}$", message)
+                if match:
+                    job.setdefault("context", {})["fingerprint"] = match[0]
             if (
                 job["cancel"]
                 and job["operation"] == "uninstall"
@@ -351,6 +369,7 @@ async def start(
         "step": 0,
         "version": 0,
         "cancel": False,
+        "context": {},
         "logs": [],
         "groups": ["pending"] * 4,
         "created_at": datetime.now(UTC),

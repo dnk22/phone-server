@@ -84,6 +84,32 @@ class Exclusive(unittest.IsolatedAsyncioTestCase):
             await engine.dispose()
 
 
+class DuplicateTicket(unittest.IsolatedAsyncioTestCase):
+    async def test_second_live_ticket_rejected(self):
+        from app.modules.infrastructure.enrollment import issue
+        from app.modules.infrastructure.models import tickets as tickets_table
+        from sqlalchemy import delete
+
+        url = make_url(os.environ["DATABASE_URL"])
+        self.assertEqual(url.database, "phone_server_test")
+        engine = create_async_engine(url)
+        sessions = async_sessionmaker(engine)
+        key = "device-" + secrets.token_hex(10)
+        try:
+            async with sessions() as db:
+                await issue(db, uuid4(), key)
+            with self.assertRaises(HTTPException) as caught:
+                async with sessions() as db:
+                    await issue(db, uuid4(), key)
+            self.assertEqual(caught.exception.status_code, 409)
+        finally:
+            async with sessions.begin() as db:
+                await db.execute(
+                    delete(tickets_table).where(tickets_table.c.device_id == key)
+                )
+            await engine.dispose()
+
+
 class Recovery(unittest.IsolatedAsyncioTestCase):
     async def test_expired_worker_requires_operator_and_rejects_old_gate(self):
         from datetime import UTC, datetime, timedelta

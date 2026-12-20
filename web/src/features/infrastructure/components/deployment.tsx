@@ -5,6 +5,7 @@ import {
   Circle,
   CircleCheck,
   CirclePause,
+  CircleStop,
   CircleX,
   LoaderCircle,
   SkipForward,
@@ -33,6 +34,7 @@ const icons = {
   completed: CircleCheck,
   failed: CircleX,
   skipped: SkipForward,
+  canceled: CircleStop,
 }
 type Job = {
   id: string
@@ -42,7 +44,7 @@ type Job = {
   step: number
   active: boolean
   cancel: boolean
-  groups: (keyof typeof icons)[]
+  groups: (keyof typeof icons | 'canceled')[]
   logs: { at: string; level: string; step: number; message: string }[]
 }
 function Terminal({ text }: { text: string }) {
@@ -169,7 +171,17 @@ export function Deployment({ node, admin }: { node: Node; admin: boolean }) {
             return (
               <div
                 key={label}
-                className='flex items-center gap-3 rounded-lg border p-3 text-sm'
+                aria-current={status === 'running' ? 'step' : undefined}
+                className={
+                  'flex items-center gap-3 rounded-lg border p-3 text-sm ' +
+                  (status === 'running'
+                    ? 'border-primary bg-primary/5'
+                    : status === 'failed'
+                      ? 'border-destructive/50'
+                      : status === 'waiting_for_user'
+                        ? 'border-amber-500/50'
+                        : '')
+                }
               >
                 <Icon
                   className={
@@ -263,6 +275,15 @@ export function Deployment({ node, admin }: { node: Node; admin: boolean }) {
                 </Button>
               )}
             </>
+          ) : job &&
+            (job.state === 'failed' || job.state === 'canceled') &&
+            job.operation !== 'uninstall' ? (
+            <Button
+              disabled={!node.usb_seen || !!node.revoked_at || action.isPending}
+              onClick={() => action.mutate(job.operation)}
+            >
+              Retry {job.operation}
+            </Button>
           ) : managed ? (
             ['update', 'repair', 'rollback'].map((op) => (
               <Button

@@ -72,7 +72,48 @@ test "$(readlink ~/server/agent)" != "$old"
 """
 
 
+def repair_via_bootstrap(target, body):
+    """USB recovery: repair install.sh over the temporary bootstrap SSH
+    (18023) when the managed SSH on 18022 is broken. Only CHECK + identity
+    are required; a healthy Agent/SSH is not a prerequisite for repairing
+    those same components."""
+    import subprocess
+
+    try:
+        target.ssh(18023, CHECK + identity(target.device_id))
+    except subprocess.CalledProcessError as exc:
+        raise Gate(
+            "Managed SSH unavailable and bootstrap SSH not verified. "
+            "Run the manual Termux setup from the deployment gate, then retry"
+        ) from exc
+    if body.phase not in ("inspect", "apply"):
+        raise Gate("Invalid lifecycle phase")
+    if body.phase == "inspect":
+        return {"ready": True}
+    command = (
+        CHECK
+        + identity(target.device_id)
+        + STAGE
+        + "export PLUGINS_VERIFIED=yes\nbash "
+        + HERE
+        + "install.sh\n"
+        + f'test "$(basename "$(readlink ~/server/agent)")" = "{current_id()}"\n'
+    )
+    target.ssh(18023, command, bundle(body.release))
+    return {"message": "Repaired managed installation via bootstrap SSH"}
+
+
 def maintain(target, body):
+    operation = body.operation
+    if operation == "repair":
+        try:
+            return _maintain(target, body)
+        except subprocess.CalledProcessError:
+            return repair_via_bootstrap(target, body)
+    return _maintain(target, body)
+
+
+def _maintain(target, body):
     operation = body.operation
     base = CHECK + identity(target.device_id)
     managed = base + CURRENT

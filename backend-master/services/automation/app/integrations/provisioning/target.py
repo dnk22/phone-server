@@ -15,11 +15,22 @@ class Gate(Exception):
 
 class Target:
     def __init__(self, serial, physical, device_id):
+        settings = get_settings()
+        protected_serials = {
+            value.strip()
+            for value in settings.PROTECTED_DEVICE_SERIALS.split(",")
+            if value.strip()
+        }
+        protected_ids = {
+            value.strip()
+            for value in settings.PROTECTED_DEVICE_IDS.split(",")
+            if value.strip()
+        }
         if (
             not re.fullmatch(r"[A-Za-z0-9_-]{4,80}", serial)
             or serial != physical
-            or serial == "24d08b85"
-            or device_id == "device-184290df185e4f3fc4eb"
+            or serial in protected_serials
+            or device_id in protected_ids
         ):
             raise Gate("Protected or unsupported identity")
         self.serial = serial
