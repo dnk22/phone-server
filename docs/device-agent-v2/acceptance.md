@@ -213,3 +213,233 @@ remains documented separately. DA-12 required no migration.
 
 ## DA-13–DA-15 acceptance (approved, not yet run)
 Use [normative specification and gate matrix](da-13-15-unified-infrastructure.md). Owner supplies a second Android via USB; actual authorization, root, package and network state must be measured. DA-13: USB-only no-Agent Online even on different network, live ADB telemetry/stream, same canonical ID after enrollment, no stale/duplicate presence, permissions and streaming cleanup. DA-14: actual full CMS deploy on second phone, verified manual wait/continue, truthful logs, reload/reopen and recovery, native Termux services, SSH and Agent, unplugged Wi-Fi and reboot/unlock. DA-15: idempotent install, update, repair, rollback; uninstall only on explicitly authorized recoverable target, restore managed state. Test negative cases safely with fixtures; K20 and optional workloads untouched. Network-unreachable installation is not full acceptance. Record actual command/exit/count, release/identity, sanitized evidence, screenshots, DB/OpenAPI/browser results, blockers and rollback. No physical PASS from mocks. DA-06/DA-10 may be closed only when their actual outstanding gates are verified.
+
+### DA-13 · 2026-12-14 · PARTIAL PASS
+- 13.1–3. Automation reported one authorized Mi 8 Lite, Android 10, arm64,
+  without Termux. CMS reported USB Online alongside one LAN K20.
+  Discovered Android 10 diskstats System Size below /data capacity. Fixed
+  estimator and reproduced nonzero usage (32%). Agent groups take priority,
+  ADB fallback carries a sample time. USB expires at 12 seconds.
+- 13.4–5. Chrome Nodes Health rendered 512 × 1080 canvas, Home control
+  and launcher observed. No document overflow at 390 or 1440 px.
+  [Desktop](evidence/d13-1440.png) · [Mobile](evidence/d13-390.png).
+  Canvas masked for privacy. Multi-viewer physical cleanup still pending.
+- 13.6. PostgreSQL test then backed-up dev through 0013. Core unittest 8,
+  Automation 12 passed. K20 via current Agent LAN address, strict saved
+  SSH host key, runit Agent 6112, sshd 6107 and TesterLab HTTP 200.
+  No SSH config edit. Full cross-checkpoint checks below.
+
+### DA-14 · 2026-12-14 · PARTIAL PASS
+- 14.1–2. F-Droid index-v1, APK SHA-256 and apksigner verified for runtime
+  1002, Boot 1000, Widget 1001. USB-only Android 10, arm64, 41 GiB free,
+  SELinux enforcing, no su, no original Termux, TCP Master ingress reachable.
+- 14.3–4. Assisted bootstrap uses local Termux UID, public script with digest
+  check, host key attestation, SSH via selected USB. Native install requires
+  interaction. No permission prompt automation.
+- 14.5–7. PostgreSQL 0014, isolated test before dev. [CMS job](evidence/da14-job.png).
+  First run exposed df indexing bug, corrected with regression test. CMS Retry
+  revalidated, owner confirmed MIUI install prompt. Runtime installed hash
+  verified. Android rejected remaining USB install. Observed persisted waiting
+  gate and canceled predecessor. No enrollment ticket issued at this gate.
+- 14.8. Full hardware verification remains open. DA-06/10 unchanged.
+
+### DA-15 · 2026-12-14 · PARTIAL PASS
+- 15.1–4. Disposable filesystem with real venv, pinned wheel, native target
+  ABI and service fixtures, macOS atomic-rename adaptation. Repeat install
+  preserves manifest. Removed one managed shortcut in the fixture, repaired,
+  updated to a distinct temporary source release, rolled back, quarantined.
+  Verified retained SSH, sentinel identity and app data. Exit 0.
+- 15.5. Physical lifecycle requires verified enrollment first. Physical
+  uninstall BLOCKED without separate explicit approval. Never run on K20.
+
+### DA-13–15 verification record
+
+2026-12-14 integration branch feat/da-13-15-unified-infrastructure, dev
+ae9e9e6. DA-13 05ab31e, DA-14 51024b3, DA-15 383be3a, corrections 413b66d.
+See the [roadmap](roadmap.md) for individual statuses.
+
+| Validation | Result |
+|---|---|
+| Device Agent, Automation and Core, each using its venv and python -m unittest discover -s tests | Exit 0, 15, 19 and 13 tests respectively |
+| Test dotenv with verified APP_ENV=test, phone_server_test on loopback 5433, make backend-migrate, alembic check, app.scripts.verify_database_schema, catalog sync | Exit 0 through 0014, no new upgrade operations. Development backup before additive upgrades. EDB untouched |
+| python -m app.scripts.export_openapi and python -m app.scripts.check_openapi --check-file | Exit 0, 71 paths, 114 schemas |
+| Producer and gateway npm run build including typecheck | Exit 0 each |
+| Web tsc -b, eslint ., Prettier check changed sources, vite build | Exit 0, one existing Fast Refresh warning in Nodes route |
+| Vitest run --browser.headless using temporary Vite config with installed Chrome channel, React dedupe and prebundled Radix Select and AlertDialog | Exit 0, 34 tests across 9 files including persisted gate and exact revision |
+| Ruff check changed Python files, git diff --check, bash -n for Termux scripts | Exit 0 |
+| PHONE_PROVISION_DIR pointing to pinned wheel cache, device-agent venv on PATH, python deploy/device-agent/termux/test-lifecycle.py | Exit 0, abfa55d8055ac475 → 13771655aae1d5f8 → original, then fixture-only quarantine |
+
+Chrome, two viewers on one USB device. Two sockets opened, zero reconnects
+during tab changes and polling. Collapse closed one socket and left the
+other canvas at 512 × 1080. The second page closed before a second close
+event was captured. Final idle reclamation was not independently measured.
+[Live desktop](evidence/live15-1440.png) · [Live mobile](evidence/live15-390.png)
+· [Persisted gate](evidence/da14-gate.png). No horizontal overflow detected.
+Home action reached the launcher. No automated permission approval.
+
+Mi 8 Lite stayed on the USB-first ID. Verified installed runtime and Widget
+hashes on the device. The owner handled security prompts. Android reported
+InstallFailed for Boot after Play Protect timeout. The remaining job stayed at
+step 0 waiting_for_user version 6, including after CMS reopen and backend
+reload. Native Termux launch and package installation were separately
+exercised via authorized screen input, outside the blocked CMS step.
+dpkg-query showed Python 3.14.10-3, OpenSSH 10.6p2-1, termux-api 0.60.1,
+termux-services 0.13-1 and util-linux 2.42.4. No claim of Agent installation
+or enrollment. No Debian, Node or application workloads provisioned.
+The operator-controlled phone policy and APKs were left in place.
+K20 strict pinned host access verified again at its current Agent-reported
+LAN address, unchanged Agent and sshd PIDs and TesterLab HTTP 200.
+
+## DA-13–15-FIX results
+
+### FIX acceptance matrix
+
+| FIX | Status | Evidence |
+|---|---|---|
+| FIX-01 Recovery/idempotency | PARTIAL PASS (code) | `native.py` RESUMABLE accepts fresh/partial/managed, rejects only foreign `~/server` or symlinked root; install.sh idempotent. Structured job `context` (migration 0015) stores fingerprint/last gate; resume no longer parses logs. Automated tests pass; physical resume from the incomplete Mi 8 Lite install NOT TESTED. |
+| FIX-02 Repair/lifecycle | PARTIAL PASS (code) | `repair_via_bootstrap` repairs over bootstrap SSH 18023 when managed SSH 18022 is down; rollback.sh no-ops when already at previous release. Disposable lifecycle fixture exit 0. Physical repair/update/rollback/uninstall NOT TESTED. |
+| FIX-03 Concurrency/enrollment | PASS (automated) | One live unclaimed ticket per target (duplicate issue -> 409, DB test), invite under `lock_identity`, active-job unique index retained, stale gate version/step checks retained. Core 18 tests exit 0 on isolated `phone_server_test` at 0015. |
+| FIX-04 Field-level telemetry | PASS (automated) | `measurements()` fills only None fields from ADB, preserves zero, freshness-gates both sources. 4 new tests in `test_telemetry_merge.py` exit 0. Physical USB-only telemetry NOT TESTED (Master not running). |
+| FIX-05 Deployment progress/logs | PARTIAL PASS | Modal already persisted via polling/reopen; added Cancelled icon, running/failed/waiting highlight, Retry for terminal failed/canceled jobs. Web `tsc`/`vite build`/ESLint/Prettier exit 0. Browser tests BLOCKED: no Chrome/Playwright in this environment. |
+| FIX-06 Optional root telemetry | PASS (pre-existing, verified) | Agent `RootTelemetry` opt-in `AGENT_ROOT_TELEMETRY` (default false), persisted in `agent.env`; DA-12 K20 evidence stands. No SELinux/Magisk changes. |
+| FIX-07 Protected device policy | PASS (code) | Serial/ID moved from `target.py` literals to Automation `PROTECTED_DEVICE_SERIALS`/`PROTECTED_DEVICE_IDS` settings (defaults preserve K20 protection). Existing K20 untouched this session. |
+| FIX-08 Physical acceptance | BLOCKED / Waiting for User | Mi 8 Lite `1d361ca1` USB-connected, Android 10 arm64, Termux + Widget present, Boot missing, no root, 58%, 41 GiB free. Master not running; dev DB not at 0015. Needs operator: start Master after backup+migration, approve USB debugging, first-launch Termux/Boot/Widget, handle Play Protect for Boot, confirm gates. Do not bypass Play Protect. |
+
+Automated results (this fix): Automation `python -m unittest discover -s tests` 22 passed; Device Agent 15 passed; Core (isolated test DB, dotenv `.env.test`) 18 passed; `alembic upgrade head` -> 0015, `verify_database_schema` passed; `check_openapi --check-file` 71 paths/114 schemas; lifecycle fixture `Disposable lifecycle OK`; `bash -n` and `git diff --check` exit 0. Ruff NOT RUN (not installed in venvs). Web browser suite NOT RUN/BLOCKED (no browser binary).
+
+**Outstanding gates.** P1 release blocker is physical Termux:Boot acceptance.
+Native bootstrap key comparison, runit startup, ticket consumption, USB/Agent
+deduplication on this phone, Wi-Fi SSH after detach, reboot/unlock and
+physical lifecycle have not been verified. Physical uninstall requires
+separate owner approval. P2 follow-ups include multi-viewer idle observation,
+broader role/device coverage, and recovery from partially written private
+configuration. P3 existing Fast Refresh warning. No known P0 from this run.
+Keep Draft. DA-06 and DA-10 remain open.
+
+## DA-13–15-FIX2 results
+
+### FIX2-01 artifact integrity — PASS (automated) / physical gate pending FIX2-08
+
+| Check | Status | Evidence |
+|---|---|---|
+| Manifest pins match repository bytes | PASS | Regenerated `deploy/device-agent/termux/sources.json` with the reviewed procedure (`deploy/device-agent/termux/manifest.py`); diff contains exactly one line (rollback.sh `16803d04…` -> `4b43b3a3…`), all other 33 entries byte-identical. |
+| Deterministic whole-manifest integrity test | PASS | New `backend-master/services/automation/tests/test_artifact_integrity.py::FullManifestIntegrity` hashes every manifest entry against actual bytes. Negative proof: with the stale rollback.sh pin restored, the test fails (errors=1); after regeneration it passes. |
+| Real bundle() integration test | PASS | `BundlePath` tests exercise the real `artifacts.bundle()` code path over a hermetic fixture tree: correct archive members (`sources` + wheel, 0600 bytes), rejection of modified artifact, modified wheel, wrong release identity, and missing source. |
+| Release identity change | PASS (documented) | New release digest = SHA-256 of the regenerated manifest: `4e47c2972abf91ff5178e238b531c59fc0edb9e50dab057b7412e68917f2f8b5` (old: digest of manifest pinning `16803d04…`). |
+| Old persisted jobs | PASS (designed behavior) | Jobs persisted with the old `agent_jobs.release` value now fail the `release() != body.release` gate in the automation provisioning service and surface the "USB target or reviewed release changed. Cancel and review" gate. No silent retargeting; operator cancels and re-deploys. |
+| Physical acceptance | NOT TESTED | Depends on FIX2-08 physical round (real bundle deployment to the disposable device). |
+
+No weakening of checksum/signer/TLS/SSH verification; pins are generated only by the reviewed manifest script at authoring time, never at deployment.
+
+Automated command: `backend-master/services/automation/.venv/bin/python -m unittest discover -s tests` -> **29 tests, OK** (22 pre-existing + 7 new FIX2-01). Commit SHA recorded in PR #7 handoff.
+
+### FIX2 physical preflight — 2026-12-21
+
+- Dedicated Postgres.app cluster ready on 127.0.0.1:5433. Dev was at
+  20261214_0014 with no other database sessions at preflight. Verified both
+  Core DB URLs target phone_server_dev. Created a private logical backup
+  with `make db-backup`, then decoded it with `pg_restore -f /dev/null`
+  (exit 0). `make backend-migrate` applied 20261214_0015 successfully,
+  schema verification, catalog sync and seed passed.
+- Core /ready and web returned HTTP 200. Started Automation, Gateway and
+  Producer with `make automation-run`; Automation /health returned ok,
+  gateway listened on 8301 and producer reported local IPC ready.
+- Automation regression suite: 29 tests, OK.
+- Physical acceptance remains BLOCKED: repeated `adb devices -l` showed
+  an empty device list, Automation reported zero authorized and unauthorized
+  devices, and the USB I/O registry showed controllers only. Need the
+  operator to restore USB data connectivity and confirm Android debugging.
+
+- USB recovered on subsequent operator reconnect: ADB authorized Mi 8 Lite
+  serial `1d361ca1`, Android 10, battery 82%; Termux and Widget installed,
+  Boot absent. Automation health reported one authorized device. Phone
+  reached Master over Wi-Fi (one ICMP response); TLS ingress started at the
+  existing certificate-matching address and a CA-verified HTTPS request
+  reached FastAPI (404 for the undefined /health endpoint).
+- `verify_apks()` passed all three cached APK hashes and signers; real
+  `bundle(release())` produced 245760 bytes at reviewed release
+  `4e47c2972abf91ff5178e238b531c59fc0edb9e50dab057b7412e68917f2f8b5`.
+- Existing active install job is waiting at runtime on prior release
+  `927d45c564be…`. Operator must cancel it via authenticated CMS and start
+  a new job against the reviewed release. Physical enrollment and lifecycle
+  remain pending.
+
+- Operator canceled the stale install and started a new job using
+  `4e47c2972abf…`. ADB showed PlayProtectDialogsActivity while phase 0
+  was running. Operator reported Play Protect declined installation.
+  Confirmed Boot still absent; the new job persisted `waiting_for_user`,
+  step 0, version 2, message "USB install declined. Review the Android
+  install prompt and retry". The explicit Android gate is PASS. Physical
+  provisioning, enrollment, recovery, and lifecycle acceptance remain
+  BLOCKED on Android package approval. Do not bypass Play Protect or
+  substitute a different package. Resume this same job after a permitted
+  verified installation.
+
+- Owner subsequently reported manually disabling Play Protect on the
+  unrooted Mi 8 Lite and installing Termux:Boot. ADB confirmed
+  `com.termux.boot` present, installed base APK SHA-256
+  `6f7cf9b94f539d3efd4af3544ff819947b49395275d8cfa7e5f80de14f3d9cf8`
+  matches the reviewed pin. Termux and Widget had been launched;
+  Boot still showed `notLaunched=true`. Owner should re-enable Play Protect,
+  open Boot once, and continue the existing job. Physical enrollment pending.
+  Play Protect setting was reported by owner, not independently measured.
+
+### FIX2 physical installation and live Repair — 2026-12-21
+
+| Check | Status | Evidence |
+|---|---|---|
+| Native bootstrap | PASS (recovered) | All three APKs verified and first-launched. Copied script SHA-256 matched CMS. Existing-profile guard found only a zero-byte regular stock `~/.ssh/authorized_keys`, no managed root/service or active SSH. Preserved it as `~/.ssh/authorized_keys.pre-phone-setup`; the reviewed bootstrap ran with native UID 10224. Python 3.14/OpenSSH 10.6 packages already present. |
+| SSH host authentication | PASS | Termux-displayed ED25519 fingerprint matched independent ADB-forwarded scan. Stock sshd was disabled, package-owned and a regular service file. Verified key-only login and native prerequisites. Fixed stdout banner parsing, strict known-hosts path quoting and capitalization of OpenSSH effective policy. No change to trust requirements. |
+| CMS deployment | PASS (recovered) | Same job on reviewed release `4e47c2972abf…` completed step 3, version 23, groups skipped/completed/skipped/completed. Installer started Agent and enrolled on existing canonical ID `device-19aa23ba9b4eda61a6e9`; adopted runsv retained its down state, so explicitly brought up verified managed sshd through still-pinned bootstrap recovery. The final verification initially rejected capitalized OpenSSH policy; corrected exact case-insensitive match. Retried via authenticated CMS to completed, then stopped only the bootstrap SSH PID after verified USB and LAN SSH. |
+| Fresh stock SSH adoption regression | PASS (fixture) | Installer now runs `sv -w 8 up sshd` only after explicitly authorized stock adoption. Disposable lifecycle fixture verifies backup down marker, one explicit up, repeat install, distinct update, rollback, quarantine and retained data. Regenerated only install.sh manifest pin; new bundle release `5721e9a5af063e81c43986059620a373fe472c12e6a0e7754242d7793e61961c`, actual bundle 245760 bytes. Fresh end-to-end install of this amended script remains untested. |
+| Live Repair | PASS (healthy/no-op) | Authenticated CMS Repair using new manifest completed step 3, version 8, skipped/skipped/skipped/completed. Managed state verified and key-only recovery retained. Controlled missing-artifact repair not yet tested. |
+| SSH over Wi-Fi | PASS | Strict host verification via 192.154.19.100:18022 (UID 10224); sshd and device-agent both running. USB-free 60-second observation four samples at 21:43:54, 21:44:14, 21:44:34, 21:44:54 ICT, all USB absent, Agent running and SSH listening. Actual SSH login after physical unplug succeeded. |
+| Live telemetry | PARTIAL PASS | Master reported current Agent health, supervisor/boot and both enabled services; native RAM used 2575904768 bytes, usable total 6002757632 bytes. Battery fields from native Agent unavailable on unrooted phone. |
+| Regression | PASS | Automation unittest 32/32 (including manifest and SSH regressions); Agent unittest 15/15 from device-agent working directory; `bash -n deploy/device-agent/termux/install.sh`; disposable lifecycle `PHONE_PROVISION_DIR=... python3 deploy/device-agent/termux/test-lifecycle.py` OK; `git diff --check` PASS. |
+
+Boot artifacts verified; physical reboot/unlock and distinct live update,
+rollback and uninstall remain unverified. Keep PR draft until remaining
+mandatory gates are addressed. No physical uninstall authorization.
+
+### FIX2 reboot and controlled live Repair — 2026-12-21
+
+- Owner explicitly authorized reboot and repair on Mi 8 Lite serial
+  `1d361ca1`. Before reboot, verified USB, pinned LAN SSH, Boot script and
+  recovery shortcut; ADB uptime 115637.59 seconds. First reboot completed
+  (uptime 26.22 seconds and user unlocked), but no Termux services came up.
+  MIUI Autostart UI initially allowed only an unrelated app. Owner enabled
+  Termux, Termux:Boot and Termux:Widget locally; verified all three switches
+  on-screen. Second reboot completed (25.92 seconds uptime), then at 86.81
+  seconds runit and both services were present without launching Termux
+  manually. Strictly pinned LAN SSH and authenticated Agent telemetry
+  resumed on the same canonical ID; new sshd PID 7523, Agent PID 7525.
+- Controlled missing-artifact Repair: verified managed
+  `~/bin/server-status` in install manifest, checked pinned SHA-256,
+  moved it to private `~/server/backups/fix2-server-status` with no
+  overwrite, then started Repair in authenticated CMS. Real installer
+  re-created exact executable bytes (both hashes matched), services
+  retained both PIDs. Initial verify waited for fresh connection due to
+  intermittent Wi-Fi TCP timeout. ADB SSH and ICMP were available and
+  both services were running; native Termux TLS TCP probe timed out.
+  Android netpolicy showed UID idle/standby transitions. Opening Termux
+  restored CA-verified TLSv1.3 and Agent telemetry. Owner reported setting
+  per-app MIUI Battery saver to No restrictions. Job resumed at verify
+  and completed step 3/version 10, skipped/skipped/completed/completed.
+- Boot/unlock and actual repair of missing owned file PASS with operator
+  settings and recovered connectivity. Sustained background verification
+  after the battery setting change is recorded separately.
+
+- Isolated Core database `phone_server_test` at 127.0.0.1:5433:
+  schema verification PASS, 18 unittest checks OK (connectivity-failure
+  fixture emitted its expected diagnostic), OpenAPI check PASS
+  (71 paths and 114 schemas).
+
+- Background verification PASS after owner-reported per-app battery setting:
+  120 seconds, seven samples between 21:55:44 and 21:57:44 ICT at 20-second
+  intervals. Every sample had fresh increasing checked_at, Agent running,
+  SSH listening. At 21:58:02, pinned LAN SSH succeeded with screen
+  `mWakefulness=Asleep`; sshd PID 7523 and Agent PID 7525 unchanged;
+  restored helper hash matched the reviewed pin. Durable install and both
+  Repair jobs remained completed. Longer unplugged screen-off soak,
+  distinct-release update, physical rollback and physical uninstall are
+  still unverified. K20 was not targeted during this run.

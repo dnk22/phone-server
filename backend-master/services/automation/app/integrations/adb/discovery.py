@@ -3,10 +3,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from contextlib import suppress
 from urllib.parse import urlsplit
 
 import httpx
-from contextlib import suppress
 
 from app.application.devices.registry import DeviceRegistry
 from app.core.errors import ServiceError
@@ -62,14 +62,17 @@ class AdbDiscovery:
         }
 
     async def _load_usb_aliases(self) -> bool:
-        if self._aliases_loaded:
+        if not self._internal_key:
             return True
         try:
             url = urlsplit(self._core_url)
             if (
                 url.scheme not in ("http", "https")
                 or url.hostname not in ("localhost", "127.0.0.1", "::1")
-                or url.username is not None or url.path or url.query or url.fragment
+                or url.username is not None
+                or url.path
+                or url.query
+                or url.fragment
                 or len(self._internal_key) < 32
             ):
                 raise ValueError("Invalid internal Core configuration")
@@ -80,12 +83,16 @@ class AdbDiscovery:
                 )
                 response.raise_for_status()
                 aliases = response.json()
-            if not isinstance(aliases, dict) or any(
-                not isinstance(value, str)
-                or not re.fullmatch(r"device-[a-f0-9]{20}", key)
-                or not re.fullmatch(r"device-[a-f0-9]{20}", value)
-                for key, value in aliases.items()
-            ) or len(set(aliases.values())) != len(aliases):
+            if (
+                not isinstance(aliases, dict)
+                or any(
+                    not isinstance(value, str)
+                    or not re.fullmatch(r"device-[a-f0-9]{20}", key)
+                    or not re.fullmatch(r"device-[a-f0-9]{20}", value)
+                    for key, value in aliases.items()
+                )
+                or len(set(aliases.values())) != len(aliases)
+            ):
                 raise ValueError("Invalid USB association map")
             await self._registry.configure_usb_aliases(aliases)
             self._aliases_loaded = True
@@ -98,6 +105,7 @@ class AdbDiscovery:
 
     async def scan_once(self) -> None:
         if not await self._load_usb_aliases():
+            await self._clear()
             return
         try:
             states = await self._client.devices()
@@ -106,6 +114,7 @@ class AdbDiscovery:
             self.available = False
             if self.last_error != message:
                 logger.warning("ADB discovery is degraded: %s", message)
+            await self._clear()
             self.last_error = message
             return
 
@@ -113,7 +122,9 @@ class AdbDiscovery:
         self.last_error = None
         usb_states = [state for state in states if ":" not in state.serial]
         authorized = {state.serial for state in usb_states if state.state == "device"}
-        self.unauthorized_devices = sum(state.state == "unauthorized" for state in usb_states)
+        self.unauthorized_devices = sum(
+            state.state == "unauthorized" for state in usb_states
+        )
         probed: set[str] = set()
         for serial in authorized:
             try:
@@ -127,12 +138,22 @@ class AdbDiscovery:
                 self.last_error = "USB identity conflict"
                 logger.warning("USB identity conflict; device not published")
             except AdbCommandError as exc:
-                logger.warning("ADB device probe failed.", extra={"adb_serial": serial, "error": str(exc)})
+                logger.warning(
+                    "ADB device probe failed.",
+                    extra={"adb_serial": serial, "error": str(exc)},
+                )
         for serial in self._known_serials - probed:
             self._health.remove(serial)
             await self._registry.remove_adb(serial)
         self._known_serials = probed
         self.authorized_devices = len(probed)
+
+    async def _clear(self):
+        for serial in self._known_serials:
+            self._health.remove(serial)
+            await self._registry.remove_adb(serial)
+        self._known_serials.clear()
+        self.authorized_devices = 0
 
     async def _run(self) -> None:
         while True:

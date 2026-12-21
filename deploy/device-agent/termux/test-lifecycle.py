@@ -1,4 +1,5 @@
 """Disposable Termux filesystem test. Real venv and scripts, no live service calls."""
+
 import os
 import shutil
 import subprocess
@@ -17,7 +18,9 @@ def check(tmp):
     tools.mkdir(parents=True)
     # Override service interaction only inside the disposable test tree.
     for name, command in {
-        "sv": 'echo "run: test"',
+        "uname": "echo aarch64",
+        "flock": "exit 0",
+        "sv": 'printf "%s\\n" "$*" >> "$HOME/sv-calls"; echo "run: test"',
         "sshd": "cat $HOME/server/sshd_config",
         "service-daemon": "exit 1",
         "termux-wake-lock": "exit 1",
@@ -31,10 +34,21 @@ def check(tmp):
     target = tmp / "deploy/device-agent/termux"
     shutil.copytree(here, target)
     (tmp / "device-agent").symlink_to(stage / "device-agent")
-    for wheel in stage.glob("websockets-*.whl"):
+    wheel_dir = Path(os.environ.get("PHONE_PROVISION_DIR", stage))
+    for wheel in wheel_dir.glob("websockets-*.whl"):
         (tmp / wheel.name).symlink_to(wheel)
     script = target / "install.sh"
-    script.write_text(script.read_text().replace("/data/data/com.termux/files/usr", str(prefix)))
+    script.write_text(
+        script.read_text().replace("/data/data/com.termux/files/usr", str(prefix))
+    )
+    if os.uname().sysname == "Darwin":
+        for source in (script, target / "rollback.sh"):
+            source.write_text(
+                source.read_text().replace(
+                    'mv -Tf "$root/agent.next" "$root/agent"',
+                    """python -c 'import os,sys; os.replace(*sys.argv[1:])' "$root/agent.next" "$root/agent" """,
+                )
+            )
     (target / "bootstrap.sh").write_text("exit 0\n")
     (root / "state").mkdir(parents=True)
     (root / "state/identity.json").write_text("sentinel")
@@ -44,23 +58,60 @@ def check(tmp):
     )
     (root / "status.sh").write_text("original")
     (service / "sshd").mkdir(parents=True)
-    (service / "sshd/run").write_text("existing server/sshd_config")
+    (service / "sshd/run").write_text("disabled stock sshd")
+    (service / "sshd/down").touch()
     (home / "apps").mkdir()
     (home / "apps/data").write_text("keep")
-    env = dict(os.environ, PREFIX=str(prefix), HOME=str(home), SERVER_HOME=str(root),
-               PATH=str(tools) + ":" + os.environ["PATH"], PLUGINS_VERIFIED="yes",
-               SSH_PORT="18022", MASTER_URL="https://example.org", AGENT_NAME="Test")
+    env = dict(
+        os.environ,
+        PREFIX=str(prefix),
+        HOME=str(home),
+        SERVER_HOME=str(root),
+        PATH=str(tools) + ":" + os.environ["PATH"],
+        PLUGINS_VERIFIED="yes",
+        SSH_PORT="18022",
+        MASTER_URL="https://example.org",
+        AGENT_NAME="Test",
+        ADOPT_DISABLED_SSH="yes",
+    )
+
     def run(name):
         subprocess.run(["bash", target / name], env=env, check=True)
+
     run("install.sh")
     manifest = (root / "state/install.manifest").read_bytes()
+    assert "-w 8 up sshd" in (home / "sv-calls").read_text().splitlines()
+    assert not (service / "sshd/down").exists()
+    backup = Path(manifest.decode().splitlines()[0])
+    assert (backup / "sshd.down").is_file()
+    managed_sshd = (service / "sshd/run").read_text()
+    assert "server/sshd_config" in managed_sshd
     run("update.sh")
     assert manifest == (root / "state/install.manifest").read_bytes()
+    assert (home / "sv-calls").read_text().splitlines().count("-w 8 up sshd") == 1
+    original = (root / "agent").resolve()
+    (home / "bin/server-status").unlink()
+    run("install.sh")
+    assert (home / "bin/server-status").is_file()
+    assert (root / "agent").resolve() == original
+    # Build a second distinct release solely in the temporary fixture.
+    (tmp / "device-agent").unlink()
+    shutil.copytree(
+        stage / "device-agent",
+        tmp / "device-agent",
+        ignore=shutil.ignore_patterns(".venv", "__pycache__", "*.pyc"),
+    )
+    with (tmp / "device-agent/app/__init__.py").open("a") as f:
+        f.write("\n# disposable update\n")
+    run("update.sh")
+    assert (root / "agent").resolve() != original
+    run("rollback.sh")
+    assert (root / "agent").resolve() == original
     run("uninstall.sh")
     assert not (service / "device-agent").exists()
     assert (root / "status.sh").read_text() == "original"
     assert (root / "state/identity.json").read_text() == "sentinel"
-    assert (service / "sshd/run").read_text() == "existing server/sshd_config"
+    assert (service / "sshd/run").read_text() == managed_sshd
     assert (home / "apps/data").read_text() == "keep"
     print("Disposable lifecycle OK")
 

@@ -239,9 +239,10 @@ export function Detail({ node }: { node: Node }) {
   const sv = s?.services
   const usage = resources(node)
   const online = state(node) === 'Online'
-  const canReadLogs = can('logs') && online
+  const connected = online && node.agent_connected !== false
+  const canReadLogs = can('logs') && connected
   const activeTab = tab === 'Logs' && !canReadLogs ? 'Overview' : tab
-  const restartDisabled = !online || restart.isPending || !sv?.sshd.enabled
+  const restartDisabled = !connected || restart.isPending || !sv?.sshd.enabled
   const capabilities = s
     ? Object.keys(s.device.capabilities).filter(
         (key) => s.device.capabilities[key]
@@ -346,7 +347,7 @@ export function Detail({ node }: { node: Node }) {
       )}
 
       <TabsContent value='Overview' className='min-w-0 space-y-3'>
-        <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
+        <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
           <InfoCard label='Device ID' mono copy={node.device_id}>
             {node.device_id}
           </InfoCard>
@@ -365,7 +366,15 @@ export function Detail({ node }: { node: Node }) {
           </InfoCard>
           <InfoCard label='Agent & Enrollment'>
             {s?.device.version ? 'v' + s.device.version : 'Unavailable'} ·{' '}
-            {node.revoked_at ? 'Revoked' : 'Enrolled'}
+            {node.revoked_at
+              ? 'Revoked'
+              : node.enrollment === 'unregistered'
+                ? 'Not enrolled'
+                : 'Enrolled'}
+            <p>
+              Installation {node.installation ?? 'unknown'} ·{' '}
+              {connected ? 'Connected' : 'No active Agent'}
+            </p>
           </InfoCard>
           <InfoCard label='Last Sample' mono>
             <div>
@@ -411,7 +420,15 @@ export function Detail({ node }: { node: Node }) {
       </TabsContent>
 
       <TabsContent value='Health' className='min-w-0'>
-        <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
+        <div className='flex flex-wrap gap-2 text-xs text-muted-foreground'>
+          {Object.entries(node.samples ?? {}).map(([key, sample]) => (
+            <span key={key}>
+              {key} · {sample.source.toUpperCase()} ·{' '}
+              {new Date(sample.measured_at).toLocaleTimeString()}
+            </span>
+          ))}
+        </div>
+        <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
           <HealthCard label='CPU' value={usage.CPU}>
             <div>Max freq: {metric(h?.cpu.max_frequency_hz, ' GHz', 1e9)}</div>
             {!online && (
@@ -434,7 +451,9 @@ export function Detail({ node }: { node: Node }) {
           <HealthCard label='Storage' value={usage.Storage}>
             <div>Used: {metric(h?.storage.used_bytes, ' GiB', 2 ** 30)}</div>
             <div>
-              Physical: {metric(h?.storage.physical_total_bytes, ' GB', 1e9)}
+              Physical{' '}
+              {node.samples?.storage?.source === 'adb' && '(estimated)'}:{' '}
+              {metric(h?.storage.physical_total_bytes, ' GB', 1e9)}
             </div>
           </HealthCard>
           <HealthCard

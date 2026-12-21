@@ -127,3 +127,21 @@ launchctl bootstrap "gui/$(id -u)" "$base/da0051-backup/phone-server-postgresql.
 4. Verify the old service, run Core with its unchanged env, check readiness,
    counts and login. If the old binaries are unavailable, use logical restore
    into a fresh compatible instance instead. Never run both on one port.
+
+### Deployment persistence
+Versions 20261214_0012 and 0013 move the existing auto.device menu under
+Infrastructure, retain media.workflow under Multimedia and let seed_core
+create auto.workflow under Automation. Feature codes and role grants stay
+intact. Catalog sync registers infra.nodes.deploy without assigning it.
+
+Version 20261214_0014 adds agent_jobs with UUID, actor, device_id, release
+manifest digest, binding digest, operation, step, group states, monotonic
+version, cancel flag, active flag, timestamps and bounded JSONB events.
+uq_agent_jobs_active excludes simultaneous active jobs on a canonical device.
+Resume takes a row lock. At most 80 events of up to 900 characters per job
+are retained. Completed job metadata and agent_audit are retained for operator
+review until archived under the site's retention policy. Unclaimed credentials
+are never stored here. Invitations use existing digest-only agent_tickets.
+No development reset. Before rollback stop new starts, reconcile active jobs,
+archive the database and retain evidence. Downgrading 0014 drops job history.
+Prefer reverting the application with additive tables retained.

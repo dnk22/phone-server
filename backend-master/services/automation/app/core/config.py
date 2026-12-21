@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     AGENT_INTERNAL_KEY: str = ""
     CORE_INTERNAL_URL: str = "http://127.0.0.1:8000"
+    PHONE_MASTER_URL: str = ""
     HOST: str = "127.0.0.1"
     PORT: int = 8300
     SCREEN_STREAM_GATEWAY_INTERNAL_URL: str = "http://127.0.0.1:8301"
@@ -26,6 +27,11 @@ class Settings(BaseSettings):
         "/tmp/phone-server-screen-stream-producer.sock"
     )
     SCREEN_STREAM_PRODUCER_TIMEOUT_SECONDS: float = 10.0
+    # Production devices excluded from provisioning. Comma-separated, set via
+    # PHONE_PROTECTED_DEVICE_SERIALS / PHONE_PROTECTED_DEVICE_IDS. Defaults
+    # preserve protection for the existing production K20 out of the box.
+    PROTECTED_DEVICE_SERIALS: str = "24d08b85"
+    PROTECTED_DEVICE_IDS: str = "device-184290df185e4f3fc4eb"
     ADB_PATH: str = "adb"
     ADB_COMMAND_TIMEOUT_SECONDS: float = 8.0
     ADB_DISCOVERY_INTERVAL_SECONDS: float = 3.0

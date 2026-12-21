@@ -1,4 +1,16 @@
-from sqlalchemy import Column, DateTime, String, Table, Uuid, func
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Index,
+    Integer,
+    String,
+    Table,
+    Uuid,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import SQLModel
 
 nodes = Table(
@@ -31,5 +43,33 @@ audit = Table(
     Column("outcome", String(40), nullable=False),
     Column(
         "created_at", DateTime(timezone=True), nullable=False, server_default=func.now()
+    ),
+)
+
+
+jobs = Table(
+    "agent_jobs",
+    SQLModel.metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("device_id", String(40), nullable=False),
+    Column("actor", Uuid, nullable=False),
+    Column("operation", String(16), nullable=False),
+    Column("release", String(64), nullable=False),
+    Column("binding", String(64), nullable=False),
+    Column("state", String(32), nullable=False),
+    Column("active", Boolean, nullable=False),
+    Column("cancel", Boolean, nullable=False),
+    Column("step", Integer, nullable=False),
+    Column("version", Integer, nullable=False),
+    Column("groups", JSONB, nullable=False),
+    Column("context", JSONB, nullable=False, server_default=text("{}")),
+    Column("logs", JSONB, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    Index(
+        "uq_agent_jobs_active",
+        "device_id",
+        unique=True,
+        postgresql_where=text("active"),
     ),
 )

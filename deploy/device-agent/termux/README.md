@@ -156,3 +156,90 @@ device-agent. To roll back code, use the existing rollback script; if reverting
 Master too, roll back the Agent first. No reenrollment or SSH restart is
 required for this checkpoint. Preserve the previous release, identity, SSH
 keys, optional applications and Magisk/SELinux settings.
+
+### CMS assisted setup and recovery (DA-14–15)
+1. Back up development with `make db-backup DB_ARCHIVE=/private/path/before.dump`.
+   Verify on isolated phone_server_test first. Run `make backend-migrate`
+   against the selected development database. Start the existing Core,
+   Automation, gateway, producer, UI and TLS ingress as documented above.
+2. Set Automation's PHONE_MASTER_URL to the actual certificate-matching
+   https://<Master-LAN-IP>:8443 origin. Place public master.crt in the v2
+   sibling of the private provision directory. Default directory is
+   `$HOME/Library/Application Support/PhoneServer/provision`. Override with
+   PHONE_PROVISION_DIR in the process environment. Set mode 700. Supply an
+   approved Ed25519 key through PHONE_OPERATOR_KEY (default ~/.ssh/id_ed25519)
+   and APKSIGNER if Android build tools 36.0.0 are elsewhere.
+3. Cache com.termux_1002.apk, com.termux.boot_1000.apk and
+   com.termux.widget_1001.apk from https://f-droid.org/repo/ plus
+   websockets-16.0-py3-none-any.whl. Check official index-v1 metadata,
+   hashes and the common signing certificate against provisioning/artifacts.py.
+   Run `python3 deploy/device-agent/termux/manifest.py` from the repo root
+   only when reviewing an intentional release change. Inspect sources.json
+   against the reviewed changes before committing it. Keep private files,
+   APKs and wheels out of Git.
+4. Select the authorized USB phone in Infrastructure → Nodes → Deploy →
+   Start installation. Check target ID, battery, free space and USB trust.
+   Complete Android prompts on the phone. If USB installation is declined,
+   only use the exact verified APKs via a locally permitted installer.
+   Open Termux and both add-ons once.
+
+   **Play Protect on unrooted Android (operator troubleshooting).**
+   If Termux:Boot installation opens Google Play Protect, first allow the
+   normal scan to finish and review the exact warning. The CMS job waits
+   while installation is declined. On a personally owned, unmanaged test
+   phone, the owner can review the Play Protect setting in Google Play Store
+   → profile picture → Play Protect → Settings → Scan apps with Play Protect.
+   On the Mi 8 Lite Android 10 test device, the owner chose to temporarily
+   switch off scanning manually and installed the verified F-Droid Boot APK.
+   This reduces malware protection. It is optional and must be the owner's
+   explicit local decision. Re-enable scanning immediately after installation.
+   Never use this procedure for a managed-device policy denial or an
+   identified harmful app, and never automate changes to Play Protect.
+   No root is needed. Before resuming, verify the installed APK hash against
+   the pinned manifest; on mismatch, stop and review locally. Reopen the
+   existing deployment and select Continue once the package is installed.
+   Reopen View deployment and use Continue. Check the copied setup script's
+   hash with the displayed command before execution in native Termux.
+   Keep existing SSH/config files and stop on conflicts. Compare the host
+   fingerprint on the phone with the next gate before confirming. Never
+   accept a changed host pin without independent review.
+   On MIUI (Mi 8 Lite Android 10), open Settings → Apps → permissions →
+   Autostart (Vietnamese: Tự khởi chạy), or open the same page from the
+   Security app. Enable Termux and Termux:Boot; enable Termux:Widget for
+   recovery shortcuts if the owner wants them. Confirm these locally.
+   For a dedicated background device, also review Termux's per-app Battery
+   saver (Tiết kiệm pin) setting and choose No restrictions (Không hạn chế)
+   with the owner's approval. This allows background work and can increase
+   battery use. On the Mi 8 Lite, SSH and WSS briefly timed out after MIUI
+   marked the app idle even though both runit services were still running.
+   After reboot and first unlock, verify fresh Agent telemetry and pinned
+   SSH. If either service is absent, open Termux and use the installed
+   `server-start` helper, then review boot restrictions. Do not change
+   global Android policy or enable root.
+   If the fresh-profile bootstrap reports an existing installation, inspect
+   the managed markers and SSH files without reading credentials. In the
+   Mi 8 Lite recovery, the only conflicting file was an empty regular
+   `~/.ssh/authorized_keys` from the previous stock OpenSSH setup, with no
+   managed state or running SSH service. Preserve that file under an unused
+   private backup name before retrying the verified bootstrap. A nonempty
+   key file or an existing managed/foreign service needs separate review.
+5. Wait for verified membership and check SSH on port 18022 with the pinned
+   key. For example, use `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes
+   -o HostKeyAlias=<canonical-id> -o 'UserKnownHostsFile="<cache>/<canonical-id>.host"'
+   -i <operator-key> -p 18022 <phone-ip> uptime`. Check Agent connectivity
+   again after unplugging. A waiting network gate needs reachable TLS and
+   Wi-Fi. Continue rechecks the session and may refresh an expired, pending
+   invitation only if Core has no enrollment and the local identity is unclaimed.
+6. Manage Agent exposes Update, Repair and Rollback over the same verified
+   USB target. Repair requires a matching release. Rollback checks the saved
+   previous path, completion marker, source digest with retained requirements
+   and local TLS import before switching. Legacy releases lacking requirements
+   need manual review. Uninstall needs explicit owner authorization, system
+   admin, typed target and verified SSH recovery. It quarantines the Agent
+   and revokes its credential while preserving SSH, Termux and user files.
+   Never use the protected K20 for acceptance.
+7. Closing the dialog leaves the job active. Cancel stops at a checkpoint
+   without undoing changes. After a worker interruption inspect the phone,
+   reopen after the ten-minute expiry and verify before continuing. If
+   private setup was interrupted midway, preserve the files and inspect
+   them manually. Do not wipe an installation or delete a host pin to retry.

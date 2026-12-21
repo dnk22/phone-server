@@ -87,24 +87,52 @@ One feature branch from latest dev, coherent checkpoint commits and one PR. Exec
 
 | ID | Scope | Dependency | Status |
 |---|---|---|---|
-| DA-13.1 | Registry and identity | DA-12 | APPROVED |
-| DA-13.2 | USB + Agent presence | DA-13.1 | APPROVED |
-| DA-13.3 | Unified telemetry | DA-13.2 | APPROVED |
-| DA-13.4 | Streaming migration | DA-13.2 | APPROVED |
-| DA-13.5 | Nodes HTML UI | DA-13.3/4 | APPROVED |
-| DA-13.6 | API/RBAC/acceptance | DA-13.5 | APPROVED |
-| DA-14.1 | Artifact/release manifest | DA-13 | APPROVED |
-| DA-14.2 | Android preflight | DA-14.1 | APPROVED |
-| DA-14.3 | Termux bootstrap | DA-14.2 | APPROVED |
-| DA-14.4 | Full installer/enrollment | DA-14.3 | APPROVED |
-| DA-14.5 | Persistent deployment job engine | DA-14.2–4 | APPROVED |
-| DA-14.6 | Manual confirmation gates | DA-14.5 | APPROVED |
-| DA-14.7 | Deployment modal/live logs | DA-14.5/6 | APPROVED |
-| DA-14.8 | Fresh-device physical acceptance | DA-14.7 | APPROVED |
-| DA-15.1 | Update | DA-14 | APPROVED |
-| DA-15.2 | Repair | DA-14 | APPROVED |
-| DA-15.3 | Rollback | DA-15.1 | APPROVED |
-| DA-15.4 | Uninstall | DA-14 | APPROVED |
-| DA-15.5 | Lifecycle acceptance | DA-15.1–4 | APPROVED |
+| DA-13.1 | Registry and identity | DA-12 | PARTIAL PASS |
+| DA-13.2 | USB + Agent presence | DA-13.1 | PARTIAL PASS |
+| DA-13.3 | Unified telemetry | DA-13.2 | PARTIAL PASS |
+| DA-13.4 | Streaming migration | DA-13.2 | PASS |
+| DA-13.5 | Nodes HTML UI | DA-13.3/4 | PARTIAL PASS |
+| DA-13.6 | API/RBAC/acceptance | DA-13.5 | PARTIAL PASS |
+| DA-14.1 | Artifact/release manifest | DA-13 | PASS |
+| DA-14.2 | Android preflight | DA-14.1 | PARTIAL PASS |
+| DA-14.3 | Termux bootstrap | DA-14.2 | PARTIAL PASS |
+| DA-14.4 | Full installer/enrollment | DA-14.3 | PASS (Mi 8 Lite, recovered deployment) |
+| DA-14.5 | Persistent deployment job engine | DA-14.2–4 | PARTIAL PASS |
+| DA-14.6 | Manual confirmation gates | DA-14.5 | PARTIAL PASS |
+| DA-14.7 | Deployment modal/live logs | DA-14.5/6 | PARTIAL PASS |
+| DA-14.8 | Fresh-device physical acceptance | DA-14.7 | PARTIAL PASS |
+| DA-15.1 | Update | DA-14 | PARTIAL PASS |
+| DA-15.2 | Repair | DA-14 | PARTIAL PASS |
+| DA-15.3 | Rollback | DA-15.1 | PARTIAL PASS |
+| DA-15.4 | Uninstall | DA-14 | PARTIAL PASS |
+| DA-15.5 | Lifecycle acceptance | DA-15.1–4 | PARTIAL PASS (live missing-artifact Repair / disposable lifecycle) |
 
 Order is logical dependency, not a mandate to implement a complete installer before designing job persistence. Define exact contracts early and integrate incrementally. Do not rewrite historical PASS or outstanding DA-06/DA-10 gates without actual evidence.
+
+See [physical observations and verification](acceptance.md#da-1315-verification-record) for fixture boundaries, hardware blockers and remaining work.
+
+## DA-13–15-FIX — Final Implementation & Acceptance (PR #7)
+Implementation on the same branch. FIX-01/02/03/04/05/07 code changes landed
+with regression tests; FIX-06 was already implemented agent-side (opt-in
+`AGENT_ROOT_TELEMETRY`, default off, persisted in `agent.env`). FIX-08
+physical acceptance is **BLOCKED / Waiting for User**: the Mi 8 Lite is
+USB-connected (Termux + Widget present, Boot missing, no root, 58%), but
+the Master stack is not running and the dev DB is not yet at migration
+0015. Full deploy needs operator action at Android first-launch and
+Play Protect prompts. See [acceptance.md](acceptance.md#da-1315-fix-results).
+
+## DA-13–15-FIX2 — Physical recovery (2026-12-21)
+
+Mi 8 Lite completed the four-phase CMS install job after physical Android
+approval and recovery of the previous partial Termux setup. Native Agent
+enrollment, pinned key-only SSH, services, and live telemetry verified.
+OpenSSH 10.6 banner/capitalization and macOS known-hosts path fixes passed
+regression tests. Explicit stock sshd adoption now calls runit up; the new
+installer pin passed disposable lifecycle tests. Live Repair completed with
+the regenerated reviewed manifest, including restoration of a controlled
+missing managed helper. Boot/unlock PASS after the owner enabled MIUI
+Autostart; the owner also set Termux Battery saver to No restrictions,
+followed by a 120-second screen-off observation and verified Wi-Fi SSH.
+The distinct-release update, rollback and physical uninstall gates remain
+open. See the latest
+[FIX2 evidence](acceptance.md#da-1315-fix2-results).
