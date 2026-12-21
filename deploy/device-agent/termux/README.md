@@ -181,7 +181,23 @@ keys, optional applications and Magisk/SELinux settings.
    Start installation. Check target ID, battery, free space and USB trust.
    Complete Android prompts on the phone. If USB installation is declined,
    only use the exact verified APKs via a locally permitted installer.
-   Stop on Android policy denial. Open Termux and both add-ons once.
+   Open Termux and both add-ons once.
+
+   **Play Protect on unrooted Android (operator troubleshooting).**
+   If Termux:Boot installation opens Google Play Protect, first allow the
+   normal scan to finish and review the exact warning. The CMS job waits
+   while installation is declined. On a personally owned, unmanaged test
+   phone, the owner can review the Play Protect setting in Google Play Store
+   → profile picture → Play Protect → Settings → Scan apps with Play Protect.
+   On the Mi 8 Lite Android 10 test device, the owner chose to temporarily
+   switch off scanning manually and installed the verified F-Droid Boot APK.
+   This reduces malware protection. It is optional and must be the owner's
+   explicit local decision. Re-enable scanning immediately after installation.
+   Never use this procedure for a managed-device policy denial or an
+   identified harmful app, and never automate changes to Play Protect.
+   No root is needed. Before resuming, verify the installed APK hash against
+   the pinned manifest; on mismatch, stop and review locally. Reopen the
+   existing deployment and select Continue once the package is installed.
    Reopen View deployment and use Continue. Check the copied setup script's
    hash with the displayed command before execution in native Termux.
    Keep existing SSH/config files and stop on conflicts. Compare the host

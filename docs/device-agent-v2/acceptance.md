@@ -374,3 +374,12 @@ Automated command: `backend-master/services/automation/.venv/bin/python -m unitt
   BLOCKED on Android package approval. Do not bypass Play Protect or
   substitute a different package. Resume this same job after a permitted
   verified installation.
+
+- Owner subsequently reported manually disabling Play Protect on the
+  unrooted Mi 8 Lite and installing Termux:Boot. ADB confirmed
+  `com.termux.boot` present, installed base APK SHA-256
+  `6f7cf9b94f539d3efd4af3544ff819947b49395275d8cfa7e5f80de14f3d9cf8`
+  matches the reviewed pin. Termux and Widget had been launched;
+  Boot still showed `notLaunched=true`. Owner should re-enable Play Protect,
+  open Boot once, and continue the existing job. Physical enrollment pending.
+  Play Protect setting was reported by owner, not independently measured.
