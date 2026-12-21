@@ -332,3 +332,20 @@ Keep Draft. DA-06 and DA-10 remain open.
 No weakening of checksum/signer/TLS/SSH verification; pins are generated only by the reviewed manifest script at authoring time, never at deployment.
 
 Automated command: `backend-master/services/automation/.venv/bin/python -m unittest discover -s tests` -> **29 tests, OK** (22 pre-existing + 7 new FIX2-01). Commit SHA recorded in PR #7 handoff.
+
+### FIX2 physical preflight — 2026-12-21
+
+- Dedicated Postgres.app cluster ready on 127.0.0.1:5433. Dev was at
+  20261214_0014 with no other database sessions at preflight. Verified both
+  Core DB URLs target phone_server_dev. Created a private logical backup
+  with `make db-backup`, then decoded it with `pg_restore -f /dev/null`
+  (exit 0). `make backend-migrate` applied 20261214_0015 successfully,
+  schema verification, catalog sync and seed passed.
+- Core /ready and web returned HTTP 200. Started Automation, Gateway and
+  Producer with `make automation-run`; Automation /health returned ok,
+  gateway listened on 8301 and producer reported local IPC ready.
+- Automation regression suite: 29 tests, OK.
+- Physical acceptance remains BLOCKED: repeated `adb devices -l` showed
+  an empty device list, Automation reported zero authorized and unauthorized
+  devices, and the USB I/O registry showed controllers only. Need the
+  operator to restore USB data connectivity and confirm Android debugging.
