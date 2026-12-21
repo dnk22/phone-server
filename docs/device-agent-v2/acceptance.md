@@ -363,3 +363,14 @@ Automated command: `backend-master/services/automation/.venv/bin/python -m unitt
   `927d45c564be…`. Operator must cancel it via authenticated CMS and start
   a new job against the reviewed release. Physical enrollment and lifecycle
   remain pending.
+
+- Operator canceled the stale install and started a new job using
+  `4e47c2972abf…`. ADB showed PlayProtectDialogsActivity while phase 0
+  was running. Operator reported Play Protect declined installation.
+  Confirmed Boot still absent; the new job persisted `waiting_for_user`,
+  step 0, version 2, message "USB install declined. Review the Android
+  install prompt and retry". The explicit Android gate is PASS. Physical
+  provisioning, enrollment, recovery, and lifecycle acceptance remain
+  BLOCKED on Android package approval. Do not bypass Play Protect or
+  substitute a different package. Resume this same job after a permitted
+  verified installation.
