@@ -203,6 +203,19 @@ keys, optional applications and Magisk/SELinux settings.
    Keep existing SSH/config files and stop on conflicts. Compare the host
    fingerprint on the phone with the next gate before confirming. Never
    accept a changed host pin without independent review.
+   On MIUI (Mi 8 Lite Android 10), open Settings → Apps → permissions →
+   Autostart (Vietnamese: Tự khởi chạy), or open the same page from the
+   Security app. Enable Termux and Termux:Boot; enable Termux:Widget for
+   recovery shortcuts if the owner wants them. Confirm these locally.
+   For a dedicated background device, also review Termux's per-app Battery
+   saver (Tiết kiệm pin) setting and choose No restrictions (Không hạn chế)
+   with the owner's approval. This allows background work and can increase
+   battery use. On the Mi 8 Lite, SSH and WSS briefly timed out after MIUI
+   marked the app idle even though both runit services were still running.
+   After reboot and first unlock, verify fresh Agent telemetry and pinned
+   SSH. If either service is absent, open Termux and use the installed
+   `server-start` helper, then review boot restrictions. Do not change
+   global Android policy or enable root.
    If the fresh-profile bootstrap reports an existing installation, inspect
    the managed markers and SSH files without reading credentials. In the
    Mi 8 Lite recovery, the only conflicting file was an empty regular

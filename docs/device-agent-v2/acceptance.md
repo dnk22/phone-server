@@ -400,3 +400,46 @@ Automated command: `backend-master/services/automation/.venv/bin/python -m unitt
 Boot artifacts verified; physical reboot/unlock and distinct live update,
 rollback and uninstall remain unverified. Keep PR draft until remaining
 mandatory gates are addressed. No physical uninstall authorization.
+
+### FIX2 reboot and controlled live Repair — 2026-12-21
+
+- Owner explicitly authorized reboot and repair on Mi 8 Lite serial
+  `1d361ca1`. Before reboot, verified USB, pinned LAN SSH, Boot script and
+  recovery shortcut; ADB uptime 115637.59 seconds. First reboot completed
+  (uptime 26.22 seconds and user unlocked), but no Termux services came up.
+  MIUI Autostart UI initially allowed only an unrelated app. Owner enabled
+  Termux, Termux:Boot and Termux:Widget locally; verified all three switches
+  on-screen. Second reboot completed (25.92 seconds uptime), then at 86.81
+  seconds runit and both services were present without launching Termux
+  manually. Strictly pinned LAN SSH and authenticated Agent telemetry
+  resumed on the same canonical ID; new sshd PID 7523, Agent PID 7525.
+- Controlled missing-artifact Repair: verified managed
+  `~/bin/server-status` in install manifest, checked pinned SHA-256,
+  moved it to private `~/server/backups/fix2-server-status` with no
+  overwrite, then started Repair in authenticated CMS. Real installer
+  re-created exact executable bytes (both hashes matched), services
+  retained both PIDs. Initial verify waited for fresh connection due to
+  intermittent Wi-Fi TCP timeout. ADB SSH and ICMP were available and
+  both services were running; native Termux TLS TCP probe timed out.
+  Android netpolicy showed UID idle/standby transitions. Opening Termux
+  restored CA-verified TLSv1.3 and Agent telemetry. Owner reported setting
+  per-app MIUI Battery saver to No restrictions. Job resumed at verify
+  and completed step 3/version 10, skipped/skipped/completed/completed.
+- Boot/unlock and actual repair of missing owned file PASS with operator
+  settings and recovered connectivity. Sustained background verification
+  after the battery setting change is recorded separately.
+
+- Isolated Core database `phone_server_test` at 127.0.0.1:5433:
+  schema verification PASS, 18 unittest checks OK (connectivity-failure
+  fixture emitted its expected diagnostic), OpenAPI check PASS
+  (71 paths and 114 schemas).
+
+- Background verification PASS after owner-reported per-app battery setting:
+  120 seconds, seven samples between 21:55:44 and 21:57:44 ICT at 20-second
+  intervals. Every sample had fresh increasing checked_at, Agent running,
+  SSH listening. At 21:58:02, pinned LAN SSH succeeded with screen
+  `mWakefulness=Asleep`; sshd PID 7523 and Agent PID 7525 unchanged;
+  restored helper hash matched the reviewed pin. Durable install and both
+  Repair jobs remained completed. Longer unplugged screen-off soak,
+  distinct-release update, physical rollback and physical uninstall are
+  still unverified. K20 was not targeted during this run.

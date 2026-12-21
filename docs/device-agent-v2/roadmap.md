@@ -105,7 +105,7 @@ One feature branch from latest dev, coherent checkpoint commits and one PR. Exec
 | DA-15.2 | Repair | DA-14 | PARTIAL PASS |
 | DA-15.3 | Rollback | DA-15.1 | PARTIAL PASS |
 | DA-15.4 | Uninstall | DA-14 | PARTIAL PASS |
-| DA-15.5 | Lifecycle acceptance | DA-15.1–4 | PARTIAL PASS (live Repair / disposable lifecycle) |
+| DA-15.5 | Lifecycle acceptance | DA-15.1–4 | PARTIAL PASS (live missing-artifact Repair / disposable lifecycle) |
 
 Order is logical dependency, not a mandate to implement a complete installer before designing job persistence. Define exact contracts early and integrate incrementally. Do not rewrite historical PASS or outstanding DA-06/DA-10 gates without actual evidence.
 
@@ -129,6 +129,10 @@ enrollment, pinned key-only SSH, services, and live telemetry verified.
 OpenSSH 10.6 banner/capitalization and macOS known-hosts path fixes passed
 regression tests. Explicit stock sshd adoption now calls runit up; the new
 installer pin passed disposable lifecycle tests. Live Repair completed with
-the regenerated reviewed manifest. The distinct-release update, rollback and
-physical uninstall gates remain open. See the latest
+the regenerated reviewed manifest, including restoration of a controlled
+missing managed helper. Boot/unlock PASS after the owner enabled MIUI
+Autostart; the owner also set Termux Battery saver to No restrictions,
+followed by a 120-second screen-off observation and verified Wi-Fi SSH.
+The distinct-release update, rollback and physical uninstall gates remain
+open. See the latest
 [FIX2 evidence](acceptance.md#da-1315-fix2-results).
