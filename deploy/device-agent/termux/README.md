@@ -203,9 +203,16 @@ keys, optional applications and Magisk/SELinux settings.
    Keep existing SSH/config files and stop on conflicts. Compare the host
    fingerprint on the phone with the next gate before confirming. Never
    accept a changed host pin without independent review.
+   If the fresh-profile bootstrap reports an existing installation, inspect
+   the managed markers and SSH files without reading credentials. In the
+   Mi 8 Lite recovery, the only conflicting file was an empty regular
+   `~/.ssh/authorized_keys` from the previous stock OpenSSH setup, with no
+   managed state or running SSH service. Preserve that file under an unused
+   private backup name before retrying the verified bootstrap. A nonempty
+   key file or an existing managed/foreign service needs separate review.
 5. Wait for verified membership and check SSH on port 18022 with the pinned
    key. For example, use `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes
-   -o HostKeyAlias=<canonical-id> -o UserKnownHostsFile=<cache>/<canonical-id>.host
+   -o HostKeyAlias=<canonical-id> -o 'UserKnownHostsFile="<cache>/<canonical-id>.host"'
    -i <operator-key> -p 18022 <phone-ip> uptime`. Check Agent connectivity
    again after unplugging. A waiting network gate needs reachable TLS and
    Wi-Fi. Continue rechecks the session and may refresh an expired, pending

@@ -96,16 +96,16 @@ One feature branch from latest dev, coherent checkpoint commits and one PR. Exec
 | DA-14.1 | Artifact/release manifest | DA-13 | PASS |
 | DA-14.2 | Android preflight | DA-14.1 | PARTIAL PASS |
 | DA-14.3 | Termux bootstrap | DA-14.2 | PARTIAL PASS |
-| DA-14.4 | Full installer/enrollment | DA-14.3 | BLOCKED |
+| DA-14.4 | Full installer/enrollment | DA-14.3 | PASS (Mi 8 Lite, recovered deployment) |
 | DA-14.5 | Persistent deployment job engine | DA-14.2–4 | PARTIAL PASS |
 | DA-14.6 | Manual confirmation gates | DA-14.5 | PARTIAL PASS |
 | DA-14.7 | Deployment modal/live logs | DA-14.5/6 | PARTIAL PASS |
-| DA-14.8 | Fresh-device physical acceptance | DA-14.7 | BLOCKED |
+| DA-14.8 | Fresh-device physical acceptance | DA-14.7 | PARTIAL PASS |
 | DA-15.1 | Update | DA-14 | PARTIAL PASS |
 | DA-15.2 | Repair | DA-14 | PARTIAL PASS |
 | DA-15.3 | Rollback | DA-15.1 | PARTIAL PASS |
 | DA-15.4 | Uninstall | DA-14 | PARTIAL PASS |
-| DA-15.5 | Lifecycle acceptance | DA-15.1–4 | BLOCKED |
+| DA-15.5 | Lifecycle acceptance | DA-15.1–4 | PARTIAL PASS (live Repair / disposable lifecycle) |
 
 Order is logical dependency, not a mandate to implement a complete installer before designing job persistence. Define exact contracts early and integrate incrementally. Do not rewrite historical PASS or outstanding DA-06/DA-10 gates without actual evidence.
 
@@ -120,3 +120,15 @@ USB-connected (Termux + Widget present, Boot missing, no root, 58%), but
 the Master stack is not running and the dev DB is not yet at migration
 0015. Full deploy needs operator action at Android first-launch and
 Play Protect prompts. See [acceptance.md](acceptance.md#da-1315-fix-results).
+
+## DA-13–15-FIX2 — Physical recovery (2026-12-21)
+
+Mi 8 Lite completed the four-phase CMS install job after physical Android
+approval and recovery of the previous partial Termux setup. Native Agent
+enrollment, pinned key-only SSH, services, and live telemetry verified.
+OpenSSH 10.6 banner/capitalization and macOS known-hosts path fixes passed
+regression tests. Explicit stock sshd adoption now calls runit up; the new
+installer pin passed disposable lifecycle tests. Live Repair completed with
+the regenerated reviewed manifest. The distinct-release update, rollback and
+physical uninstall gates remain open. See the latest
+[FIX2 evidence](acceptance.md#da-1315-fix2-results).

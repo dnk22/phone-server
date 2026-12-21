@@ -107,6 +107,7 @@ for f in bootstrap.sh ssh.sh status.sh; do put "$here/$f" "$root/$f"; done
 for f in server-start server-status ssh-restart; do put "$here/shortcuts/$f" "$HOME/bin/$f"; done
 for f in "Restart SSH" "Server Status"; do put "$here/shortcuts/$f" "$HOME/.shortcuts/$f"; done
 put "$here/boot" "$HOME/.termux/boot/10-home-server"
+adopted_sshd=false
 for svc in sshd device-agent; do
   mkdir -p "$SVDIR/$svc/log"
   if [[ ! -e "$SVDIR/$svc/log/run" ]]; then
@@ -117,10 +118,16 @@ for svc in sshd device-agent; do
     [[ -e "$SVDIR/sshd/down" && "${ADOPT_DISABLED_SSH:-}" == yes ]] || { echo "Existing SSH service needs review" >&2; exit 1; }
     put "$here/services/sshd" "$SVDIR/sshd/run"
     mv "$SVDIR/sshd/down" "$base/sshd.down"
+    adopted_sshd=true
   elif [[ "$svc" != sshd || ! -f "$SVDIR/sshd/run" ]]; then put "$here/services/$svc" "$SVDIR/$svc/run"; fi
 done
 printf 's1000000\nn4\n' > "$LOGDIR/sv/device-agent/config"
 bash "$root/bootstrap.sh" 8>&-
+if [[ "$adopted_sshd" == true ]]; then
+  # A running runsv retains the previous down state after the marker moves.
+  # Start only the stock service that the operator explicitly adopted.
+  sv -w 8 up sshd
+fi
 if [[ -n "$previous" && "$previous" != "$target" && ! -e "$SVDIR/device-agent/down" ]] && sv status device-agent | grep -q '^run:'; then
   sv -w 10 restart device-agent
 fi

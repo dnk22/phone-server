@@ -145,7 +145,18 @@ class Target:
                 )
             except subprocess.CalledProcessError:
                 raise Gate(self.assist()) from None
-        key = " ".join(key.split()[1:3])
+        records = [
+            line.split()
+            for line in key.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        if (
+            len(records) != 1
+            or len(records[0]) != 3
+            or records[0][0] != f"[127.0.0.1]:{port}"
+        ):
+            raise Gate("Invalid SSH host key")
+        key = " ".join(records[0][1:])
         if not re.fullmatch(r"ssh-ed25519 [a-zA-Z0-9+/=]+", key):
             raise Gate("Invalid SSH host key")
         record = self.device_id + " " + key + "\n"
@@ -165,6 +176,9 @@ class Target:
     def ssh(self, port, command, data=None):
         if not self.known.is_file():
             raise Gate("No verified SSH recovery key for this device")
+        # OpenSSH parses -o values as ssh_config syntax even when passed as
+        # one subprocess argument. Quote paths containing spaces on macOS.
+        known_hosts = str(self.known).replace("\\", "\\\\").replace('"', '\\"')
         with self.forward(port) as local:
             return run(
                 "ssh",
@@ -177,7 +191,7 @@ class Target:
                 "-oConnectTimeout=5",
                 "-oStrictHostKeyChecking=yes",
                 "-oHostKeyAlias=" + self.device_id,
-                "-oUserKnownHostsFile=" + str(self.known),
+                f'-oUserKnownHostsFile="{known_hosts}"',
                 "-oGlobalKnownHostsFile=/dev/null",
                 "-p",
                 local,

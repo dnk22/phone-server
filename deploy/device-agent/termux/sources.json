@@ -2,7 +2,7 @@
   "deploy/device-agent/termux/assist.sh": "6c9f51d83c695e3dbc80ece44ea87c8950b082e7b4abb7387f9f0b74ff0fd435",
   "deploy/device-agent/termux/boot": "1e4a9d7245efc3b3ace32a578254a36f5cd48614a927772e04a323d142fd8f02",
   "deploy/device-agent/termux/bootstrap.sh": "8875a7f0d43c5402a6183da3c14bce9c3b892bfd5a277760e0d5cf26c6932b50",
-  "deploy/device-agent/termux/install.sh": "92a11d2752a513750f94ab6f6e66d1e6f0199512289378ec3f39eaa61ae47aa8",
+  "deploy/device-agent/termux/install.sh": "62ee54d6e6c7a91a852a139fb29ee361138df7bfedd06ecdbd9814247b9bf59f",
   "deploy/device-agent/termux/rollback.sh": "4b43b3a3828b59b5267aa3a5a88df7803d96c83cb00b2f9259dad1afe956a8fd",
   "deploy/device-agent/termux/services/device-agent": "6a15467aed4fc08277a4d02d3da5ba3d2d51e115e59fba5126b59185a2618b5e",
   "deploy/device-agent/termux/services/sshd": "bc4a74b5eded9cce780c8453b286f430113e3f0100944615fc71e651359fdfeb",

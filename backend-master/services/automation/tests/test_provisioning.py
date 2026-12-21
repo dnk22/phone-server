@@ -1,4 +1,9 @@
+import shlex
+import subprocess
 import unittest
+from contextlib import nullcontext
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from app.integrations.provisioning.service import Phase
@@ -45,6 +50,65 @@ class Provisioning(unittest.TestCase):
             ],
         ):
             target.preflight()
+
+    def test_pin_accepts_ssh_keyscan_banner_and_verifies_fingerprint(self):
+        key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        fingerprint = "SHA256:" + "A" * 43
+        record = f"[127.0.0.1]:12345 {key}"
+        banner = "# 127.0.0.1:12345 SSH-2.0-OpenSSH_10.6"
+        target = object.__new__(Target)
+        target.device_id = "device-" + "a" * 20
+        with TemporaryDirectory() as directory:
+            target.known = Path(directory) / "known"
+            with (
+                patch.object(target, "forward", return_value=nullcontext("12345")),
+                patch(
+                    "app.integrations.provisioning.target.run",
+                    side_effect=[f"{banner}\n{record}", f"256 {fingerprint} key (ED25519)"],
+                ),
+            ):
+                target.pin(fingerprint)
+            self.assertEqual(target.known.read_text(), f"{target.device_id} {key}\n")
+
+            for invalid in (
+                banner, f"{record}\n{record}", record.replace("12345", "12346")
+            ):
+                with (
+                    patch.object(target, "forward", return_value=nullcontext("12345")),
+                    patch("app.integrations.provisioning.target.run", return_value=invalid),
+                    self.assertRaisesRegex(Gate, "Invalid SSH host key"),
+                ):
+                    target.pin(fingerprint)
+
+    def test_ssh_quotes_known_hosts_path_with_spaces(self):
+        target = object.__new__(Target)
+        target.device_id = "device-" + "a" * 20
+        with TemporaryDirectory(prefix="Phone Server ") as directory:
+            target.known = Path(directory) / "known"
+            target.known.touch()
+            with (
+                patch.object(target, "forward", return_value=nullcontext("12345")),
+                patch("app.integrations.provisioning.target.run") as run,
+            ):
+                target.ssh(18023, "id -u")
+            self.assertIn(f'-oUserKnownHostsFile="{target.known}"', run.call_args.args)
+            self.assertIn("-oStrictHostKeyChecking=yes", run.call_args.args)
+
+    def test_verify_accepts_new_openssh_capitalization(self):
+        from app.integrations.provisioning.native import VERIFY
+
+        check = next(
+            line for line in VERIFY.splitlines() if "authenticationmethods" in line
+        )
+        grep = check.split(" | ", 1)[1]
+        for value, expected in (
+            ("AuthenticationMethods publickey", 0),
+            ("authenticationmethods publickey", 0),
+            ("AuthenticationMethods publickey,password", 1),
+            ("AuthenticationMethods any", 1),
+        ):
+            result = subprocess.run(shlex.split(grep), input=value + "\n", text=True)
+            self.assertEqual(result.returncode, expected)
 
 
 class Lifecycle(unittest.TestCase):

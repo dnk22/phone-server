@@ -50,7 +50,7 @@ test -s ~/server/state/install.manifest
 test -f ~/server/agent/.complete
 sv status sshd | grep -q '^run:'
 sv status device-agent | grep -q '^run:'
-sshd -T -f ~/server/sshd_config | grep -qx 'authenticationmethods publickey'
+sshd -T -f ~/server/sshd_config | grep -Fxiq 'authenticationmethods publickey'
 """
 
 

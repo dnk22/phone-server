@@ -383,3 +383,20 @@ Automated command: `backend-master/services/automation/.venv/bin/python -m unitt
   Boot still showed `notLaunched=true`. Owner should re-enable Play Protect,
   open Boot once, and continue the existing job. Physical enrollment pending.
   Play Protect setting was reported by owner, not independently measured.
+
+### FIX2 physical installation and live Repair — 2026-12-21
+
+| Check | Status | Evidence |
+|---|---|---|
+| Native bootstrap | PASS (recovered) | All three APKs verified and first-launched. Copied script SHA-256 matched CMS. Existing-profile guard found only a zero-byte regular stock `~/.ssh/authorized_keys`, no managed root/service or active SSH. Preserved it as `~/.ssh/authorized_keys.pre-phone-setup`; the reviewed bootstrap ran with native UID 10224. Python 3.14/OpenSSH 10.6 packages already present. |
+| SSH host authentication | PASS | Termux-displayed ED25519 fingerprint matched independent ADB-forwarded scan. Stock sshd was disabled, package-owned and a regular service file. Verified key-only login and native prerequisites. Fixed stdout banner parsing, strict known-hosts path quoting and capitalization of OpenSSH effective policy. No change to trust requirements. |
+| CMS deployment | PASS (recovered) | Same job on reviewed release `4e47c2972abf…` completed step 3, version 23, groups skipped/completed/skipped/completed. Installer started Agent and enrolled on existing canonical ID `device-19aa23ba9b4eda61a6e9`; adopted runsv retained its down state, so explicitly brought up verified managed sshd through still-pinned bootstrap recovery. The final verification initially rejected capitalized OpenSSH policy; corrected exact case-insensitive match. Retried via authenticated CMS to completed, then stopped only the bootstrap SSH PID after verified USB and LAN SSH. |
+| Fresh stock SSH adoption regression | PASS (fixture) | Installer now runs `sv -w 8 up sshd` only after explicitly authorized stock adoption. Disposable lifecycle fixture verifies backup down marker, one explicit up, repeat install, distinct update, rollback, quarantine and retained data. Regenerated only install.sh manifest pin; new bundle release `5721e9a5af063e81c43986059620a373fe472c12e6a0e7754242d7793e61961c`, actual bundle 245760 bytes. Fresh end-to-end install of this amended script remains untested. |
+| Live Repair | PASS (healthy/no-op) | Authenticated CMS Repair using new manifest completed step 3, version 8, skipped/skipped/skipped/completed. Managed state verified and key-only recovery retained. Controlled missing-artifact repair not yet tested. |
+| SSH over Wi-Fi | PASS | Strict host verification via 192.154.19.100:18022 (UID 10224); sshd and device-agent both running. USB-free 60-second observation four samples at 21:43:54, 21:44:14, 21:44:34, 21:44:54 ICT, all USB absent, Agent running and SSH listening. Actual SSH login after physical unplug succeeded. |
+| Live telemetry | PARTIAL PASS | Master reported current Agent health, supervisor/boot and both enabled services; native RAM used 2575904768 bytes, usable total 6002757632 bytes. Battery fields from native Agent unavailable on unrooted phone. |
+| Regression | PASS | Automation unittest 32/32 (including manifest and SSH regressions); Agent unittest 15/15 from device-agent working directory; `bash -n deploy/device-agent/termux/install.sh`; disposable lifecycle `PHONE_PROVISION_DIR=... python3 deploy/device-agent/termux/test-lifecycle.py` OK; `git diff --check` PASS. |
+
+Boot artifacts verified; physical reboot/unlock and distinct live update,
+rollback and uninstall remain unverified. Keep PR draft until remaining
+mandatory gates are addressed. No physical uninstall authorization.

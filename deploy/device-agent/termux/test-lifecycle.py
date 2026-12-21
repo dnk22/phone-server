@@ -20,7 +20,7 @@ def check(tmp):
     for name, command in {
         "uname": "echo aarch64",
         "flock": "exit 0",
-        "sv": 'echo "run: test"',
+        "sv": 'printf "%s\\n" "$*" >> "$HOME/sv-calls"; echo "run: test"',
         "sshd": "cat $HOME/server/sshd_config",
         "service-daemon": "exit 1",
         "termux-wake-lock": "exit 1",
@@ -58,7 +58,8 @@ def check(tmp):
     )
     (root / "status.sh").write_text("original")
     (service / "sshd").mkdir(parents=True)
-    (service / "sshd/run").write_text("existing server/sshd_config")
+    (service / "sshd/run").write_text("disabled stock sshd")
+    (service / "sshd/down").touch()
     (home / "apps").mkdir()
     (home / "apps/data").write_text("keep")
     env = dict(
@@ -71,6 +72,7 @@ def check(tmp):
         SSH_PORT="18022",
         MASTER_URL="https://example.org",
         AGENT_NAME="Test",
+        ADOPT_DISABLED_SSH="yes",
     )
 
     def run(name):
@@ -78,8 +80,15 @@ def check(tmp):
 
     run("install.sh")
     manifest = (root / "state/install.manifest").read_bytes()
+    assert "-w 8 up sshd" in (home / "sv-calls").read_text().splitlines()
+    assert not (service / "sshd/down").exists()
+    backup = Path(manifest.decode().splitlines()[0])
+    assert (backup / "sshd.down").is_file()
+    managed_sshd = (service / "sshd/run").read_text()
+    assert "server/sshd_config" in managed_sshd
     run("update.sh")
     assert manifest == (root / "state/install.manifest").read_bytes()
+    assert (home / "sv-calls").read_text().splitlines().count("-w 8 up sshd") == 1
     original = (root / "agent").resolve()
     (home / "bin/server-status").unlink()
     run("install.sh")
@@ -102,7 +111,7 @@ def check(tmp):
     assert not (service / "device-agent").exists()
     assert (root / "status.sh").read_text() == "original"
     assert (root / "state/identity.json").read_text() == "sentinel"
-    assert (service / "sshd/run").read_text() == "existing server/sshd_config"
+    assert (service / "sshd/run").read_text() == managed_sshd
     assert (home / "apps/data").read_text() == "keep"
     print("Disposable lifecycle OK")
 
