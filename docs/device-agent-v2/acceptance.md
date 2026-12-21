@@ -349,3 +349,17 @@ Automated command: `backend-master/services/automation/.venv/bin/python -m unitt
   an empty device list, Automation reported zero authorized and unauthorized
   devices, and the USB I/O registry showed controllers only. Need the
   operator to restore USB data connectivity and confirm Android debugging.
+
+- USB recovered on subsequent operator reconnect: ADB authorized Mi 8 Lite
+  serial `1d361ca1`, Android 10, battery 82%; Termux and Widget installed,
+  Boot absent. Automation health reported one authorized device. Phone
+  reached Master over Wi-Fi (one ICMP response); TLS ingress started at the
+  existing certificate-matching address and a CA-verified HTTPS request
+  reached FastAPI (404 for the undefined /health endpoint).
+- `verify_apks()` passed all three cached APK hashes and signers; real
+  `bundle(release())` produced 245760 bytes at reviewed release
+  `4e47c2972abf91ff5178e238b531c59fc0edb9e50dab057b7412e68917f2f8b5`.
+- Existing active install job is waiting at runtime on prior release
+  `927d45c564be…`. Operator must cancel it via authenticated CMS and start
+  a new job against the reviewed release. Physical enrollment and lifecycle
+  remain pending.
