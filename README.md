@@ -13,6 +13,10 @@ Monorepo scaffold cho dashboard, master services, device agent, deploy helpers, 
 - `deploy/`: cấu hình đóng gói và deployment
 - `shared/`: types, constants, config mẫu
 
+## External runtime cleanup
+
+The external editor integrations and their empty workflow-list pages have been retired. Automation (including LAN screen streaming) and Multimedia (Video Download) remain. Local LLM scaffolding is unchanged. See [cleanup and upgrade notes](docs/external-runtime-removal.md).
+
 ## Chạy
 
 Cài dependencies cho từng service và [chuẩn bị PostgreSQL trên máy Master](docs/device-agent-v2/database.md).
