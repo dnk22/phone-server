@@ -129,6 +129,8 @@ launchctl bootstrap "gui/$(id -u)" "$base/da0051-backup/phone-server-postgresql.
    into a fresh compatible instance instead. Never run both on one port.
 
 ### Deployment persistence
+
+The following records describe the original DA-13–15 migrations. The later external-editor cleanup (20261226_0016) removes only the retired workflow features, their menus, permissions and plan associations; see [upgrade notes](../external-runtime-removal.md).
 Versions 20261214_0012 and 0013 move the existing auto.device menu under
 Infrastructure, retain media.workflow under Multimedia and let seed_core
 create auto.workflow under Automation. Feature codes and role grants stay

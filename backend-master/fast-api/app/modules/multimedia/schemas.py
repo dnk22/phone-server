@@ -7,18 +7,6 @@ from pydantic import Field, field_validator
 from app.shared.schemas import APIModel
 
 
-class MultimediaWorkflowSummary(APIModel):
-    name: str
-    type: str
-    version: str
-    status: str
-    updated_at: datetime
-
-
-class MultimediaWorkflowListResponse(APIModel):
-    items: list[MultimediaWorkflowSummary]
-
-
 def validate_media_url(value: str) -> str:
     normalized = value.strip()
     try:
