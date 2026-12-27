@@ -7,7 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.devices.health import DeviceHealth
 from app.domain.devices.models import Device
-from app.domain.streams.models import StreamSession
 
 
 class APIModel(BaseModel):
@@ -108,7 +107,6 @@ class DeviceResponse(APIModel):
     last_seen_at: datetime
     capabilities: dict[str, bool]
     stream_available: bool
-    stream_state: str
 
     @classmethod
     def from_domain(cls, device: Device) -> DeviceResponse:
@@ -131,44 +129,8 @@ class DeviceResponse(APIModel):
             last_seen_at=device.last_seen_at,
             capabilities=capabilities,
             stream_available=device.stream_available,
-            stream_state=device.stream_state,
         )
 
 
 class DeviceListResponse(APIModel):
     items: list[DeviceResponse]
-
-
-class CreateStreamRequest(APIModel):
-    profile: Literal["preview", "focus"] | None = None
-    allow_control: bool = False
-
-
-class StreamViewerResponse(APIModel):
-    ws_url: str
-    token: str
-    expires_at: datetime
-    can_control: bool
-
-
-class StreamSessionResponse(APIModel):
-    session_id: str
-    device_id: str
-    status: str
-    profile: Literal["preview", "focus"]
-    viewer: StreamViewerResponse
-
-    @classmethod
-    def from_domain(cls, session: StreamSession) -> StreamSessionResponse:
-        return cls(
-            session_id=session.session_id,
-            device_id=session.device_id,
-            status=session.status,
-            profile=session.profile,
-            viewer=StreamViewerResponse(
-                ws_url=session.viewer_ws_url,
-                token=session.viewer_token,
-                expires_at=session.viewer_expires_at,
-                can_control=session.allow_control,
-            ),
-        )

@@ -80,6 +80,10 @@ const server = createServer(async (request, response) => {
     /^\/internal\/v1\/stream-sessions\/([^/]+)\/viewer-lease$/,
   );
   try {
+    if (request.method === "GET" && url.pathname === "/internal/v1/stream-sessions") {
+      json(response, 200, { sessions: [...registry.sessions.values()].map(publicSession) });
+      return;
+    }
     if (request.method === "POST" && url.pathname === "/internal/v1/stream-sessions") {
       const input = (await readJson(request)) as CreateSessionInput;
       if (

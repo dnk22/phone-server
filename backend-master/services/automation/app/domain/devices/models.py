@@ -62,9 +62,6 @@ class Device:
     last_seen_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     capabilities: dict[str, bool] = field(default_factory=dict)
     health: DeviceHealth | None = None
-    stream_state: str = "idle"
-    active_session_id: str | None = None
-    selected_stream_transport: StreamTransport | None = None
     agent: AgentPresence | None = field(default=None, repr=False)
     adb_usb: AdbUsbPresence | None = field(default=None, repr=False)
     last_command_result: dict[str, Any] | None = field(default=None, repr=False)

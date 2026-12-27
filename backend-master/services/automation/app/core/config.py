@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -14,19 +13,7 @@ class Settings(BaseSettings):
     PHONE_MASTER_URL: str = ""
     HOST: str = "127.0.0.1"
     PORT: int = 8300
-    SCREEN_STREAM_GATEWAY_INTERNAL_URL: str = "http://127.0.0.1:8301"
-    SCREEN_STREAM_GATEWAY_PUBLIC_URL: str = "ws://127.0.0.1:8301"
-    SCREEN_STREAM_INTERNAL_TOKEN: str = (
-        "local-development-stream-internal-token-change-me"
-    )
-    SCREEN_STREAM_VIEWER_TOKEN_TTL_SECONDS: int = 300
-    SCREEN_STREAM_IDLE_TIMEOUT_SECONDS: int = 10
-    SCREEN_STREAM_GATEWAY_TIMEOUT_SECONDS: float = 5.0
-    SCREEN_STREAM_DEFAULT_PROFILE: Literal["preview", "focus"] = "preview"
-    SCREEN_STREAM_PRODUCER_SOCKET_PATH: str = (
-        "/tmp/phone-server-screen-stream-producer.sock"
-    )
-    SCREEN_STREAM_PRODUCER_TIMEOUT_SECONDS: float = 10.0
+    STREAM_SERVICE_TOKEN: str = "local-development-stream-service-token-change-me"
     # Production devices excluded from provisioning. Comma-separated, set via
     # PHONE_PROTECTED_DEVICE_SERIALS / PHONE_PROTECTED_DEVICE_IDS. Defaults
     # preserve protection for the existing production K20 out of the box.
@@ -47,15 +34,6 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_runtime(self) -> Settings:
-        for name in ("SCREEN_STREAM_INTERNAL_TOKEN",):
-            if len(getattr(self, name)) < 32:
-                raise ValueError(f"{name} must contain at least 32 characters")
-        if not self.SCREEN_STREAM_GATEWAY_PUBLIC_URL.startswith(("ws://", "wss://")):
-            raise ValueError("SCREEN_STREAM_GATEWAY_PUBLIC_URL must be a WebSocket URL")
-        if self.SCREEN_STREAM_IDLE_TIMEOUT_SECONDS < 1:
-            raise ValueError("SCREEN_STREAM_IDLE_TIMEOUT_SECONDS must be positive")
-        if self.SCREEN_STREAM_PRODUCER_TIMEOUT_SECONDS <= 0:
-            raise ValueError("SCREEN_STREAM_PRODUCER_TIMEOUT_SECONDS must be positive")
         if any(
             value <= 0
             for value in (

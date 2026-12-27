@@ -52,6 +52,9 @@ class USBLinks(unittest.IsolatedAsyncioTestCase):
             with patch(
                 "app.modules.infrastructure.usb_links.request",
                 new=AsyncMock(return_value={"raw_ids": {usb_id: usb_id}}),
+            ), patch(
+                "app.modules.infrastructure.usb_links.get_stream_client",
+                return_value=SimpleNamespace(status=AsyncMock(return_value=SimpleNamespace(busy_ids=[]))),
             ):
                 async with sessions() as db, db.begin():
                     self.assertTrue(await bind_usb(db, canonical, usb_id))

@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     MULTIMEDIA_SERVICE_URL: str = "http://127.0.0.1:8200"
     MULTIMEDIA_SERVICE_TIMEOUT_SECONDS: float = 30.0
     AUTOMATION_SERVICE_URL: str = "http://127.0.0.1:8300"
+    STREAM_SERVICE_ENABLED: bool = True
+    STREAM_SERVICE_URL: str = "http://127.0.0.1:8302"
+    STREAM_SERVICE_TOKEN: str = "local-development-stream-service-token-change-me"
+    STREAM_SERVICE_TIMEOUT_SECONDS: float = 40.0
     AGENT_INTERNAL_KEY: str = ""
     AUTOMATION_SERVICE_TIMEOUT_SECONDS: float = 10.0
 
@@ -204,6 +208,8 @@ class Settings(BaseSettings):
             raise ValueError(
                 "MULTIMEDIA_SERVICE_TIMEOUT_SECONDS must be greater than zero"
             )
+        if self.STREAM_SERVICE_TIMEOUT_SECONDS <= 0:
+            raise ValueError("STREAM_SERVICE_TIMEOUT_SECONDS must be positive")
         if self.AUTOMATION_SERVICE_TIMEOUT_SECONDS <= 0:
             raise ValueError(
                 "AUTOMATION_SERVICE_TIMEOUT_SECONDS must be greater than zero"

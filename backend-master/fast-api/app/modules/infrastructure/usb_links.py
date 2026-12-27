@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.database.session import get_db_session
+from app.core.exceptions import AppException
+from app.integrations.stream.client import get_stream_client
 
 from .enrollment import event, lock_identity
 from .models import jobs, nodes
@@ -23,8 +25,13 @@ async def bind_usb(db: AsyncSession, device_id: str, usb_device_id: str) -> bool
     observed = live.get("raw_ids", {})
     if usb_device_id not in observed:
         raise HTTPException(409, "USB device must be connected and authorized")
-    if set(live.get("busy_ids", ())) & {device_id, observed[usb_device_id]}:
-        raise HTTPException(409, "Stop active streams before linking")
+    if get_settings().STREAM_SERVICE_ENABLED:
+        try:
+            status = await get_stream_client().status()
+        except AppException:
+            raise HTTPException(503, "Cannot verify stream state before USB linking") from None
+        if set(status.busy_ids) & {device_id, observed[usb_device_id]}:
+            raise HTTPException(409, "Stop active streams before linking")
     if any(
         raw != usb_device_id and target == device_id for raw, target in observed.items()
     ):

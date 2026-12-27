@@ -13,6 +13,7 @@ class StreamGatewayClient:
             base_url=base_url.rstrip("/"),
             headers={"x-internal-token": internal_token},
             timeout=httpx.Timeout(timeout_seconds),
+            trust_env=False,
             limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
         )
 
@@ -21,6 +22,9 @@ class StreamGatewayClient:
 
     async def create(self, payload: dict[str, object]) -> dict[str, Any]:
         return await self._request("POST", "/internal/v1/stream-sessions", json=payload)
+
+    async def list(self) -> dict[str, Any]:
+        return await self._request("GET", "/internal/v1/stream-sessions")
 
     async def get(self, session_id: str) -> dict[str, Any]:
         return await self._request("GET", f"/internal/v1/stream-sessions/{session_id}")
@@ -62,8 +66,13 @@ class StreamGatewayClient:
         if response.is_success:
             if allow_empty and not response.content:
                 return {}
-            payload = response.json()
-            return payload if isinstance(payload, dict) else {}
+            try:
+                payload = response.json()
+                if not isinstance(payload, dict):
+                    raise ValueError("invalid response")
+            except ValueError as exc:
+                raise ServiceError("STREAM_GATEWAY_UNAVAILABLE", "Invalid gateway response.", status_code=502) from exc
+            return payload
         try:
             payload = response.json()
             error = payload.get("error", {}) if isinstance(payload, dict) else {}

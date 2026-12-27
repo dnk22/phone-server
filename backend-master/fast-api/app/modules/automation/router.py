@@ -11,6 +11,9 @@ from app.integrations.automation.client import (
     AutomationServiceClient,
     get_automation_client,
 )
+from app.integrations.stream.client import (
+    StreamServiceClient, StreamStatus, get_stream_client, optional_stream_status,
+)
 from app.modules.automation.definitions import (
     AUTO_DEVICE_CONTROL,
     AUTO_DEVICE_VIEW,
@@ -47,6 +50,13 @@ setattr(
 )
 
 
+def overlay_stream(device: AutomationDevice, state: StreamStatus | None) -> AutomationDevice:
+    device.stream_available = bool(state and state.ready and device.stream_available)
+    device.capabilities["screen_stream"] = device.stream_available
+    device.stream_state = state.states.get(device.device_id, "idle") if state else "unavailable"
+    return device
+
+
 @router.get(
     "/devices",
     response_model=AutomationDeviceListResponse,
@@ -57,9 +67,15 @@ setattr(
 async def list_automation_devices(
     client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
 ) -> AutomationDeviceListResponse:
-    return AutomationDeviceListResponse.model_validate(
-        await client.get("/api/v1/devices")
-    )
+    payload = await client.get("/api/v1/devices")
+    state = await optional_stream_status()
+    # Automation supplies transport eligibility only; Core adds Stream-owned state.
+    for item in payload.get("items", []):
+        item["stream_state"] = "unavailable"
+    devices = AutomationDeviceListResponse.model_validate(payload)
+    for device in devices.items:
+        overlay_stream(device, state)
+    return devices
 
 
 @router.get(
@@ -73,9 +89,9 @@ async def get_automation_device(
     device_id: str,
     client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
 ) -> AutomationDevice:
-    return AutomationDevice.model_validate(
-        await client.get(f"/api/v1/devices/{device_id}")
-    )
+    payload = await client.get(f"/api/v1/devices/{device_id}")
+    device = AutomationDevice.model_validate(dict(payload, stream_state="unavailable"))
+    return overlay_stream(device, await optional_stream_status())
 
 
 @router.post(
@@ -136,7 +152,7 @@ async def create_automation_device_stream(
     device_id: str,
     payload: AutomationStreamCreate,
     can_control: Annotated[bool, Depends(get_device_stream_control_access)],
-    client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
+    client: Annotated[StreamServiceClient, Depends(get_stream_client)],
 ) -> AutomationStreamSession:
     response = await client.post(
         f"/api/v1/devices/{device_id}/streams",
@@ -155,9 +171,10 @@ async def create_automation_device_stream(
 async def get_automation_device_stream(
     device_id: str,
     session_id: str,
-    client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
+    can_control: Annotated[bool, Depends(get_device_stream_control_access)],
+    client: Annotated[StreamServiceClient, Depends(get_stream_client)],
 ) -> AutomationStreamSession:
-    response = await client.get(f"/api/v1/devices/{device_id}/streams/{session_id}")
+    response = await client.get(f"/api/v1/devices/{device_id}/streams/{session_id}", allow_control=can_control)
     return AutomationStreamSession.model_validate(response)
 
 
@@ -171,7 +188,7 @@ async def get_automation_device_stream(
 async def delete_automation_device_stream(
     device_id: str,
     session_id: str,
-    client: Annotated[AutomationServiceClient, Depends(get_automation_client)],
+    client: Annotated[StreamServiceClient, Depends(get_stream_client)],
 ) -> Response:
     await client.delete(f"/api/v1/devices/{device_id}/streams/{session_id}")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
