@@ -1,8 +1,10 @@
 # Automation Device And Stream Architecture
 
-Automation owns a memory-only live device registry. There is no persistent
-offline inventory: losing the final valid presence source removes the device
-from the registry and from the FE response.
+Automation owns a memory-only live device registry; losing the final valid
+presence source removes the device from that registry. Core's unified
+Infrastructure inventory independently retains enrolled offline nodes (DA-13).
+See [project architecture](../../../docs/project/architecture.md) for current
+versus target service boundaries; Stream remains bundled with Automation today.
 
 ## Presence
 

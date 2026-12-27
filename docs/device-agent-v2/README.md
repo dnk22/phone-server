@@ -1,6 +1,8 @@
 # Device Agent V2 — approved implementation program
+
+For current project-wide intent and workflow, start at [project overview](../project/overview.md), [architecture](../project/architecture.md) and [execution harness](../engineering/harness.md). This document retains the original domain program and authorization history, not a new task admission.
 Approved by project owner 2026-12-13. Baseline dev @ 63a3835498356aeaa0f6be3e620952fd59983f57. DA-00.5 passed on macOS. DA-00.5.1 migrated Phone Server to Postgres.app with shared EDB removal pending. See the roadmap for V2 development acceptance and outstanding physical gates.
-Read in order:
+For work on this V2 program, read the relevant sources in order (not a default read set for unrelated tasks):
 1. [Architecture](architecture.md) — DA-00 decisions, source and deployment boundaries.
 2. [Contracts](contracts.md) — identity, enrollment, protocol, telemetry, commands and Master.
 3. [Master local PostgreSQL](database.md) — DA-00.5, replace Supabase-hosted DB on Master Mac before enrollment/inventory.

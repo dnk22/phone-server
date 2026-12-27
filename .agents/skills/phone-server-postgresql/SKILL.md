@@ -1,13 +1,11 @@
 ---
 name: phone-server-postgresql
-description: Configure, audit, migrate, test, back up or relocate the dedicated self-hosted PostgreSQL service and Alembic schema for Phone Server Master.
+description: Configure, audit, migrate, back up, restore or test the project-dedicated PostgreSQL cluster and Core Alembic schema without touching other databases.
 ---
 # PostgreSQL workflow
-Read docs/device-agent-v2/database.md, architecture.md and acceptance.md. Check actual implementation/branch before running any command.
-- Reuse installed compatible PostgreSQL binaries. Dedicated phone-server cluster, port 5433 preferred/configurable, own PGDATA/service/logs outside Git, loopback, SCRAM, non-superuser app role; separate dev/test DBs. Audit existing project cluster first; do not touch shared 5432 or other clusters. Never initdb over an existing directory.
-- On macOS, Postgres.app alone manages Phone Server. Use its UI for start/stop and login settings. Do not install a project LaunchAgent or use pg_ctl on that instance. On other hosts choose the native service manager. Keep backend and Agent startup/shutdown independent. Verify actual PGDATA, PID, port, service identity and readiness before lifecycle changes. Do not run multiple supervisors or restart another service on port conflict. Preserve data and credentials.
-- Read deploy/postgresql/README.md before using make db-status, db-backup or db-restore. Verify loopback, cluster identity and owner. Use protected libpq credentials, explicit application URLs and fresh disposable restore targets only.
-- DATABASE_URL (asyncpg) and MIGRATION_DATABASE_URL (psycopg, optional) target the same intended DB. Check env precedence and redacted URLs, never print secrets. Use native SQLAlchemy pooling; remove only verified obsolete Supabase workarounds. No cloud fallback or remote data changes.
-- Use Alembic online migration, existing schema verification, catalog sync, seed and interactive admin CLI. Do not use metadata.create_all or migrate at startup. Migration 0006 uses live data; offline SQL generation limitation is documented. For existing deployments preserve data, pause writers, verify logical dumps and compare restored data before resuming writes. Use fresh schema + seed on empty development installs.
-- Test on isolated test DB; check role, loopback listener, Alembic head, constraints, login/refresh/RBAC and readiness. Verify BE restart keeps DB PID/data; test safe dedicated DB restart, outage/recovery and backup/restore into disposable DB. Confirm shared services unchanged.
-- Use logical pg_dump/pg_restore to move across hosts; recreate roles separately, verify compatible versions/extensions, keep source intact and preserve Master secrets. Do not copy physical PGDATA across architectures or overwrite active DB. Record real evidence and blockers.
+
+- Follow harness and graph database route. Read V2 database decisions and deploy/postgresql/README.md before using commands. Verify exact intended host/port/PGDATA/role and recovery plan; never touch unrelated 5432.
+- Preserve dedicated loopback cluster, SCRAM and non-superuser app role. Postgres.app owns macOS lifecycle; native supervisor elsewhere. Do not manage lifecycle from BE, create a second supervisor, initdb over existing data or change remote Supabase.
+- Runtime and migration URLs must target the same intended DB; use redacted logs and protected libpq credentials. Use existing Alembic online migration, schema verification, catalog sync and seed/admin flow. No startup migration, metadata.create_all or rewriting applied migrations.
+- Test fresh and upgrade paths on disposable databases, schema/head/constraints/catalog/grant preservation, auth/readiness, restart independence and backup/restore as applicable. Pause writers and verify logical backup before authorized real upgrade; restore into new compatible target, not existing live DB. Preserve keys/secrets, source and rollback path.
+- Record exact checks, environment and remaining blockers through H-04/H-05. Physical/lifecycle acceptance only when observed.
