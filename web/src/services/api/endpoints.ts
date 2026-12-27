@@ -47,7 +47,6 @@ export const API_ENDPOINTS = {
       `/automation/devices/${deviceId}/streams`,
     deviceStream: (deviceId: string, sessionId: string) =>
       `/automation/devices/${deviceId}/streams/${sessionId}`,
-    workflows: '/automation/workflows',
   },
   multimedia: {
     videoDownloads: '/multimedia/video-downloads',
@@ -55,7 +54,6 @@ export const API_ENDPOINTS = {
     videoDownloadJob: (jobId: string) => `/multimedia/video-downloads/${jobId}`,
     cancelVideoDownloadJob: (jobId: string) =>
       `/multimedia/video-downloads/${jobId}/cancel`,
-    workflows: '/multimedia/workflows',
   },
   navigation: {
     menus: '/navigation/menus',

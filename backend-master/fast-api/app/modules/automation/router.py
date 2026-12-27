@@ -14,14 +14,12 @@ from app.integrations.automation.client import (
 from app.modules.automation.definitions import (
     AUTO_DEVICE_CONTROL,
     AUTO_DEVICE_VIEW,
-    AUTO_WORKFLOW_LIST,
 )
 from app.modules.automation.schemas import (
     AutomationDevice,
     AutomationDeviceListResponse,
     AutomationStreamCreate,
     AutomationStreamSession,
-    AutomationWorkflowListResponse,
 )
 from app.modules.identity.dependencies import AuthContext
 from app.modules.infrastructure.models import jobs
@@ -47,17 +45,6 @@ async def get_device_stream_control_access(
 setattr(
     get_device_stream_control_access, PERMISSION_DEFINITION_ATTR, AUTO_DEVICE_CONTROL
 )
-
-
-@router.get(
-    "/workflows",
-    response_model=AutomationWorkflowListResponse,
-    operation_id="listAutomationWorkflows",
-    dependencies=[Depends(require_permission(AUTO_WORKFLOW_LIST))],
-    responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
-)
-async def list_automation_workflows() -> AutomationWorkflowListResponse:
-    return AutomationWorkflowListResponse(items=[])
 
 
 @router.get(

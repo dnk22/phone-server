@@ -9,20 +9,6 @@ AUTOMATION_PRODUCT = ProductDefinition(
     name="Automation",
 )
 
-AUTO_WORKFLOW_FEATURE = FeatureDefinition(
-    code="auto.workflow",
-    name="Workflow",
-    description="Manage automation workflows",
-    product=AUTOMATION_PRODUCT,
-)
-
-AUTO_WORKFLOW_LIST = PermissionDefinition(
-    code="auto.workflow.list",
-    name="View workflows",
-    description="View automation workflows",
-    feature=AUTO_WORKFLOW_FEATURE,
-)
-
 AUTO_DEVICE_FEATURE = FeatureDefinition(
     code="auto.device",
     name="Devices",

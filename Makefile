@@ -25,8 +25,6 @@ WORKER_DIR := device-agent
 WORKER_VENV := $(WORKER_DIR)/.venv
 WORKER_PYTHON := $(WORKER_VENV)/bin/python
 
-N8N_DIR := backend-master/runtimes/n8n
-COMFYUI_DIR := backend-master/runtimes/comfyui
 RUN_PROCESSES := python3 tooling/scripts/run_processes.py
 
 WEB_HOST ?= 0.0.0.0
@@ -62,9 +60,7 @@ ADB_SERVER_PORT ?= 5037
 	db-status db-backup db-restore \
 	media-install media-run media-build \
 	automation-install automation-run automation-build \
-	worker-install worker-run worker-build \
-	n8n-install n8n-run n8n-update \
-	comfyui-install comfyui-run comfyui-update
+	worker-install worker-run worker-build
 
 
 # ============================================================
@@ -233,31 +229,3 @@ worker-run:
 
 worker-build:
 	$(WORKER_PYTHON) -m compileall $(WORKER_DIR)/app
-
-
-# ============================================================
-# n8n Runtime
-# ============================================================
-
-n8n-install:
-	$(N8N_DIR)/scripts/install.sh
-
-n8n-run:
-	$(N8N_DIR)/scripts/start.sh
-
-n8n-update:
-	$(N8N_DIR)/scripts/update.sh
-
-
-# ============================================================
-# ComfyUI Runtime
-# ============================================================
-
-comfyui-install:
-	$(COMFYUI_DIR)/scripts/install.sh
-
-comfyui-run:
-	$(COMFYUI_DIR)/scripts/start.sh
-
-comfyui-update:
-	$(COMFYUI_DIR)/scripts/update.sh

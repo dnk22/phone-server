@@ -14,10 +14,9 @@ __pycache__/
 .vscode/tasks.json
 coverage/
 logs/
+# Protect legacy local runtime data from accidental commits; no runtime is managed.
 backend-master/data/n8n/*
-!backend-master/data/n8n/.gitkeep
 backend-master/data/comfyui/*
-!backend-master/data/comfyui/.gitkeep
 backend-master/data/models/*
 !backend-master/data/models/.gitkeep
 backend-master/data/media/*

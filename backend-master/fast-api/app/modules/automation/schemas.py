@@ -6,17 +6,6 @@ from pydantic import Field
 from app.shared.schemas import APIModel
 
 
-class AutomationWorkflowSummary(APIModel):
-    name: str
-    version: str
-    status: str
-    updated_at: datetime
-
-
-class AutomationWorkflowListResponse(APIModel):
-    items: list[AutomationWorkflowSummary]
-
-
 class AutomationBatteryHealth(APIModel):
     level_percent: int | None
     charging: bool | None
