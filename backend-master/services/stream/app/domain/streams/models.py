@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from app.domain.devices.models import StreamTransport
+StreamTransport = Literal["adb_usb", "adb_tcpip"]
 
 StreamProfile = Literal["preview", "focus"]
 

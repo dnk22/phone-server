@@ -5,7 +5,9 @@ export class ProducerRuntime {
   private readonly sessions = new Map<string, SessionRuntime>();
 
   async start(input: StartStreamInput): Promise<Record<string, unknown>> {
-    if (this.sessions.has(input.sessionId)) throw new Error("stream session already exists");
+    if (this.sessions.has(input.sessionId) || [...this.sessions.values()].some((session) => session.status().device_id === input.deviceId)) {
+      throw new Error("stream session already exists for device");
+    }
     const session = new SessionRuntime(input, createScrcpyAdapter(), (sessionId) => {
       this.sessions.delete(sessionId);
     });

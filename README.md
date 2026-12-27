@@ -13,7 +13,8 @@ Current source layout below is not a claim of independent deployment or WAN read
 - `web/`: React + Vite + TypeScript
 - `backend-master/fast-api/`: Core FastAPI public boundary
 - `backend-master/services/multimedia/`: independent Multimedia service
-- `backend-master/services/automation/`: Automation FastAPI, stream gateway, and Master stream producer
+- `backend-master/services/automation/`: Automation FastAPI, live node inventory and fixed operations
+- `backend-master/services/stream/`: independent Stream API, Node Gateway and Producer
 - `device-agent/`: Native Termux Device Agent V2
 - `shared/contracts/screen-stream/`: pure TypeScript screen-stream protocol source
 - `deploy/`: cấu hình đóng gói và deployment
@@ -21,7 +22,7 @@ Current source layout below is not a claim of independent deployment or WAN read
 
 ## External runtime cleanup
 
-The external editor integrations and their empty workflow-list pages have been retired. Automation (including LAN screen streaming) and Multimedia (Video Download) remain. Local LLM scaffolding is unchanged. See [cleanup and upgrade notes](docs/external-runtime-removal.md).
+The external editor integrations and their empty workflow-list pages have been retired. Automation, Stream (USB/private LAN screen/control) and Multimedia (Video Download) remain. Local LLM scaffolding is unchanged. See [cleanup and upgrade notes](docs/external-runtime-removal.md).
 
 ## Chạy
 
@@ -39,7 +40,8 @@ Nếu muốn chạy riêng từng phần, dùng các target:
 
 - `make web-run`
 - `make backend-run`
-- `make automation-run`
+- `make automation-run` — Python-only device management
+- `make stream-install`, `make stream-run`, `make stream-build` — optional [Stream service](backend-master/services/stream/README.md)
 - `make agent-ingress` for a separately configured TLS listener
 
 ## Device Agent V2 — approved roadmap

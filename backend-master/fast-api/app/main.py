@@ -15,6 +15,7 @@ from app.database.engine import dispose_engine
 from app.database.session import check_database_connection
 from app.integrations.automation import close_automation_client
 from app.integrations.multimedia import close_multimedia_client
+from app.integrations.stream.client import close_stream_client
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
     await close_automation_client()
+    await close_stream_client()
     await close_multimedia_client()
     await dispose_engine()
 

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.authorization.dependencies import require_permission, require_system_admin
 from app.database.session import get_db_session
+from app.integrations.stream.client import optional_stream_status
 from app.modules.automation.schemas import AutomationDeviceHealth
 from app.modules.identity.dependencies import AuthContext
 
@@ -143,7 +144,16 @@ async def inventory(db, device_id=None):
         live = await request("/inventory")
     except HTTPException:
         live = None
+    # This check does not affect Agent/USB presence or provisioning.
+    stream = await optional_stream_status() if live else None
     result = compose(rows, live, device_id)
+    if stream is None:
+        for node in result:
+            node.stream_available = False
+            if node.snapshot:
+                capabilities = node.snapshot.device.get("capabilities")
+                if isinstance(capabilities, dict):
+                    node.snapshot.device["capabilities"] = dict(capabilities, screen_stream=False)
     if result:
         # An observed local install remains meaningful while the Agent is disconnected.
         history = (

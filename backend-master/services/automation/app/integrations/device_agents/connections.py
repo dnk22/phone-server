@@ -174,10 +174,7 @@ async def inventory():
 async def usb():
     devices = get_container().devices
     identities = await devices.usb_identities()
-    busy = [
-        d.device_id for d in await devices.list() if d.active_session_id is not None
-    ]
-    return {"ids": list(identities.values()), "raw_ids": identities, "busy_ids": busy}
+    return {"ids": list(identities.values()), "raw_ids": identities}
 
 
 @router.post("/{device_id}/disconnect")

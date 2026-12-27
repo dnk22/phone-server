@@ -24,7 +24,6 @@ async def list_devices(
     container: Container = Depends(get_container),
 ) -> DeviceListResponse:
     devices = await container.devices.list()
-    await container.streams.refresh_device_states(devices)
     return DeviceListResponse(
         items=[DeviceResponse.from_domain(item) for item in devices]
     )
@@ -35,7 +34,6 @@ async def get_device(
     device_id: str, container: Container = Depends(get_container)
 ) -> DeviceResponse:
     device = await container.devices.get(device_id)
-    await container.streams.refresh_device_states([device])
     return DeviceResponse.from_domain(device)
 
 

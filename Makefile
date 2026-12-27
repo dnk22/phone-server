@@ -18,8 +18,11 @@ AUTOMATION_DIR := backend-master/services/automation
 AUTOMATION_VENV := $(AUTOMATION_DIR)/.venv
 AUTOMATION_PYTHON := $(AUTOMATION_VENV)/bin/python
 
-AUTOMATION_STREAM_DIR := $(AUTOMATION_DIR)/screen-stream-gateway
-AUTOMATION_PRODUCER_DIR := $(AUTOMATION_DIR)/screen-stream-producer
+STREAM_DIR := backend-master/services/stream
+STREAM_VENV := $(STREAM_DIR)/.venv
+STREAM_PYTHON := $(STREAM_VENV)/bin/python
+STREAM_GATEWAY_DIR := $(STREAM_DIR)/gateway
+STREAM_PRODUCER_DIR := $(STREAM_DIR)/producer
 
 WORKER_DIR := device-agent
 WORKER_VENV := $(WORKER_DIR)/.venv
@@ -36,10 +39,15 @@ MEDIA_HOST ?= 0.0.0.0
 MEDIA_PORT ?= 8200
 AUTOMATION_HOST ?= 127.0.0.1
 AUTOMATION_PORT ?= 8300
-AUTOMATION_STREAM_HOST ?= 127.0.0.1
-AUTOMATION_STREAM_PORT ?= 8301
-SCREEN_STREAM_GATEWAY_INTERNAL_URL ?= http://127.0.0.1:$(AUTOMATION_STREAM_PORT)
-SCREEN_STREAM_GATEWAY_PUBLIC_URL ?= ws://127.0.0.1:$(AUTOMATION_STREAM_PORT)
+AUTOMATION_SERVICE_URL ?= http://127.0.0.1:$(AUTOMATION_PORT)
+STREAM_API_HOST ?= 127.0.0.1
+STREAM_API_PORT ?= 8302
+STREAM_SERVICE_URL ?= http://127.0.0.1:$(STREAM_API_PORT)
+STREAM_SERVICE_TOKEN ?= local-development-stream-service-token-change-me
+STREAM_GATEWAY_HOST ?= 127.0.0.1
+STREAM_GATEWAY_PORT ?= 8301
+SCREEN_STREAM_GATEWAY_INTERNAL_URL ?= http://127.0.0.1:$(STREAM_GATEWAY_PORT)
+SCREEN_STREAM_GATEWAY_PUBLIC_URL ?= ws://127.0.0.1:$(STREAM_GATEWAY_PORT)
 SCREEN_STREAM_INTERNAL_TOKEN ?= local-development-stream-internal-token-change-me
 SCREEN_STREAM_PRODUCER_SOCKET_PATH ?= /tmp/phone-server-screen-stream-producer.sock
 SCREEN_STREAM_PRODUCER_ADAPTER ?= scrcpy
@@ -60,6 +68,7 @@ ADB_SERVER_PORT ?= 5037
 	db-status db-backup db-restore \
 	media-install media-run media-build \
 	automation-install automation-run automation-build \
+	stream-install stream-run stream-build \
 	worker-install worker-run worker-build
 
 
@@ -72,12 +81,16 @@ install:
 	$(MAKE) backend-install
 	$(MAKE) media-install
 	$(MAKE) automation-install
+	$(MAKE) stream-install
 	$(MAKE) worker-install
 
 run:
 	@CORE_INTERNAL_URL=$(CORE_INTERNAL_URL) \
-	SCREEN_STREAM_GATEWAY_HOST=$(AUTOMATION_STREAM_HOST) \
-	SCREEN_STREAM_GATEWAY_PORT=$(AUTOMATION_STREAM_PORT) \
+	AUTOMATION_SERVICE_URL=$(AUTOMATION_SERVICE_URL) \
+	STREAM_SERVICE_URL=$(STREAM_SERVICE_URL) \
+	STREAM_SERVICE_TOKEN=$(STREAM_SERVICE_TOKEN) \
+	SCREEN_STREAM_GATEWAY_HOST=$(STREAM_GATEWAY_HOST) \
+	SCREEN_STREAM_GATEWAY_PORT=$(STREAM_GATEWAY_PORT) \
 	SCREEN_STREAM_GATEWAY_INTERNAL_URL=$(SCREEN_STREAM_GATEWAY_INTERNAL_URL) \
 	SCREEN_STREAM_GATEWAY_PUBLIC_URL=$(SCREEN_STREAM_GATEWAY_PUBLIC_URL) \
 	SCREEN_STREAM_INTERNAL_TOKEN=$(SCREEN_STREAM_INTERNAL_TOKEN) \
@@ -92,14 +105,16 @@ run:
 		--process "Core API::$(BACKEND_DIR)::.venv/bin/python -m uvicorn app.main:app --reload --host $(BACKEND_HOST) --port $(BACKEND_PORT)" \
 		--process "Multimedia API::$(MEDIA_DIR)::.venv/bin/python -m uvicorn app.main:app --reload --host $(MEDIA_HOST) --port $(MEDIA_PORT)" \
 		--process "Automation API::$(AUTOMATION_DIR)::.venv/bin/python -m uvicorn app.main:app --reload --host $(AUTOMATION_HOST) --port $(AUTOMATION_PORT)" \
-		--process "Stream Gateway::$(AUTOMATION_STREAM_DIR)::npm run dev" \
-		--process "Stream Producer::$(AUTOMATION_PRODUCER_DIR)::npm run dev"
+		--process "Stream API::$(STREAM_DIR)::.venv/bin/python -m uvicorn app.main:app --host $(STREAM_API_HOST) --port $(STREAM_API_PORT)" \
+		--process "Stream Gateway::$(STREAM_GATEWAY_DIR)::npm run dev" \
+		--process "Stream Producer::$(STREAM_PRODUCER_DIR)::npm run dev"
 
 build:
 	$(MAKE) web-build
 	$(MAKE) backend-build
 	$(MAKE) media-build
 	$(MAKE) automation-build
+	$(MAKE) stream-build
 	$(MAKE) worker-build
 
 
@@ -174,24 +189,38 @@ media-build:
 
 
 # ============================================================
-# Automation Service
-#
-# Includes:
-# - Python Automation FastAPI
-# - Node Stream Gateway
+# Automation Service — live device inventory and fixed operations
 # ============================================================
 
 automation-install:
 	python3 -m venv $(AUTOMATION_VENV)
 	$(AUTOMATION_PYTHON) -m pip install --upgrade pip
 	$(AUTOMATION_PYTHON) -m pip install -r $(AUTOMATION_DIR)/requirements.txt
-	npm install --prefix $(AUTOMATION_STREAM_DIR)
-	npm install --prefix $(AUTOMATION_PRODUCER_DIR)
 
 automation-run:
-	@CORE_INTERNAL_URL=$(CORE_INTERNAL_URL) \
-	SCREEN_STREAM_GATEWAY_HOST=$(AUTOMATION_STREAM_HOST) \
-	SCREEN_STREAM_GATEWAY_PORT=$(AUTOMATION_STREAM_PORT) \
+	@cd $(AUTOMATION_DIR) && CORE_INTERNAL_URL=$(CORE_INTERNAL_URL) STREAM_SERVICE_TOKEN=$(STREAM_SERVICE_TOKEN) exec .venv/bin/python -m uvicorn app.main:app \
+		--reload --host $(AUTOMATION_HOST) --port $(AUTOMATION_PORT)
+
+automation-build:
+	$(AUTOMATION_PYTHON) -m compileall $(AUTOMATION_DIR)/app
+
+
+# ============================================================
+# Stream Service — API, Gateway, Producer as a single optional unit
+# ============================================================
+
+stream-install:
+	python3 -m venv $(STREAM_VENV)
+	$(STREAM_PYTHON) -m pip install -r $(STREAM_DIR)/requirements.txt
+	npm ci --prefix $(STREAM_GATEWAY_DIR)
+	npm ci --prefix $(STREAM_PRODUCER_DIR)
+
+stream-run:
+	@AUTOMATION_SERVICE_URL=$(AUTOMATION_SERVICE_URL) \
+	STREAM_SERVICE_URL=$(STREAM_SERVICE_URL) \
+	STREAM_SERVICE_TOKEN=$(STREAM_SERVICE_TOKEN) \
+	SCREEN_STREAM_GATEWAY_HOST=$(STREAM_GATEWAY_HOST) \
+	SCREEN_STREAM_GATEWAY_PORT=$(STREAM_GATEWAY_PORT) \
 	SCREEN_STREAM_GATEWAY_INTERNAL_URL=$(SCREEN_STREAM_GATEWAY_INTERNAL_URL) \
 	SCREEN_STREAM_GATEWAY_PUBLIC_URL=$(SCREEN_STREAM_GATEWAY_PUBLIC_URL) \
 	SCREEN_STREAM_INTERNAL_TOKEN=$(SCREEN_STREAM_INTERNAL_TOKEN) \
@@ -202,14 +231,14 @@ automation-run:
 	ADB_SERVER_HOST=$(ADB_SERVER_HOST) \
 	ADB_SERVER_PORT=$(ADB_SERVER_PORT) \
 	$(RUN_PROCESSES) \
-		--process "Automation API::$(AUTOMATION_DIR)::.venv/bin/python -m uvicorn app.main:app --reload --host $(AUTOMATION_HOST) --port $(AUTOMATION_PORT)" \
-		--process "Stream Gateway::$(AUTOMATION_STREAM_DIR)::npm run dev" \
-		--process "Stream Producer::$(AUTOMATION_PRODUCER_DIR)::npm run dev"
+		--process "Stream API::$(STREAM_DIR)::.venv/bin/python -m uvicorn app.main:app --host $(STREAM_API_HOST) --port $(STREAM_API_PORT)" \
+		--process "Stream Gateway::$(STREAM_GATEWAY_DIR)::npm run dev" \
+		--process "Stream Producer::$(STREAM_PRODUCER_DIR)::npm run dev"
 
-automation-build:
-	$(AUTOMATION_PYTHON) -m compileall $(AUTOMATION_DIR)/app
-	npm run build --prefix $(AUTOMATION_STREAM_DIR)
-	npm run build --prefix $(AUTOMATION_PRODUCER_DIR)
+stream-build:
+	$(STREAM_PYTHON) -m compileall $(STREAM_DIR)/app
+	npm run build --prefix $(STREAM_GATEWAY_DIR)
+	npm run build --prefix $(STREAM_PRODUCER_DIR)
 
 
 # ============================================================

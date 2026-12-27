@@ -44,7 +44,7 @@ export class SessionRegistry {
   constructor(private readonly onIdle: (sessionId: string) => void) {}
 
   create(input: CreateSessionInput): StreamSession {
-    if (this.sessions.has(input.session_id)) {
+    if (this.sessions.has(input.session_id) || [...this.sessions.values()].some((session) => session.deviceId === input.device_id)) {
       throw new Error("STREAM_ALREADY_ACTIVE");
     }
     const session: StreamSession = {

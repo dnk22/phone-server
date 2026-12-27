@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.devices.router import router as devices_router
-from app.api.streams.router import router as streams_router
+from app.api.stream_targets import router as stream_targets_router
 from app.core.errors import register_exception_handlers
 from app.dependencies import close_container, get_container
 from app.integrations.device_agents.connections import router as node_router
@@ -28,8 +28,8 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Automation Service", version="0.1.0", lifespan=lifespan)
     register_exception_handlers(app)
     app.include_router(devices_router)
+    app.include_router(stream_targets_router)
     app.include_router(node_router)
-    app.include_router(streams_router)
 
     @app.get("/health")
     async def health() -> dict[str, object]:

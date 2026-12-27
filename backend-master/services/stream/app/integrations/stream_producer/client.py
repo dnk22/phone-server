@@ -50,7 +50,7 @@ class StreamProducerClient:
                     status_code=409,
                 )
             return response
-        except (OSError, ValueError, json.JSONDecodeError) as exc:
+        except (OSError, TimeoutError, ValueError, json.JSONDecodeError) as exc:
             raise ServiceError(
                 "STREAM_PRODUCER_UNAVAILABLE",
                 "Master screen stream producer returned an invalid response.",
@@ -58,4 +58,7 @@ class StreamProducerClient:
             ) from exc
         finally:
             writer.close()
-            await writer.wait_closed()
+            try:
+                await writer.wait_closed()
+            except OSError:
+                pass
