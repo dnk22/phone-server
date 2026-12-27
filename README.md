@@ -1,6 +1,12 @@
-# k20-farm-monorepo
+# Phone Server — Device Automation
 
-Monorepo scaffold cho dashboard, master services, device agent, deploy helpers, và shared config.
+Self-hosted device infrastructure platform: native Android/Termux VPS-like nodes, one logical Master and selectable services.
+
+- [Project overview](docs/project/overview.md): goal, roles, capability and current/target status.
+- [Architecture](docs/project/architecture.md): deployment profiles, ownership, stream and WAN direction.
+- [Agent entrypoint](AGENTS.md), [execution harness](docs/engineering/harness.md) and [documentation graph](docs/README.md): scope routing, verification loop and handoff.
+
+Current source layout below is not a claim of independent deployment or WAN readiness.
 
 ## Cấu trúc
 

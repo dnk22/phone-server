@@ -1,14 +1,17 @@
 ---
 name: phone-server-fastapi
-description: Develop or review FastAPI Core and internal Python services, SQLAlchemy/SQLModel/Alembic changes, API contracts, authorization, Agent enrollment and inventory integration.
+description: Develop or review Core FastAPI, internal Python services, auth/RBAC, enrollment/inventory, deployment jobs, API schemas and catalog integration.
 ---
 # Backend workflow
-- Inspect backend-master/fast-api and the affected backend-master/services module. Read relevant README and V2 contract docs. Follow current module/router/service/repository/schema conventions, async SQLAlchemy and typed Pydantic schemas. Do not introduce generic layers without need.
-- Core is the public auth/RBAC boundary; internal services own their domain logic and must not be indiscriminately exposed. Use existing permission definitions and catalog collection, user/session semantics and HttpOnly cookies. Check ownership/authorization on every target; do not trust client or Agent capability claims.
-- Keep database ownership single, inventory persistent and live presence ephemeral as V2 specifies. Use migrations, not startup schema creation. Use the PostgreSQL skill for database changes; run only against intended isolated test DB.
-- Validate typed API and protocol inputs, timeouts, bounded concurrency, safe errors, credential redaction; no blocking subprocess or network work on event loop. Never send arbitrary shell commands.
-- For API changes export/check generated OpenAPI with existing scripts, verify permissions/catalog and update frontend contract consumers. Do not edit openapi.json manually.
-- Run focused Python tests with the existing venv, compile/import smoke, relevant migration/schema/catalog checks, and API success/failure/authorization regression. Inspect actual commands in README/Makefile; don't claim skipped checks passed.
 
-## DA-13–DA-15 backend
-Follow approved spec: Core merges durable enrollment with same registry's fresh authorized USB/Agent presence. Do not invent identity or broaden RBAC; explicit capability and transport checks on server. Durable PostgreSQL deployment jobs/steps/logs/actor/gates owned by Core; internal Automation executes bounded fixed operations. Define atomic claims, per-target exclusivity, manual gate version/recheck, safe cancellation, recovery/reconciliation, idempotent retries, retention/redaction. Never accept untrusted commands/URLs or expose private tokens. Test migration, conflicting requests, stale confirmation, crash/disconnect and permission failure. Generate OpenAPI with official scripts.
+- Follow the project harness and graph core, automation or multimedia route. Read the Core/service READMEs and relevant V2 contracts; use the PostgreSQL skill for persistence/migrations.
+- Inspect actual router/service/repository/schema dependencies. Maintain Core authorization and durable ownership; Automation live presence and fixed operation execution; optional services own their domain logic. Check ownership/permission/target at server boundary, never trust UI or Agent claims.
+- Preserve typed validation, bounded timeouts/concurrency, safe errors, redaction and async nonblocking IO. For provisioning, follow DA-13–15 verified fixed operations, exclusive target, gate version/recheck, cancellation/reconciliation and audit; no arbitrary commands or untrusted artifacts.
+- Keep permission definitions, catalog, navigation, http schemas and FE consumers aligned. Export/check generated OpenAPI using existing scripts, not manual edits.
+- Run focused success/failure/authorization and service-absence regressions as applicable, compile/import, catalog/contract and isolated migration tests. Record exact results through H-04. Verify real process behavior separately.
+
+## Python / API checklist
+
+- Use the repository's Pydantic/SQLModel and injected dependencies for typed request/response boundaries; don't expose ORM/private fields wholesale. Separate validation, authorization and transaction/business logic; retain stable HTTP status/error contracts. Bound pagination and payloads; distinguish missing optional service from authorization denial.
+- Reuse application-lifetime clients/pools and close via existing lifespan design; request-scoped sessions must close/rollback on errors and must not be shared across concurrent tasks. Use nonblocking clients in async paths; move bounded blocking work to appropriate existing worker/thread mechanism. Propagate timeout/cancellation and avoid long-lived DB transactions during remote IO.
+- Test using existing pytest/HTTPX patterns with dependency overrides isolated and restored; assert durable effects and denial/error paths, not only status codes. Check installed FastAPI version before applying newer APIs; no new dependency syntax or packages as part of unrelated changes. Apply security route when auth, credentials, input or exposure changes.
