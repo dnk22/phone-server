@@ -9,3 +9,7 @@ description: Develop or verify screen streaming, ADB/scrcpy producer, Gateway, s
 - Only authorized USB and verified private LAN ADB are supported now. WAN presence is not WAN ADB or public streaming. Retain REMOTE_ADB_TRANSPORT_UNAVAILABLE until approved transport exists; never expose raw ADB, ingest/internal REST or producer IPC. Cloudflare ingress alone does not solve device transport.
 - Reuse canonical identity and existing viewport/state across Nodes and Screen Streaming. One expanded node, stable viewer across polling/tabs, cleanup on collapse/unmount, actual resolution/capability; do not couple deployment eligibility to stream success.
 - Run producer/gateway typecheck/build, shared contract and FE tests, mock plumbing where applicable, actual authorized USB/LAN regression and separate WAN tests only if scoped. A mock or browser build is not physical evidence. Record H-04 gates and blockers. Do not move source/lifecycle or choose WAN transport without approved task.
+
+## Runtime and transport checks
+
+Use the nodejs route for Gateway/Producer runtime mechanics, ui-design for operator presentation, system-design/infrastructure/security for a separately approved service split or WAN design. Check per-viewer isolation, queue bounds, capture/decoder recovery and cleanup under a stalled/disconnected viewer; record actual frame latency and resource usage only when measured. Preserve the shared binary/control contract and test both USB and private LAN as applicable. Do not treat generic WebSocket or tunnel success as proof of scrcpy WAN.
