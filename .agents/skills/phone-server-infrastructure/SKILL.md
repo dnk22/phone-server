@@ -17,3 +17,5 @@ Use the infrastructure graph route and project architecture. Agent-specific boot
 ## Acceptance
 
 For the affected profile check preflight, isolated start/readiness, missing optional service, stop/restart, data preservation, network exposure and rollback/recovery. Run real platform/network checks only with explicit scope and target authorization; log their results separately from builds and mocks. Never interrupt unrelated hosts or the protected phone to simulate failure.
+
+For CE work, independent extension setup is a reviewed deployment unit; use actual platform readiness and assisted consent, never a generic package runner. Removing an active route requires verified alternate recovery.

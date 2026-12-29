@@ -13,3 +13,5 @@ description: Develop, provision or verify native Termux Device Agent V2, identit
 ## Platform checks
 
 Use infrastructure for host and supervisor decisions and security for credentials/enrollment changes. Distinguish intentional stop, OS process death, transport loss and expired/revoked enrollment; no automatic destructive repair or broad command fallback. Evaluate actual Android version/OEM background and boot behavior, ABI, battery/thermal/storage headroom. Keep native operations bounded and logs redacted; real boot/force-stop/reconnect behavior requires approved device evidence, not emulator/source inference.
+
+For CE work, route via the approved connectivity contract. Preserve identity and legacy origin until authenticated trust migration; discovery is an untrusted hint, not registration or credential authorization. Do not import extension code into Agent Core.

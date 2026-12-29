@@ -13,3 +13,5 @@ description: Develop or verify screen streaming, ADB/scrcpy producer, Gateway, s
 ## Runtime and transport checks
 
 Use the nodejs route for Gateway/Producer runtime mechanics, ui-design for operator presentation, system-design/infrastructure/security for a separately approved service split or WAN design. Check per-viewer isolation, queue bounds, capture/decoder recovery and cleanup under a stalled/disconnected viewer; record actual frame latency and resource usage only when measured. Preserve the shared binary/control contract and test both USB and private LAN as applicable. Do not treat generic WebSocket or tunnel success as proof of scrcpy WAN.
+
+For CE work, retain Master Producer, USB-only stream and per-capability verified transport. Tailscale-first WAN is approved as a target, not proof; the Stream Extension is setup-only, with no on-device Producer.

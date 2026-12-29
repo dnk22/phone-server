@@ -17,3 +17,5 @@ Use security route in addition to the affected domain. Follow existing enforced 
 ## Acceptance
 
 Use isolated fixtures or approved targets for positive and negative authorization, validation, resource abuse and replay/failure tests. Record risk, evidence, mitigation and unresolved gates. A security review is not a penetration test or proof of total safety; prompt injection controls reduce risk but cannot eliminate it.
+
+For CE work, authenticate stable Master identity and TLS endpoint before presenting credentials; verify endpoint ownership and freshness per capability. No arbitrary network probe, script upload or provider secrets in UI.

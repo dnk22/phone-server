@@ -17,3 +17,5 @@ Follow H-01–H-06 and the system-design graph route. Start from the current and
 ## Acceptance
 
 Specify which deployment profiles and failure cases will be tested, how each state is observed, and which needs authorized hardware or WAN. Measure representative latency/resource budget if performance is a goal; reject unverified claims about scale. Review contract/consumer and security impact through the security route. Follow H-04 before asserting feasibility.
+
+For CE work, the approved connectivity/extension contract defines target ownership and phase dependencies. Keep current runtime descriptions separate from target decisions; no local Producer or mandatory provider/plugin runtime.
