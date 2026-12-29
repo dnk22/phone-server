@@ -37,3 +37,44 @@ missing source must continue to enroll and report unavailable values as null.
 RAM uses native MemTotal and MemAvailable; missing values are not zero.
 Battery charging follows Android status, not plugged power. See the contract
 for units and optional fields. Update Master before deploying this Agent.
+
+## CE-01 — verified Master endpoint fallback (opt-in)
+
+Upgrade Master ingress first, configure its dedicated identity key and TLS
+origins (see [Core CE-01 setup](../backend-master/fast-api/README.md#ce-01-verified-master-endpoint-fallback)),
+then upgrade the Agent while its original authenticated HTTPS origin is still
+available. Existing IDs, proof, credential and USB association are unchanged.
+The Agent obtains a public Master profile over the original verified TLS
+origin, then proves its key on the same new TLS WebSocket before presenting
+a credential; only after authenticated ready.ack does it atomically pin the
+profile to the installation in private state/master-trust.json. No new
+native Python dependency: OpenSSH ssh-keygen -Y verification is required for
+this opt-in mode. Unsupported verification fails closed.
+
+The private config/agent.env may list up to seven extra, operator-approved
+HTTPS origins in MASTER_ENDPOINTS (comma-separated). MASTER_URL is still
+the default bootstrap origin. For example:
+
+```sh
+export MASTER_ENDPOINTS='https://master.example.net:8443,https://master-private.example.net:8443'
+```
+
+Every candidate must use a valid TLS certificate for its hostname, the
+configured trust CA, and the same Master identity. On failed session the
+Agent rotates configured candidates with existing bounded backoff; it prefers
+the last authenticated ready endpoint in state/master-route.json and does not
+interrupt a healthy connection. That cache is an optimization, not authority.
+Once pinned, no fallback to legacy bearer-in-header on a new or old origin.
+With no opt-in Master profile (HTTP 404), V2 stays on the original origin;
+plaintext loopback never bootstraps a trusted profile. Fresh enrollment uses
+the existing authorized TLS bootstrap; a pinned reissue uses the same
+verified channel and existing invitation/claim rules. Preserve both private
+identity and trust files during update, backup, credential reissue and
+rollback. Never delete trust to bypass verification or modify credentials.
+
+The ready/heartbeat network snapshot uses the actual socket local IP and
+rechecks interfaces instead of the old origin route. Alternate origins
+(and verified non-private peers) are conservatively remote until LAN/overlay
+capability proof is implemented; no new remote SSH or ADB connection is
+authorized by telemetry alone. LAN discovery, USB forwarding, verified
+SSH/ADB resolver and provider-specific routes remain later CE phases.

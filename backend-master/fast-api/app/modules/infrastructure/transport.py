@@ -47,8 +47,8 @@ async def request(path, body=None, *, timeout=None):
     return response.json()
 
 
-async def relay(ws):
-    raw = ws.headers.get("authorization", "")
+async def relay(ws, *, credential=None, accepted=False):
+    raw = "Bearer " + credential if credential is not None else ws.headers.get("authorization", "")
     if not raw.startswith("Bearer ") or len(raw) != 71:
         return await ws.close(code=1008)
     match = nodes.c.credential_digest == digest(raw[7:])
@@ -81,7 +81,8 @@ async def relay(ws):
                     }
                 )
             )
-            await ws.accept()
+            if not accepted:
+                await ws.accept()
 
             async def inbound():
                 while True:

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import ipaddress
 import random
 import time
 from uuid import UUID
@@ -7,6 +8,8 @@ from uuid import UUID
 from websockets.asyncio.client import connect
 
 from app.execution.dispatcher import dispatch
+from app.master_trust import PATH, prove, https_origin
+from app.modules.snapshot import network
 
 
 class DirectConnection(connect):
@@ -18,11 +21,12 @@ def delay(attempt):
     return random.uniform(0.5, 1) * min(60, 2 ** min(attempt, 6))
 
 
-async def session(settings, state, cache):
+async def session(settings, state, cache, pinned=None, on_ready=None):
+    target = "wss" + settings.origin[5:] + PATH if pinned else settings.websocket(state["ws_path"])
     async with DirectConnection(
-        settings.websocket(state["ws_path"]),
+        target,
         ssl=settings.tls(),
-        additional_headers={"Authorization": "Bearer " + state["credential"]},
+        additional_headers=None if pinned else {"Authorization": "Bearer " + state["credential"]},
         proxy=None,
         open_timeout=8,
         close_timeout=3,
@@ -31,6 +35,8 @@ async def session(settings, state, cache):
         ping_interval=10,
         ping_timeout=10,
     ) as ws:
+        if pinned:
+            await prove(ws, pinned, settings.origin, state["credential"])
         hello = json.loads(await asyncio.wait_for(ws.recv(), 8))
         ids = {
             "protocol_version": 2,
@@ -57,25 +63,50 @@ async def session(settings, state, cache):
                     5,
                 )
 
-        await send("ready", snapshot=cache)
+        async def payload():
+            # Refresh the network immediately on ready/heartbeat, using the
+            # actual socket source address rather than the previous origin.
+            value = dict(cache)
+            local = ws.local_address
+            if not isinstance(local, tuple) or not local:
+                raise ValueError("Missing socket address")
+            value["network"] = await asyncio.to_thread(network, settings, local[0])
+            original = settings.origin == state["origin"]
+            if pinned:
+                original = state["origin"].startswith("https://") and https_origin(settings.origin) == https_origin(state["origin"])
+                remote = ws.remote_address
+                is_private_peer = isinstance(remote, tuple) and bool(remote) and any(
+                    ipaddress.ip_address(remote[0]) in ipaddress.ip_network(cidr)
+                    for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+                )
+                original = original and is_private_peer
+            if not original or value["device"]["link"] == "wan":
+                # Until provider-specific LAN/overlay proof is implemented,
+                # alternate origins must not enable private LAN ADB probing.
+                value["device"] = {**value["device"], "link": "wan"}
+                value["network"]["lan_ip_candidate"] = None
+            return value
+
+        await send("ready", snapshot=await payload())
         check(json.loads(await asyncio.wait_for(ws.recv(), 8)), "ready.ack")
+        if on_ready:
+            on_ready(settings.origin)
 
         async def heartbeat():
             while True:
                 await asyncio.sleep(10)
-                await send("heartbeat", snapshot=cache)
+                await send("heartbeat", snapshot=await payload())
 
         async def execute(msg):
             try:
                 remaining = min(10, msg["deadline"] - time.time())
                 if remaining <= 0:
                     raise ValueError()
-                value = await asyncio.wait_for(
-                    asyncio.to_thread(
-                        dispatch, msg["action"], msg["params"], settings, cache
-                    ),
-                    remaining,
-                )
+                async def execute_fresh():
+                    data = await payload() if msg["action"] in ("network.status", "device.info") else cache
+                    return await asyncio.to_thread(dispatch, msg["action"], msg["params"], settings, data)
+
+                value = await asyncio.wait_for(execute_fresh(), remaining)
                 await send(
                     "command.result",
                     command_id=msg["command_id"],

@@ -18,7 +18,7 @@ This is the project-wide workflow for owner, implementation agents and reviewers
 
 ## H-03 — Implement
 
-For CE-00–07, use the [approved connectivity/extension contract](../project/connectivity-extensions.md). Gate dependent phases on integrated prerequisites; keep endpoint identity and capability proofs separate from presence, and record WAITING_FOR_USER setup steps as unverified until rechecked. Preserve independent recovery before altering the active management path.
+For CE work, use the [approved connectivity/extension contract](../project/connectivity-extensions.md) and the [execution workspace](../../execution/README.md). Per-phase task, roadmap, status and evidence belong in execution, not normative docs. Read only the assigned task. Gate dependent phases on integrated prerequisites; keep endpoint identity and capability proofs separate from presence, and record WAITING_FOR_USER setup steps as unverified until rechecked. Preserve independent recovery before altering the active management path.
 
 - Use scoped branch, one task or explicitly approved coherent batch; preserve changes outside scope. Sequence dependent work, allow independent safe work in parallel only where supported. Use small coherent patches and review diffs against approved contract.
 - Apply domain skills and real repository conventions. Update dependent contracts, generated artifacts and docs as part of the change (regenerate, don't hand-edit generated OpenAPI or generated route tree). Validate migrations against isolated test DBs, not production or the owner's private cluster. Protect keys, credentials, device data, user files and recovery paths.
@@ -41,7 +41,9 @@ flowchart TD
   P -->|owner merge| A[Integration recheck]
 ```
 
-For each candidate, select checks proportionate to risk:
+For each candidate, select checks proportionate to risk. **CE owner-approved testing lane:** CE-02 onward, implementing agents write/run scoped unit and regression tests, plus relevant compile/build/typecheck/contract checks. Do not install Chromium or run Playwright/Vitest browser suites locally; author browser regressions as needed for post-merge GitHub Actions on dev/main. Browser results are CI_PENDING until the exact integrated SHA has a recorded CI result. CE-01 acceptance also delegates existing browser gates to CI and performs only remaining evidence checks; no new feature work. Physical Android/provider checks remain owner-controlled acceptance, not local mock PASS. This overrides local browser execution requirements only for the CE program and does not delete the existing browser suite. A CI failure after integration is a finding and requires a scoped correction, not a silent PASS.
+
+
 
 | Gate | Minimum when applicable |
 | --- | --- |

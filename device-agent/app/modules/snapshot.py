@@ -10,23 +10,28 @@ from .health import DeviceHealthCollector
 from .services import run, services
 
 
-def network(settings):
+def network(settings, local_address=None):
     url = urlsplit(settings.origin)
-    active = None
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-            sock.connect((url.hostname, url.port or 443))
-            active = sock.getsockname()[0]
-    except OSError:
-        pass
+    active = local_address
+    if active is None:
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                sock.connect((url.hostname, url.port or 443))
+                active = sock.getsockname()[0]
+        except OSError:
+            pass
     addresses = {}
     for row in (run(["ip", "-o", "-4", "addr", "show"]) or "").splitlines():
         parts = row.split()
         if len(parts) >= 4 and parts[2] == "inet":
             addresses[parts[1]] = parts[3].split("/")[0]
-    if active and active not in addresses.values():
+    source_present = not addresses or active in addresses.values()
+    if active and source_present and active not in addresses.values():
         addresses["active"] = active
-    lan = active if active and ipaddress.ip_address(active).is_private else None
+    lan = active if active and source_present and any(
+        ipaddress.ip_address(active) in ipaddress.ip_network(cidr)
+        for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+    ) else None
     return {
         "active_address": active,
         "interfaces": addresses,

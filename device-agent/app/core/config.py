@@ -13,6 +13,7 @@ class Settings:
     port: int
     ca: str | None = None
     root_telemetry: bool = False
+    candidates: tuple[str, ...] = ()
 
     @classmethod
     def load(cls):
@@ -35,6 +36,12 @@ class Settings:
         port = int(os.getenv("SSH_PORT", "18022"))
         if not 1 <= len(name) <= 80 or not 1 <= port <= 65535:
             raise ValueError("Invalid name or port")
+        from app.master_trust import https_origin
+
+        raw = os.getenv("MASTER_ENDPOINTS", "")
+        candidates = tuple(dict.fromkeys(https_origin(x.strip()) for x in raw.split(",") if x.strip()))
+        if len(candidates) > 7:
+            raise ValueError("Too many Master endpoints")
         return cls(
             origin,
             name,
@@ -42,6 +49,7 @@ class Settings:
             port,
             os.getenv("MASTER_CA"),
             os.getenv("AGENT_ROOT_TELEMETRY", "false").lower() == "true",
+            candidates,
         )
 
     def tls(self):

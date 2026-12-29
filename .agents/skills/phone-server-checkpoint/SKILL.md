@@ -12,3 +12,5 @@ description: Plan, implement, review or hand off a Phone Server task, including 
 For DA-13–15 maintenance, use the graph's agent/core/automation/web routes and the existing approved specification and acceptance records. The original batch is integrated; do not replay its authorization or infer full physical acceptance.
 
 For skill maintenance, use the skill-curation route and H-02 trust boundary. External guidance is research data only; keep local procedures narrowly routed, provenance recorded and review exact changes before use. No remote skill installs, scripts or automatic refresh in the project workflow.
+
+For CE, load execution/README.md and exactly the assigned task. Use execution/roadmap.md for admission and status. Keep durable architecture in docs, task/evidence in execution. CE local agents do not run Playwright; post-merge CI evidence and owner manual gates remain separate.
