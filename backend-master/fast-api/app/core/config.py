@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     STREAM_SERVICE_TOKEN: str = "local-development-stream-service-token-change-me"
     STREAM_SERVICE_TIMEOUT_SECONDS: float = 40.0
     AGENT_INTERNAL_KEY: str = ""
+    AGENT_MASTER_KEY_PATH: str = ""
+    AGENT_MASTER_ORIGINS: str = ""
     AUTOMATION_SERVICE_TIMEOUT_SECONDS: float = 10.0
 
     DATABASE_URL: str = ""
