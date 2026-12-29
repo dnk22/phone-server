@@ -7,6 +7,7 @@ Start at [AGENTS.md](../AGENTS.md), [Project overview](project/overview.md), [Ar
 | Task | Graph domain | Primary documents / implementation |
 | --- | --- | --- |
 | Project orientation, deployment shape, service split, WAN | project / stream | [Architecture](project/architecture.md), [Stream service](../backend-master/services/stream/README.md), [Automation README](../backend-master/services/automation/README.md), [stream contract](../shared/contracts/screen-stream/README.md) |
+| Connectivity, Master identity, USB/LAN/WAN, optional extension setup | connectivity / extensions | [Approved CE contract and roadmap](project/connectivity-extensions.md), [V2 contracts](device-agent-v2/contracts.md) |
 | Service boundary, deployment profile, failure behavior, design decision | system-design | [Architecture](project/architecture.md), [system design skill](../.agents/skills/phone-server-system-design/SKILL.md) |
 | Host readiness, service lifecycle, networking/ingress, recovery | infrastructure | [infrastructure skill](../.agents/skills/phone-server-infrastructure/SKILL.md), [Architecture](project/architecture.md) |
 | Auth/permission, secrets, public exposure, trust boundary or security review | security | [security skill](../.agents/skills/phone-server-security/SKILL.md), [Architecture](project/architecture.md) |
