@@ -24,7 +24,7 @@ A standalone node can run unrelated apps (for example a web/backend development 
 - Control: authorization-aware screen viewing and supported controls, local USB and reachable private LAN via scrcpy today.
 - Core platform: account/auth/session, authorization and permission catalog, product/feature/plan/subscription/navigation, durable device enrollment and audit/deployment records.
 - Optional workloads: Automation domain services, Stream (USB/private-LAN screen/control) and Multimedia (Video Download). Future AI Gateway/LLM directories are scaffolds only. External-editor integrations n8n and ComfyUI have been removed; no built-in replacement orchestrator is authorized.
-- Future direction: WAN screen/control (independent Stream lifecycle now implemented in source), flexible Master deployment and verified remote access; no commitment to a specific media relay, overlay, NAT traversal or protocol before design approval.
+- Future direction: WAN screen/control (independent Stream lifecycle now implemented in source), flexible Master deployment and verified remote access; approved target: Tailscale-first optional private WAN, optional Cloudflare ingress, Master-side Producer and independent extensions; see [connectivity and extensions](connectivity-extensions.md). No claim of runtime acceptance.
 
 ## Current baseline and direction
 
@@ -36,9 +36,9 @@ PR #9 established the documentation baseline; the owner-approved Stream split up
 | PostgreSQL | Dedicated local cluster on Mac, 5433 preferred; Postgres.app owner | Portable single-Master deployment with native supervisor on other supported hosts; no cloud fallback |
 | Core API and Web | Separate processes; Core authorization/public boundary | Core-only deployment and optional capabilities must remain functional; verify absent-service behavior before declaring complete |
 | Automation | Separate Python process; also owns live presence and provisioning execution | Optional service as a deployment unit; preserve required dependency for current Agent management and device features |
-| Screen streaming | Separate Stream API, Gateway and Producer under services/stream; Master-local ADB/scrcpy, Automation resolves live targets | USB/LAN hardware regression pending; WAN design and implementation later |
+| Screen streaming | Separate Stream API, Gateway and Producer under services/stream; Master-local ADB/scrcpy, Automation resolves live targets | USB/LAN hardware regression pending; Tailscale-first WAN direction approved, implementation pending |
 | Multimedia | Independent Video Download service | Keep unchanged except scoped integrations explicitly removed |
 | External runtime cleanup | PR #8 merged; migration 0016 and code cleanup tested in isolated DB | No n8n/ComfyUI integration; owner live verification not inferred from merge |
-| Public WAN / Master on Android | Not accepted or deployed by this consolidation | Separate design and target-host smoke tests required |
+| Public WAN / Master on Android | Not accepted or deployed by this consolidation | CE roadmap approved; target-host smoke tests still required |
 
-Read [Architecture](architecture.md) for exact service boundaries and profiles; [documentation graph](../README.md) for implementation routes. [V2 roadmap](../device-agent-v2/roadmap.md) and [acceptance](../device-agent-v2/acceptance.md) remain the sources for historical checkpoint status. This overview is a project baseline, not admission to implement new capabilities.
+Read [Architecture](architecture.md) for exact service boundaries and profiles; [documentation graph](../README.md) for implementation routes. [V2 roadmap](../device-agent-v2/roadmap.md) and [acceptance](../device-agent-v2/acceptance.md) remain the sources for historical checkpoint status. The [approved CE roadmap](connectivity-extensions.md) records scope and ordered gates; this overview alone is not physical acceptance.
