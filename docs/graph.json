@@ -56,7 +56,11 @@
     {"id": "cloudflare-config", "path": "deploy/cloudflare/config.yml", "kind": "reference"},
     {"id": "stream-service-guide", "path": "backend-master/services/stream/README.md", "kind": "reference"},
     {"id": "gateway", "path": "backend-master/services/stream/gateway", "kind": "source"},
-    {"id": "ce-contract", "path": "docs/project/connectivity-extensions.md", "kind": "specification"}
+    {"id": "ce-contract", "path": "docs/project/connectivity-extensions.md", "kind": "specification"},
+    {"id": "master-identity", "path": "backend-master/fast-api/app/modules/infrastructure/master_identity.py", "kind": "source"},
+    {"id": "agent-trust", "path": "device-agent/app/master_trust.py", "kind": "source"},
+    {"id": "endpoint-rotation", "path": "device-agent/app/connection_manager.py", "kind": "source"},
+    {"id": "ce01-wss-smoke", "path": "tooling/scripts/test_ce01_wss.py", "kind": "reference"}
   ],
   "edges": [
     {"source": "entry", "relation": "requires", "target": "overview"},
@@ -159,7 +163,11 @@
     {"source": "ce-contract", "relation": "references", "target": "v2-contracts"},
     {"source": "ce-contract", "relation": "references", "target": "stream-service-guide"},
     {"source": "ce-contract", "relation": "requires", "target": "harness"},
-    {"source": "ce-contract", "relation": "uses_skill", "target": "skill-security"}
+    {"source": "ce-contract", "relation": "uses_skill", "target": "skill-security"},
+    {"source": "ce-contract", "relation": "implements", "target": "master-identity"},
+    {"source": "ce-contract", "relation": "implements", "target": "agent-trust"},
+    {"source": "ce-contract", "relation": "implements", "target": "endpoint-rotation"},
+    {"source": "ce-contract", "relation": "references", "target": "ce01-wss-smoke"}
   ],
   "routes": {
     "project": {"trigger": "Overall goal, optional services, Master relocation and WAN direction", "required": ["overview", "architecture"], "conditional": ["makefile", "ai-scaffold", "llm-scaffold", "v2-architecture", "skill-system-design", "skill-infrastructure", "skill-security", "stream-service-guide", "ce-contract"], "evidence": ["roadmap", "runtime-cleanup"], "source": ["core", "automation", "agent", "database", "web", "stream", "producer", "multimedia", "gateway"], "gates": ["structural", "contract", "review"]},
@@ -177,7 +185,7 @@
     "security": {"trigger": "Auth, RBAC, data/target ownership, device/stream credentials, untrusted inputs, network exposure, security review", "required": ["skill-security", "architecture"], "conditional": ["skill-fastapi", "skill-nodejs", "skill-postgresql", "skill-device-agent", "skill-streaming", "skill-web", "skill-infrastructure", "skill-system-design", "v2-contracts", "v2-provisioning", "skill-curation", "openapi", "stream-service-guide", "ce-contract"], "evidence": ["acceptance"], "source": ["core", "automation", "agent", "database", "stream", "producer", "multimedia", "web", "gateway"], "gates": ["contract", "functional", "integration", "regression", "review"]},
     "nodejs": {"trigger": "Node runtime, Gateway/Producer WebSocket IO, stream buffers, concurrency or process/resource lifecycle", "required": ["skill-nodejs"], "conditional": ["skill-streaming", "skill-security", "stream-guide", "automation-guide", "skill-infrastructure", "stream-service-guide"], "evidence": ["acceptance"], "source": ["stream", "producer", "stream-contract-source", "gateway"], "gates": ["structural", "contract", "functional", "integration", "regression", "review"]},
     "ui-design": {"trigger": "Operator screen layout, shared UI components, interaction state, responsive or accessible visual review", "required": ["skill-ui-design", "skill-web", "web-guide"], "conditional": ["ui-design", "v2-provisioning", "v2-contracts", "openapi", "skill-streaming"], "evidence": ["acceptance"], "source": ["web"], "gates": ["structural", "functional", "hardware/browser", "regression", "review"]},
-    "connectivity": {"trigger": "Master identity, endpoint trust, USB/LAN discovery, WAN failover and reachability", "required": ["ce-contract", "architecture", "skill-device-agent", "skill-security", "skill-infrastructure"], "conditional": ["v2-contracts", "v2-provisioning", "stream-service-guide", "skill-fastapi", "skill-system-design", "skill-postgresql"], "evidence": ["acceptance"], "source": ["agent", "core", "automation", "termux-deploy", "stream"], "gates": ["structural", "contract", "functional", "integration", "hardware/browser", "regression", "review"]},
+    "connectivity": {"trigger": "Master identity, endpoint trust, USB/LAN discovery, WAN failover and reachability", "required": ["ce-contract", "architecture", "skill-device-agent", "skill-security", "skill-infrastructure"], "conditional": ["v2-contracts", "v2-provisioning", "stream-service-guide", "skill-fastapi", "skill-system-design", "skill-postgresql", "ce01-wss-smoke"], "evidence": ["acceptance"], "source": ["agent", "core", "automation", "termux-deploy", "stream", "master-identity", "agent-trust", "endpoint-rotation"], "gates": ["structural", "contract", "functional", "integration", "hardware/browser", "regression", "review"]},
     "extensions": {"trigger": "Independent reviewed extension setup packages, catalog, Web management and lifecycle", "required": ["ce-contract", "harness", "skill-infrastructure", "skill-security"], "conditional": ["skill-device-agent", "skill-fastapi", "skill-web", "skill-ui-design", "skill-streaming", "v2-provisioning", "openapi"], "evidence": ["acceptance"], "source": ["deployment", "core", "automation", "agent", "web", "stream"], "gates": ["structural", "contract", "functional", "integration", "hardware/browser", "regression", "review"]},
     "skill-curation": {"trigger": "Research and review project-local skills, source provenance, prompt injection and task routing", "required": ["skill-curation", "harness", "skill-checkpoint"], "conditional": ["skill-security"], "evidence": [], "source": [], "gates": ["structural", "review"]}
   }
