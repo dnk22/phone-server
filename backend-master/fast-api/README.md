@@ -299,3 +299,67 @@ logs and SSH restart. Run the local migration and catalog sync using
 The Agent-facing TLS listener serves enrollment and the WebSocket from the
 same origin. Start it separately using the deployment guide.
 [Termux and Master provisioning](../../deploy/device-agent/termux/README.md)
+
+## CE-01: verified Master endpoint fallback
+
+Optional, backward-compatible separate Agent TLS ingress; Core user API,
+V2 enrollment/relay and DB schema are unchanged for existing Agents.
+Upgrade Master before Agent. The durable Master identity is the SHA-256 ID
+of a dedicated Ed25519 public key. Keep the private key outside the repo and
+back it up with the protected Core data/config before relocation. Do not use
+an SSH login/host key or JWT secret; do not regenerate an existing identity.
+On an approved Master host, the operator can create a new dedicated key
+once (OpenSSH ssh-keygen with -Y sign support is required):
+
+```sh
+mkdir -p "$HOME/.phone-server/master-identity"
+chmod 700 "$HOME/.phone-server/master-identity"
+test ! -e "$HOME/.phone-server/master-identity/ed25519" &&
+  ssh-keygen -t ed25519 -N '' -f "$HOME/.phone-server/master-identity/ed25519"
+```
+
+Set the following in the Core private .env (absolute key path; replace
+example origins with the actual approved TLS endpoints, max eight):
+
+```dotenv
+AGENT_MASTER_KEY_PATH=/absolute/private/path/master-identity/ed25519
+AGENT_MASTER_ORIGINS=https://master.example.net:8443,https://master-private.example.net:8443
+```
+
+The key and its parent directory must be private and owned by the ingress
+OS user. With both settings absent, profile reports 404 and legacy Agents
+continue unchanged; malformed/partial settings fail closed. Start/restart
+only the selected Agent ingress with its existing valid TLS certificate
+and trusted CA. All allowed endpoints must reach the same logical Master
+and have hostname-matching certificates. Do not add arbitrary endpoints or
+disable TLS. A reverse-proxy deployment requires explicitly verified TLS
+and trusted scheme/Host handling; it is not configured by CE-01.
+
+The dedicated ingress exposes an unauthenticated, non-secret public profile
+on the configured HTTPS origins and a new WSS proof path. It signs only
+fresh 256-bit client nonces with a dedicated protocol namespace, exact
+allowed origin, path and key-derived ID. Agent sends its existing credential
+(or a locally supplied reissue invitation) only after verification on the
+same WSS connection; the existing DB lookup/claim and Automation relay
+remain the authority. Signer and in-flight handshake concurrency and
+payloads/time are bounded. No public user API, raw SSH/ADB or generic signing
+endpoint is added. No DB migration is needed; this phase uses a protected
+key file and additive Agent state files, preserving existing DB records.
+
+Migration and recovery: keep the old trusted HTTPS origin reachable during
+the first upgraded Agent connection; verify ready and preserve private
+identity/trust files. Add explicit candidate URLs in Agent config and test
+failover on a disposable approved node before retiring any route. Loss of
+the key requires restore of the same protected key or explicit owner
+recovery; do not silently re-pin a different Master. Rollback Agent software
+to legacy V2 with original trusted origin available if necessary; keep
+private trust/config state for subsequent upgrade. No automatic rotation or
+discovery. See [CE contract](../../docs/project/connectivity-extensions.md)
+and [Agent setup](../../device-agent/README.md#ce-01--verified-master-endpoint-fallback).
+
+Isolated TLS/WSS process smoke (requires existing Core test dependencies and
+OpenSSH/OpenSSL; simulated relay, no DB or devices) from the repository root:
+
+```sh
+python tooling/scripts/test_ce01_wss.py
+```
