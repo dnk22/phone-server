@@ -1,11 +1,16 @@
+import asyncio
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, WebSocket
-from pydantic import UUID4, BaseModel, ConfigDict, Field
+from pydantic import UUID4, BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.websockets import WebSocketDisconnect
+from starlette.responses import JSONResponse
 
-from app.database.session import get_db_session
+from . import master_identity
+
+from app.database.session import get_db_session, get_sessionmaker
 
 from .enrollment import claim
 from .transport import relay
@@ -52,6 +57,46 @@ async def socket(websocket: WebSocket):
     if not secure(websocket) or websocket.headers.get("origin"):
         return await websocket.close(code=1008)
     await relay(websocket)
+
+
+@router.get("/api/v1/device-agents/master-profile", include_in_schema=False)
+async def master_profile(request: Request):
+    key, endpoints = master_identity.configured()
+    try:
+        master_identity.checked_endpoint(request.url.scheme, request.headers.get("host", ""), endpoints)
+    except ValueError:
+        raise HTTPException(403, "Unconfigured Master endpoint") from None
+    if master_identity.slots.locked():
+        raise HTTPException(503, "Master identity busy")
+    async with master_identity.slots:
+        value = await asyncio.to_thread(master_identity.public_profile, key)
+        return JSONResponse(value, headers={"Cache-Control": "no-store"})
+
+
+@router.websocket(master_identity.PATH)
+async def verified_socket(websocket: WebSocket):
+    if websocket.headers.get("origin") or websocket.headers.get("authorization"):
+        return await websocket.close(code=1008)
+    try:
+        auth = await master_identity.authenticate(websocket)
+        if auth["type"] == "agent.enroll":
+            body = Enrollment.model_validate(auth["body"])
+            async with get_sessionmaker()() as db:
+                issued = Issued(**await claim(db, auth["invitation"], body))
+            await websocket.send_json(issued.model_dump(mode="json"))
+            return await websocket.close(code=1000)
+    except (HTTPException, ValueError, OSError, TimeoutError, ValidationError, WebSocketDisconnect):
+        try:
+            return await websocket.close(code=1008)
+        except RuntimeError:
+            return
+    try:
+        await relay(websocket, credential=auth["credential"], accepted=True)
+    except HTTPException:
+        try:
+            await websocket.close(code=1008)
+        except RuntimeError:
+            pass
 
 
 # Separate TLS listener for devices. Never expose internal Automation over LAN.
