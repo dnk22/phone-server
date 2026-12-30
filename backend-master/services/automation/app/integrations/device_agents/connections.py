@@ -40,6 +40,7 @@ class Identity(Strict):
     device_id: str = Field(pattern=r"^device-[a-f0-9]{20}$")
     name: str = Field(max_length=80)
     verified_peer: str | None = Field(None, max_length=64)
+    direct_ingress: bool = False
 
 
 class Info(Strict):
@@ -59,7 +60,7 @@ class Network(Strict):
     ssh_port: int = Field(ge=1, le=65535)
     adb_tcpip_ready: bool
     adb_tcpip_port: int | None = Field(None, ge=1, le=65535)
-    management_route: Literal["configured", "discovery", "usb_reverse"] | None = None
+    management_route: Literal["configured", "discovery", "usb_reverse", "tailscale"] | None = None
     management_peer: str | None = Field(None, max_length=64)
     management_local: str | None = Field(None, max_length=64)
 
@@ -263,7 +264,7 @@ async def socket(ws: WebSocket):
         await session.send("hello")
         from app.application.devices.lan import resolve_snapshot
         session.snapshot = await resolve_snapshot(
-            key, node.verified_peer, sample(await session.receive(8), "ready", ids))
+            key, node.verified_peer, sample(await session.receive(8), "ready", ids), str(node.agent_id), node.direct_ingress)
         session.last_heartbeat = time.monotonic()
         async with guard:
             old = live.get(key)
@@ -279,7 +280,7 @@ async def socket(ws: WebSocket):
             msg = await session.receive(expires - time.monotonic())
             updated = None
             if msg.get("type") == "heartbeat":
-                updated = await resolve_snapshot(key, node.verified_peer, sample(msg, "heartbeat", ids))
+                updated = await resolve_snapshot(key, node.verified_peer, sample(msg, "heartbeat", ids), str(node.agent_id), node.direct_ingress)
             async with guard:
                 if live.get(key) is not session:
                     return

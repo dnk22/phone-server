@@ -1,9 +1,19 @@
+# Operator template only. Replace hostnames/certificate paths; credentials are
+# provided out of band, never committed. Default deny, including other hosts.
 ingress:
+  - hostname: agent.example.com
+    path: ^/(ws/v1/device-agents/verified|api/v1/device-agents/master-profile)$
+    service: https://127.0.0.1:8443
+    originRequest:
+      originServerName: agent.example.com
+      httpHostHeader: agent.example.com
+      noTLSVerify: false
+      caPool: /etc/phone-server/agent-origin-ca.pem
   - hostname: app.example.com
-    service: http://localhost:8000
-  - hostname: app.example.com
-    path: /ws/desktop
-    service: ws://localhost:8000
-  - hostname: app.example.com
-    path: /ws/farm
-    service: ws://localhost:8000
+    service: https://127.0.0.1:8444
+    originRequest:
+      originServerName: app.example.com
+      httpHostHeader: app.example.com
+      noTLSVerify: false
+      caPool: /etc/phone-server/web-origin-ca.pem
+  - service: http_status:404

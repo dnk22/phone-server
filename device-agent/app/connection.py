@@ -37,6 +37,12 @@ def dial_options(settings, pinned):
         if address not in local.network or address in (local.ip, local.network.network_address, local.network.broadcast_address) or settings.dial_port != (url.port or 443):
             raise ValueError("Invalid LAN route")
         options["local_addr"] = (str(local.ip), 0)
+    elif settings.route_source == "tailscale":
+        from app.overlay_route import overlay_ip
+        if (overlay_ip(settings.dial_host) == overlay_ip(settings.dial_source)
+                or settings.dial_port != (url.port or 443)):
+            raise ValueError("Invalid overlay route")
+        options["local_addr"] = (settings.dial_source, 0)
     else:
         raise ValueError("Invalid dial override")
     return {"host": str(address), "port": settings.dial_port,
@@ -62,6 +68,10 @@ async def session(settings, state, cache, pinned=None, on_ready=None):
         ping_timeout=10,
         **dial_options(settings, pinned),
     ) as ws:
+        if settings.route_source == "tailscale":
+            if (not ws.local_address or not ws.remote_address or
+                    ws.local_address[0] != settings.dial_source or ws.remote_address[0] != settings.dial_host):
+                raise ValueError("Overlay socket binding changed")
         if pinned:
             await prove(ws, pinned, settings.origin, state["credential"])
         hello = json.loads(await asyncio.wait_for(ws.recv(), 8))
@@ -116,7 +126,7 @@ async def session(settings, state, cache, pinned=None, on_ready=None):
                                     and (settings.dial_host is None or remote[0] == settings.dial_host))
                     except (ImportError, OSError, ValueError, TypeError, IndexError):
                         original = False
-                if settings.route_source == "usb_reverse":
+                if settings.route_source in ("usb_reverse", "tailscale"):
                     original = False
             # Route metadata is optional and not remote SSH/ADB authority.
             if pinned and (settings.route_source != "configured" or settings.discovery_enabled or settings.usb_reverse_enabled):
@@ -130,6 +140,8 @@ async def session(settings, state, cache, pinned=None, on_ready=None):
                 # alternate origins must not enable private LAN ADB probing.
                 value["device"] = {**value["device"], "link": "wan"}
                 value["network"]["lan_ip_candidate"] = None
+                if settings.route_source == "tailscale":
+                    value["network"]["adb_tcpip_ready"] = False
             return value
 
         await send("ready", snapshot=await payload())

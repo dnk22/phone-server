@@ -101,3 +101,10 @@ reconciliation/rollback. Keep fixture adapters test-only; no provider package wi
 reviewed implementation. An empty catalog is valid. An unverified provider, UI click,
 or successful HTTP response does not establish installation or independent recovery.
 Physical and isolated DB gates deferred by the owner remain open in execution, never PASS.
+
+For provider connectivity, require actual native membership and an
+authenticated bound transport, not address range or provider presence alone.
+Keep SSH proof and stream/ADB proof independent. Provider setup on Android
+is assisted when official APIs/CLI are absent; never bypass OS consent.
+Public ingress templates need live TLS, exact-path/Host verification and
+negative internal-port checks on an approved host before acceptance.

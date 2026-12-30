@@ -45,6 +45,12 @@ def verified_ssh(device_id, peer, port):
     source = private_scope(get_settings().PHONE_LAN_INTERFACE, peer)
     if not source:
         return False
+    return verified_ssh_at(device_id, peer, source)
+
+
+def verified_ssh_at(device_id, peer, source, port=18022):
+    if not re.fullmatch(r"device-[0-9a-f]{20}", device_id):
+        return False
     known = CACHE / (device_id + ".host")
     if (known.is_symlink() or not known.is_file() or known.stat().st_size > 1024):
         return False
@@ -58,7 +64,7 @@ def verified_ssh(device_id, peer, port):
                              "-oHostKeyAlgorithms=ssh-ed25519",
                              "-oHostKeyAlias=" + device_id, "-oGlobalKnownHostsFile=/dev/null",
                              f'-oUserKnownHostsFile="{known_path}"',
-                             "-oUpdateHostKeys=no", "-b", source, "-p", "18022", peer, "true"],
+                             "-oUpdateHostKeys=no", "-b", source, "-p", str(port), peer, "true"],
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL, timeout=4)
     return result.returncode == 0
@@ -75,7 +81,7 @@ def scoped(device_id, peer, network):
         return False
 
 
-async def resolve_snapshot(device_id, peer, snapshot):
+async def resolve_snapshot(device_id, peer, snapshot, agent_id=None, direct_ingress=False):
     net = snapshot["network"]
     route = net.get("management_route")
     if route is None:
@@ -83,6 +89,28 @@ async def resolve_snapshot(device_id, peer, snapshot):
     net["ssh_reachability"] = "unavailable"
     # The peer is observed by Core, never accepted from the claimed snapshot.
     net["master_observed_peer"] = peer
+    if route == "tailscale":
+        from .overlay import authorized_peer
+        # A VPN source claim cannot create LAN/ADB or SSH authority.
+        net["lan_ip_candidate"] = None
+        net["adb_tcpip_ready"] = False
+        snapshot["device"]["link"] = "wan"
+        net["overlay_verified"] = False
+        net["overlay_master_ip"] = None
+        if direct_ingress and peer and net.get("management_local") == peer and net.get("management_peer"):
+            bound = await asyncio.to_thread(authorized_peer, device_id, agent_id, peer,
+                                            net["management_peer"])
+            if bound:
+                net["overlay_verified"] = True
+                net["overlay_master_ip"] = bound[1]
+                try:
+                    if net["ssh_port"] == 18022 and await asyncio.to_thread(
+                        verified_ssh_at, device_id, bound[0], bound[1]
+                    ):
+                        net["ssh_reachability"] = "ready"
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    pass
+        return snapshot
     if (route == "usb_reverse" or snapshot["device"]["link"] != "lan"
             or not await asyncio.to_thread(scoped, device_id, peer, net)):
         net["lan_ip_candidate"] = None

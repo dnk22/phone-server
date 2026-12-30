@@ -113,3 +113,14 @@ via the existing supervised recovery process after approved config changes.
 Rollback: disable both switches, retain pin/identity/CA/original URL and SSH.
 Android multicast, USB reverse scope, and actual IP-change recovery require
 owner device acceptance; no desktop test proves them.
+
+### CE-04 — optional Tailscale route
+
+Use the local operator-approved private route profile described in
+[the extension guide](../deploy/extensions/tailscale/README.md) after
+native Agent enrollment and verified Master trust. No Tailscale CLI on
+Android, no dependency on the VPN app at Agent startup, no credential
+transmission before source/destination binding, TLS and Master proof.
+USB and LAN hints remain preferred; explicitly list configured LAN origins
+with MASTER_LAN_ORIGINS. The operator may configure a separate HTTPS
+public fallback via MASTER_ENDPOINTS; it does not enable SSH/ADB.

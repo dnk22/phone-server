@@ -32,7 +32,7 @@ def result(**kwargs):
 
 class CatalogTests(unittest.TestCase):
     def test_closed_catalog_and_digest(self):
-        self.assertEqual(cat.catalog(), [])
+        self.assertEqual([i.manifest.id for i in cat.catalog()], ["tailscale"])
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root/"fixture").mkdir()

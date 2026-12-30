@@ -173,6 +173,10 @@ async def worker(key, extension_id, job_id, version):
             result = await execute(item, key, ctx["expected_agent"], ctx["action"], **payload)
             if not await owns_worker(db, job, version):
                 return
+            if (ctx["action"] == "update" and ctx.get("baseline_version") is None
+                    and result.binding == job["binding"] and result.observation.fresh()
+                    and result.observation.installed is True and result.observation.version):
+                ctx["baseline_version"] = result.observation.version
             decision = gate(job, item, result)
             if decision:
                 if decision[0] == "completed":
@@ -184,7 +188,7 @@ async def worker(key, extension_id, job_id, version):
             if await identity(db, key) != ctx["expected_agent"]:
                 raise HTTPException(409, "Target changed")
             # Durable checkpoint before any side effect. No automatic replay after crash.
-            if not ctx["attempted"] and ctx["action"] != "rollback":
+            if not ctx["attempted"] and ctx["action"] != "rollback" and ctx.get("baseline_version") is None:
                 ctx["baseline_version"] = result.observation.version
                 payload["baseline_version"] = ctx["baseline_version"]
             ctx["attempted"] = True
@@ -292,7 +296,8 @@ async def start(device_id: Device, extension_id: Extension, body: ExtensionStart
     job = dict(id=body.request_id, device_id=device_id, actor=user.user_id, operation="extension",
                binding=result.binding, release=item.release, step=0, version=0, cancel=False,
                context=dict(extension_id=extension_id, action=body.operation, initial_action=body.operation,
-                            config=body.config, initial_config=body.config, expected_agent=expected, attempted=False),
+                            config=body.config, initial_config=body.config, expected_agent=expected, attempted=False,
+                            baseline_version=(result.observation.version if result.observation.fresh() else None)),
                logs=[], groups=["pending"]*3, created_at=datetime.now(UTC))
     record(job, "running", "Rechecking target and reviewed release")
     try:
@@ -323,7 +328,7 @@ async def resume(device_id: Device, extension_id: Extension, job_id: UUID, body:
     if body.action == "cancel":
         if ctx["attempted"] or ctx.get("prior_mutation"):
             raise HTTPException(409, "Reconcile or rollback before releasing target")
-        record(job, "canceled", "Canceled before mutation")
+        record(job, "canceled", "Canceled before automated mutation; recheck any manual changes")
     else:
         action = "rollback" if body.action == "rollback" else ctx["action"]
         if action not in item.manifest.operations or item.release != job["release"]:
