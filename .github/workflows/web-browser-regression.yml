@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   browser-regression:
-    runs-on: ubuntu-latest
+    # Playwright 1.59.1 supports Ubuntu 24.04, not the 26.04 latest image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
       run:
