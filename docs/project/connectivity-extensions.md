@@ -62,3 +62,31 @@ no automatic toggles or pairing secrets in Web. Network target resolution
 refreshes dynamic ports and rejects mismatches; a session never changes targets
 mid-capture. USB discovery identifies actual USB ADB rather than mDNS serials.
 See the [reviewed Stream setup guide](../../deploy/extensions/stream/README.md).
+
+
+### Approved Web management delta (CE-06)
+
+Retain Infrastructure Nodes as the single inventory and existing expanded
+viewer/layout; auto-acquire only when the canonical node is expanded, stream
+readiness is fresh and the actor is authorized. Keep a separate Extensions
+tab for the reviewed capability/service catalog and persistent jobs, and a
+Network tab for independent observations and bounded policy. Preserve healthy
+capture/management paths and pause viewer acquisition during conflicting edits.
+
+Core is authoritative for versioned, audited, per-node desired network policy;
+Automation applies the policy through authenticated internal reads and proves
+actual reachability separately. Operators may configure per-node scoped LAN
+access and private Tailscale stream opt-in through typed system-admin APIs.
+Host-level opt-in, route/interface scope, native provider binding and ACL,
+Master identity and approved HTTPS origins remain operator-owned trust
+boundaries, not editable arbitrary Web config. Legacy settings are inherited
+until explicit change; stale/unavailable policy cannot reauthorize a denied
+route. A policy save is not proof of application, device configuration or
+actual connectivity. Desired LAN discovery and manual fallback selection are
+prepared from explicitly approved origins and applied via assisted trusted
+local setup; no automatic Agent config/credential overwrite or provider
+account mutation. Actual observations remain separate. Refuse conflicting
+active sessions/jobs and protect independent recovery before disruptive
+changes; preserve USB-only viewing and existing permissions. The execution
+task defines implementation details and test gates; this is a design delta,
+not a claim of runtime acceptance.
