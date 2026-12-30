@@ -14,6 +14,7 @@ from app.domain.devices.models import Device, NetworkStreamProof, StreamTranspor
 from app.integrations.adb.client import AdbClient, AdbCommandError
 
 from . import lan, overlay
+from .network_policy import policy
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,22 +52,23 @@ class AdbReachabilityResolver:
     async def _refresh(self, registry) -> None:
         # Only explicitly scoped, associated devices; bounded batches, no scans.
         while True:
-            settings = get_settings()
-            allowed = authorized_ids(settings.PHONE_LAN_DEVICE_IDS) | authorized_ids(settings.PHONE_STREAM_OVERLAY_DEVICE_IDS)
-            devices = [d for d in await registry.list() if d.device_id in allowed
-                       and d.expected_usb_id and not d.adb_usb and route_binding(d.agent)]
+            await policy.refresh()
+            devices = [d for d in await registry.list()
+                       if d.expected_usb_id and not d.adb_usb and route_binding(d.agent)
+                       and (policy.allows(d.device_id, d.agent.agent_id, "lan")
+                            or policy.allows(d.device_id, d.agent.agent_id, "wan"))]
             for start in range(0, len(devices), 4):
                 await asyncio.gather(*(self._probe(d) for d in devices[start:start + 4]))
             await asyncio.sleep(5)
 
     async def _probe(self, device):
         with suppress(ServiceError):
-            await self.resolve(device)
+            await self.resolve(device, background=True)
 
-    async def resolve(self, device: Device) -> StreamTarget:
+    async def resolve(self, device: Device, *, background=False) -> StreamTarget:
         async with self._locks.setdefault(device.device_id, asyncio.Lock()):
             try:
-                return await self._resolve(device)
+                return await self._resolve(device, background=background)
             except (AdbCommandError, OSError, ValueError, TypeError, subprocess.SubprocessError) as exc:
                 device.stream_proof = None
                 raise unavailable() from exc
@@ -74,7 +76,7 @@ class AdbReachabilityResolver:
                 device.stream_proof = None
                 raise
 
-    async def _resolve(self, device: Device) -> StreamTarget:
+    async def _resolve(self, device: Device, *, background=False) -> StreamTarget:
         if device.adb_usb is not None:
             serial = device.adb_usb.serial
             if ":" in serial or not device.physical_id:
@@ -92,23 +94,27 @@ class AdbReachabilityResolver:
         expected = device.expected_usb_id
         if binding is None or not expected or agent is None:
             raise unavailable()
+        await policy.refresh(force=not background)
         n = agent.network
         peer = n.master_observed_peer
-        settings = get_settings()
+        kind = "wan" if n.management_route == "tailscale" else "lan"
+        decision = policy.decision(device.device_id, agent.agent_id, kind)
+        if not decision[0]:
+            raise unavailable()
         if not peer or n.ssh_reachability != "ready":
             raise unavailable()
 
         async def scope():
             if n.management_route == "tailscale" and agent.link == "wan":
                 if (not n.overlay_verified or not n.overlay_master_ip
-                        or device.device_id not in authorized_ids(settings.PHONE_STREAM_OVERLAY_DEVICE_IDS)):
+                        or not policy.allows(device.device_id, agent.agent_id, "wan")):
                     return None
                 pair = await asyncio.to_thread(overlay.authorized_peer, device.device_id, agent.agent_id,
                                                peer, n.overlay_master_ip)
                 return pair[1] if pair and pair[0] == peer else None
             if agent.link == "lan" and n.management_route not in (None, "usb_reverse", "tailscale"):
                 return await asyncio.to_thread(lan.scoped, device.device_id, peer,
-                    {"active_address": n.active_address, "lan_ip_candidate": n.lan_ip_candidate})
+                    {"active_address": n.active_address, "lan_ip_candidate": n.lan_ip_candidate}, agent.agent_id)
             return None
 
         source = await scope()
@@ -135,7 +141,8 @@ class AdbReachabilityResolver:
             raise unavailable()
         if tls and (await self._adb.shell(endpoint, "getprop", "service.adb.tls.port")).strip() != str(port):
             raise unavailable()
-        if await scope() != source or route_binding(device.agent) != binding or device.expected_usb_id != expected or device.adb_usb:
+        await policy.refresh(force=not background)
+        if policy.decision(device.device_id, agent.agent_id, kind) != decision or await scope() != source or route_binding(device.agent) != binding or device.expected_usb_id != expected or device.adb_usb:
             raise unavailable()
-        device.stream_proof = NetworkStreamProof(binding, expected)
+        device.stream_proof = NetworkStreamProof(binding, expected, transport="adb_overlay" if is_overlay else "adb_tcpip", policy_revision=decision[2])
         return StreamTarget("adb_overlay" if is_overlay else "adb_tcpip", endpoint, physical)

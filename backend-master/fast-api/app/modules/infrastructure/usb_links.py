@@ -15,12 +15,14 @@ from app.integrations.stream.client import get_stream_client
 from .enrollment import event, lock_identity
 from .models import jobs, nodes
 from .transport import request
+from .admission import lock_node
 
 router = APIRouter()
 
 
 async def bind_usb(db: AsyncSession, device_id: str, usb_device_id: str) -> bool:
     """Local operator has verified the physical device and stopped its streams."""
+    await lock_node(db, device_id, usb_device_id)
     live = await request("/usb")
     observed = live.get("raw_ids", {})
     if usb_device_id not in observed:

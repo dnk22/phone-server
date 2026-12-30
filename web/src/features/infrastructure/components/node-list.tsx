@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useCallback, useState } from 'react'
 import {
   ChevronDown,
   MonitorSmartphone,
@@ -24,6 +24,25 @@ import { NodeStatusBadge } from './node-status'
 import { NodeViewer } from './node-viewer'
 import { ResourceMeter } from './resource-meter'
 
+function ExpandedNode({ node }: { node: Node }) {
+  const [paused, setPaused] = useState(false)
+  const [detailBusy, setDetailBusy] = useState(false)
+  const [deployBusy, setDeployBusy] = useState(false)
+  const pause = useCallback(() => setPaused(true), [])
+  return (
+    <>
+      <NodeViewer
+        node={node}
+        paused={paused}
+        onPauseChange={setPaused}
+        onPause={pause}
+        resumeBlocked={detailBusy || deployBusy}
+        onDeploymentBusy={setDeployBusy}
+      />
+      <Detail node={node} onPause={pause} onBusy={setDetailBusy} />
+    </>
+  )
+}
 export function NodeList({
   nodes,
   selection,
@@ -185,15 +204,20 @@ export function NodeList({
                         {node.usb_seen && (
                           <Badge variant='secondary'>USB</Badge>
                         )}
-                        {snapshot?.device.link &&
-                          snapshot.device.link !== 'usb' && (
+                        {(['lan', 'tailscale'] as const)
+                          .filter(
+                            (link) =>
+                              node.connectivity?.[link].state === 'ready'
+                          )
+                          .map((link) => (
                             <Badge
+                              key={link}
                               variant='secondary'
                               className='rounded-sm px-1.5 py-0 font-mono uppercase'
                             >
-                              {snapshot.device.link}
+                              {link}
                             </Badge>
-                          )}
+                          ))}
                       </div>
                       <div className='truncate text-xs text-muted-foreground'>
                         {snapshot?.device.android_version
@@ -248,8 +272,7 @@ export function NodeList({
                 </div>
                 {open && (
                   <div className='grid min-w-0 gap-3 border-t bg-muted/30 p-3 @4xl:grid-cols-[minmax(17rem,32%)_minmax(0,1fr)]'>
-                    <NodeViewer node={node} />
-                    <Detail node={node} />
+                    <ExpandedNode node={node} />
                   </div>
                 )}
               </Card>

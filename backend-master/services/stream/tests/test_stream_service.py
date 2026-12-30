@@ -75,10 +75,26 @@ class StreamTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(replacement.transport, "adb_overlay")
         self.assertEqual(self.producer.start.call_args.args[0]["physical_id"], "fixture")
 
+    async def test_status_includes_pending_target_acquisition(self):
+        import asyncio
+        entered, release = asyncio.Event(), asyncio.Event()
+        async def resolve(device_id):
+            entered.set()
+            await release.wait()
+            raise ServiceError("UNAVAILABLE", "test", status_code=503)
+        self.targets.resolve.side_effect = resolve
+        task = asyncio.create_task(self.stream.create("node", "preview"))
+        await entered.wait()
+        self.assertIn("node", (await self.stream.status())["busy_ids"])
+        release.set()
+        with self.assertRaises(ServiceError):
+            await task
+        self.assertNotIn("node", (await self.stream.status())["busy_ids"])
+
     async def test_status_includes_orphans_and_rejects_invalid_process_response(self):
         self.gateway.list.return_value = {"sessions": [{"device_id": "a", "state": "streaming"}]}
         self.producer.status.return_value = {"sessions": [{"device_id": "b"}]}
-        self.assertEqual(await self.stream.status(), {"ready": True, "states": {"a": "streaming"}, "busy_ids": ["a", "b"]})
+        self.assertEqual(await self.stream.status(), {"ready": True, "states": {"a": "streaming"}, "busy_ids": ["a", "b"], "transports": {}})
         self.producer.status.return_value = {"sessions": {}}
         with self.assertRaises(ServiceError):
             await self.stream.status()

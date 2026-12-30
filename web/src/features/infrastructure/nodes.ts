@@ -8,7 +8,19 @@ type Capacity = {
   physical_total_bytes: number | null
 }
 type Service = { state: string; enabled: boolean | null }
+type Observation = {
+  state: string
+  transport: string | null
+  observed_at: string | null
+  reason: string | null
+}
 export type Node = {
+  connectivity?:
+    | (Record<
+        'management' | 'ssh' | 'usb' | 'lan' | 'tailscale' | 'stream_target',
+        Observation
+      > & { stream_service: string; capture_transport: string | null })
+    | null
   usb_seen?: string | null
   agent_connected?: boolean
   diagnostic?: string | null

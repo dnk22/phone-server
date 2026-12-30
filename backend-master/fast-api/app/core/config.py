@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     AGENT_INTERNAL_KEY: str = ""
     AGENT_MASTER_KEY_PATH: str = ""
     AGENT_MASTER_ORIGINS: str = ""
+    AGENT_WEB_NETWORK_POLICY_ENABLED: bool = False
+    AGENT_WEB_LAN_ORIGINS: str = ""
+    AGENT_WEB_PUBLIC_ORIGINS: str = ""
     AGENT_DISCOVERY_ENABLED: bool = False
     AGENT_DISCOVERY_ORIGIN: str = ""
     AGENT_DISCOVERY_INTERFACE: str = ""

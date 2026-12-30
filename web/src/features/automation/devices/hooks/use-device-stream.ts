@@ -22,6 +22,7 @@ export function useDeviceStream({
   deviceId,
   profile,
   enabled,
+  viewerOnly = false,
 }: UseDeviceStreamOptions): DeviceStreamController {
   const [snapshot, setSnapshot] = useState(INITIAL_STREAM_SNAPSHOT)
   const [session, setSession] = useState<StreamSession | null>(null)
@@ -58,14 +59,14 @@ export function useDeviceStream({
     setAudioState(null)
     setBrightnessState(null)
     setAudioForwardingState(null)
-    if (activeSession) {
+    if (activeSession && !viewerOnly) {
       try {
         await stopStream(activeSession)
       } catch {
         // Gateway idle cleanup may have already removed the session.
       }
     }
-  }, [stopStream])
+  }, [stopStream, viewerOnly])
 
   const stop = useCallback(async () => {
     generationRef.current += 1

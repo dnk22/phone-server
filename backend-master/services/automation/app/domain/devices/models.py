@@ -53,6 +53,9 @@ class NetworkStreamProof:
     binding: tuple
     usb_id: str
     observed_at: float = field(default_factory=time.monotonic)
+    transport: StreamTransport = "adb_tcpip"
+    policy_revision: int | None = 0
+    verified_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def fresh(self) -> bool:
         return time.monotonic() - self.observed_at < 30
@@ -119,5 +122,9 @@ class Device:
         if self.adb_usb is not None:
             return True
         proof = self.stream_proof
-        return bool(proof and proof.fresh() and proof.usb_id == self.expected_usb_id
-                    and proof.binding == route_binding(self.agent))
+        if not proof or not proof.fresh() or proof.usb_id != self.expected_usb_id or proof.binding != route_binding(self.agent):
+            return False
+        from app.application.devices.network_policy import policy
+        kind = "wan" if proof.transport == "adb_overlay" else "lan"
+        allowed, _, revision = policy.decision(self.device_id, self.agent.agent_id, kind)
+        return allowed and revision == proof.policy_revision

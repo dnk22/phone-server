@@ -2,6 +2,7 @@ from sqlalchemy import (
     Boolean,
     Column,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
     String,
@@ -72,4 +73,28 @@ jobs = Table(
         unique=True,
         postgresql_where=text("active"),
     ),
+)
+
+# CE-06: durable desired policy, separate from live reachability.
+network_policies = Table(
+    "agent_network_policies", SQLModel.metadata,
+    Column("device_id", String(40), ForeignKey("agent_nodes.device_id"), primary_key=True),
+    Column("agent_id", Uuid, nullable=False),
+    Column("version", Integer, nullable=False),
+    Column("lan_access", String(8), nullable=False),
+    Column("wan_stream", String(8), nullable=False),
+    Column("agent_discovery", String(8), nullable=False),
+    Column("fallback_origin_ids", JSONB, nullable=False),
+    Column("origin_catalog_revision", String(64), nullable=False),
+    Column("actor", Uuid, nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+network_receipts = Table(
+    "agent_network_receipts", SQLModel.metadata,
+    Column("request_id", Uuid, primary_key=True),
+    Column("device_id", String(40), ForeignKey("agent_nodes.device_id"), nullable=False),
+    Column("actor", Uuid, nullable=False),
+    Column("digest", String(64), nullable=False),
+    Column("version", Integer, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
 )

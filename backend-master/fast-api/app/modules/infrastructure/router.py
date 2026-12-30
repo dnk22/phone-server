@@ -16,6 +16,7 @@ from app.modules.identity.dependencies import AuthContext
 from .definitions import CONTROL, LOGS, VIEW
 from .deployments import router as deployments_router
 from .extensions import router as extensions_router
+from .network_policy import router as network_router
 from .enrollment import event, issue, lock_identity
 from .models import audit, jobs, nodes, tickets
 from .transport import request
@@ -53,6 +54,24 @@ class Sample(BaseModel):
     measured_at: datetime
 
 
+class CapabilityObservation(BaseModel):
+    state: Literal["ready", "unavailable", "unknown", "stale"]
+    transport: str | None = None
+    observed_at: datetime | None = None
+    reason: str | None = None
+
+
+class Connectivity(BaseModel):
+    management: CapabilityObservation
+    ssh: CapabilityObservation
+    usb: CapabilityObservation
+    lan: CapabilityObservation
+    tailscale: CapabilityObservation
+    stream_target: CapabilityObservation
+    stream_service: Literal["ready", "unavailable", "unknown"] = "unknown"
+    capture_transport: str | None = None
+
+
 class Node(BaseModel):
     device_id: str
     agent_id: UUID | None
@@ -62,6 +81,7 @@ class Node(BaseModel):
     usb_seen: datetime | None
     resolution: str | None
     stream_available: bool
+    connectivity: Connectivity | None = None
     samples: dict[str, Sample]
     diagnostic: str | None
     name: str
@@ -148,7 +168,11 @@ async def inventory(db, device_id=None):
     # This check does not affect Agent/USB presence or provisioning.
     stream = await optional_stream_status() if live else None
     result = compose(rows, live, device_id)
-    if stream is None:
+    for node in result:
+        if node.connectivity:
+            node.connectivity.stream_service = "ready" if stream and stream.ready else "unavailable"
+            node.connectivity.capture_transport = stream.transports.get(node.device_id) if stream and stream.ready else None
+    if stream is None or not stream.ready:
         for node in result:
             node.stream_available = False
             if node.snapshot:
@@ -336,6 +360,7 @@ def compose(rows, live, selected=None):
                 usb_seen=usb and usb["seen"],
                 resolution=usb and usb["resolution"],
                 stream_available=bool(snapshot and entry.get("stream")),
+                connectivity=entry.get("connectivity") if snapshot else None,
             )
         )
     return result
@@ -461,3 +486,4 @@ async def inspect_node(
 
 router.include_router(deployments_router)
 router.include_router(extensions_router)
+router.include_router(network_router)

@@ -19,6 +19,7 @@ from .extension_catalog import CatalogItem, ID, DIGEST, DISRUPTIVE, Operation, c
 from .extension_protocol import ExecutorResult, Observation, validated_result
 from .models import jobs, nodes
 from .transport import request
+from .admission import lock_node, no_stream
 
 router = APIRouter()
 View = Annotated[AuthContext, Depends(require_permission(VIEW))]
@@ -63,6 +64,7 @@ class ExtensionJob(BaseModel):
     active: bool
     groups: list[Phase]
     logs: list[Entry]
+    allowed_actions: list[Literal["continue", "cancel", "rollback"]] = Field(default_factory=list)
     manual_instruction: str | None = None
     created_at: datetime
     updated_at: datetime
@@ -79,7 +81,15 @@ def item_for(extension_id):
 
 def public(job, item):
     context = job["context"]
-    return ExtensionJob(**{**job, "extension_id": context["extension_id"],
+    actions = []
+    if job["active"] and job["state"] != "running":
+        if item.release == job["release"] and context["action"] in item.manifest.operations:
+            actions.append("continue")
+        if not context.get("attempted") and not context.get("prior_mutation"):
+            actions.append("cancel")
+        if context.get("attempted") and context["action"] != "rollback" and "rollback" in item.manifest.operations and item.release == job["release"]:
+            actions.append("rollback")
+    return ExtensionJob(**{**job, "allowed_actions": actions, "extension_id": context["extension_id"],
                           "operation": context["action"],
                           "manual_instruction": item.manifest.manual_steps.get(context.get("manual_step"))})
 
@@ -290,6 +300,8 @@ async def start(device_id: Device, extension_id: Extension, body: ExtensionStart
     result = await execute(item, device_id, expected, body.operation, config=body.config)
     if not result.binding or result.code not in ("ready", "waiting_for_user"):
         raise HTTPException(503 if result.code == "offline" else 409, "Target not ready for reviewed operation")
+    await lock_node(db, device_id)
+    await no_stream(device_id)
     await lock_identity(db)
     if await identity(db, device_id) != expected:
         raise HTTPException(409, "Target changed")
