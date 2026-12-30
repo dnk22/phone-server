@@ -37,6 +37,7 @@ if [[ ! -s "$root/config/agent.env" ]]; then
   [[ -s "$root/config/enrollment" || -s "$root/state/identity.json" ]]
   printf 'export MASTER_URL=%q AGENT_NAME=%q SSH_PORT=%q AGENT_LINK=%q\n' "$MASTER_URL" "$AGENT_NAME" "$SSH_PORT" "${AGENT_LINK:-lan}" > "$root/config/agent.env"
   printf 'export MASTER_ENDPOINTS=%q\n' "${MASTER_ENDPOINTS:-}" >> "$root/config/agent.env"
+  printf 'export MASTER_DISCOVERY_ENABLED=%q MASTER_DISCOVERY_INTERFACE=%q MASTER_USB_REVERSE_ENABLED=%q\n' "${MASTER_DISCOVERY_ENABLED:-false}" "${MASTER_DISCOVERY_INTERFACE:-}" "${MASTER_USB_REVERSE_ENABLED:-false}" >> "$root/config/agent.env"
   printf 'export AGENT_ROOT_TELEMETRY=%q\n' "${AGENT_ROOT_TELEMETRY:-false}" >> "$root/config/agent.env"
   if [[ -s "$root/config/master.crt" ]]; then echo 'export MASTER_CA="$HOME/server/config/master.crt"' >> "$root/config/agent.env"; fi
 fi
@@ -77,6 +78,14 @@ else
   "$target/.venv/bin/python" -m pip install --disable-pip-version-check --no-index --find-links="$here/../../.." --require-hashes -r "$src/requirements.txt"
   (cd "$target" && .venv/bin/python -c 'import app.main; app.main.Settings.load().tls()')
   touch "$target/.complete"
+fi
+# Optional, hash-checked DNS-SD artifacts. No runtime network fetch.
+if [[ "${MASTER_DISCOVERY_ENABLED:-false}" == true ]]; then
+  if [[ -f "$here/../../../zeroconf-0.154.1-py3-none-any.whl" && -f "$here/../../../ifaddr-0.2.0-py3-none-any.whl" ]]; then
+    "$target/.venv/bin/python" -m pip install --disable-pip-version-check --no-index --find-links="$here/../../.." --require-hashes -r "$src/requirements-discovery.txt"
+  elif ! "$target/.venv/bin/python" -c 'import zeroconf, ifaddr'; then
+    echo "LAN discovery optional wheels unavailable; configured routes retained" >&2
+  fi
 fi
 backup=$(mktemp -d "$root/backups/install.XXXXXX")
 if [[ ! -f "$manifest" ]]; then

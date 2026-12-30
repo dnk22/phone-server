@@ -4,6 +4,7 @@ import ipaddress
 import random
 import time
 from uuid import UUID
+from urllib.parse import urlsplit
 
 from websockets.asyncio.client import connect
 
@@ -15,6 +16,31 @@ from app.modules.snapshot import network
 class DirectConnection(connect):
     def process_redirect(self, exc):
         return exc
+
+
+def dial_options(settings, pinned):
+    if settings.dial_host is None and settings.dial_port is None:
+        return {}
+    if not pinned or not settings.origin.startswith("https://"):
+        raise ValueError("Verified HTTPS required for dial override")
+    address = ipaddress.IPv4Address(settings.dial_host)
+    url = urlsplit(https_origin(settings.origin))
+    options = {}
+    if settings.route_source == "usb_reverse":
+        if str(address) != "127.0.0.1" or settings.dial_port != 18443:
+            raise ValueError("Invalid USB route")
+    elif settings.route_source == "discovery":
+        from app.discovery import lan_interface
+        if settings.dial_expires is None or settings.dial_expires <= time.monotonic():
+            raise ValueError("LAN hint expired")
+        local = lan_interface(settings.route_interface)
+        if address not in local.network or address in (local.ip, local.network.network_address, local.network.broadcast_address) or settings.dial_port != (url.port or 443):
+            raise ValueError("Invalid LAN route")
+        options["local_addr"] = (str(local.ip), 0)
+    else:
+        raise ValueError("Invalid dial override")
+    return {"host": str(address), "port": settings.dial_port,
+            "server_hostname": url.hostname, **options}
 
 
 def delay(attempt):
@@ -34,6 +60,7 @@ async def session(settings, state, cache, pinned=None, on_ready=None):
         max_queue=8,
         ping_interval=10,
         ping_timeout=10,
+        **dial_options(settings, pinned),
     ) as ws:
         if pinned:
             await prove(ws, pinned, settings.origin, state["credential"])
@@ -80,6 +107,24 @@ async def session(settings, state, cache, pinned=None, on_ready=None):
                     for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
                 )
                 original = original and is_private_peer
+                if settings.route_source == "discovery" or (settings.route_source == "configured" and settings.discovery_enabled):
+                    try:
+                        from app.discovery import lan_interface
+                        scope = await asyncio.to_thread(lan_interface, settings.route_interface or settings.discovery_interface)
+                        original = (ipaddress.ip_address(remote[0]) in scope.network
+                                    and local[0] == str(scope.ip)
+                                    and (settings.dial_host is None or remote[0] == settings.dial_host))
+                    except (ImportError, OSError, ValueError, TypeError, IndexError):
+                        original = False
+                if settings.route_source == "usb_reverse":
+                    original = False
+            # Route metadata is optional and not remote SSH/ADB authority.
+            if pinned and (settings.route_source != "configured" or settings.discovery_enabled or settings.usb_reverse_enabled):
+                value["network"]["management_route"] = settings.route_source
+                value["network"]["management_peer"] = ws.remote_address[0]
+                value["network"]["management_local"] = local[0]
+                if settings.route_source == "usb_reverse" or (settings.route_source == "discovery" and not original):
+                    value["network"]["active_address"] = None
             if not original or value["device"]["link"] == "wan":
                 # Until provider-specific LAN/overlay proof is implemented,
                 # alternate origins must not enable private LAN ADB probing.

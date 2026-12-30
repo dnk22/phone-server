@@ -96,6 +96,21 @@ class BundlePath(unittest.TestCase):
             self.assertEqual(contents[name], (self.root / name).read_bytes())
         self.assertEqual(contents[artifacts.WHEEL], self.wheel)
 
+    def test_discovery_wheels_are_optional_and_all_or_nothing(self):
+        wheel_names = list(artifacts.DISCOVERY_WHEELS)
+        contents = {name: ("fixture-" + name).encode() for name in wheel_names}
+        with patch.object(artifacts, "DISCOVERY_WHEELS", {name: sha(data) for name, data in contents.items()}):
+            (self.cache / wheel_names[0]).write_bytes(contents[wheel_names[0]])
+            with self.assertRaises(ValueError):
+                self.bundle()
+            (self.cache / wheel_names[1]).write_bytes(contents[wheel_names[1]])
+            archive = self.members(self.bundle())
+            for name in wheel_names:
+                self.assertEqual(archive[name], contents[name])
+            (self.cache / wheel_names[0]).write_bytes(b"tampered")
+            with self.assertRaises(ValueError):
+                self.bundle()
+
     def test_bundle_rejects_modified_artifact(self):
         (self.root / "deploy/device-agent/termux/rollback.sh").write_bytes(b"tampered")
         with self.assertRaises(ValueError):

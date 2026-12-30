@@ -64,6 +64,28 @@ def read_profile(path: Path, agent_id=None):
     return validate_profile(data["profile"])
 
 
+def approved_bootstrap(settings, state):
+    """Only a locally approved profile, transported by trusted USB/manual setup."""
+    path = settings.home / "config/master-profile.json"
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError("Invalid bootstrap profile path")
+    if not path.exists():
+        return None
+    if not path.is_file() or path.stat().st_mode & 0o077 or path.stat().st_size > 4096:
+        raise ValueError("Bootstrap profile must be private")
+    profile = validate_profile(json.loads(path.read_text()))
+    if not settings.origin.startswith("https://"):
+        raise ValueError("Bootstrap requires HTTPS")
+    pinned = read_profile(settings.home / "state/master-trust.json", state["agent_id"])
+    if pinned is not None and pinned != profile:
+        raise ValueError("Bootstrap differs from existing pin")
+    if "credential" in state:
+        # Existing installations still migrate using their original authenticated origin.
+        return pinned
+    persist_trust(settings, state, profile)
+    return profile
+
+
 def fetch_profile(settings):
     # Bootstrap only from the previously enrolled HTTPS origin; never from
     # another candidate or from plaintext loopback. No bearer is sent.

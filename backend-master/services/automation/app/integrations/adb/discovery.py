@@ -35,6 +35,8 @@ class AdbDiscovery:
         self._internal_key = internal_key
         self._aliases_loaded = not internal_key
         self._known_serials: set[str] = set()
+        from app.integrations.provisioning.reverse import ReverseManager
+        self._reverse = ReverseManager()
         self._task: asyncio.Task[None] | None = None
         self.available = False
         self.authorized_devices = 0
@@ -52,6 +54,7 @@ class AdbDiscovery:
         with suppress(asyncio.CancelledError):
             await self._task
         self._task = None
+        await self._reverse.close()
 
     def status(self) -> dict[str, object]:
         return {
@@ -147,6 +150,7 @@ class AdbDiscovery:
             await self._registry.remove_adb(serial)
         self._known_serials = probed
         self.authorized_devices = len(probed)
+        await self._reverse.reconcile(await self._registry.list())
 
     async def _clear(self):
         for serial in self._known_serials:
@@ -154,6 +158,7 @@ class AdbDiscovery:
             await self._registry.remove_adb(serial)
         self._known_serials.clear()
         self.authorized_devices = 0
+        await self._reverse.reconcile([])
 
     async def _run(self) -> None:
         while True:

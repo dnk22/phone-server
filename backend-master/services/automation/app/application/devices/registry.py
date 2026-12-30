@@ -203,6 +203,9 @@ def network_from_payload(payload: dict[str, object]) -> AgentNetwork:
         if isinstance(raw_port, int) and 0 < raw_port < 65536
         else None,
         overlay_adb_endpoint=_optional_str(payload.get("overlay_adb_endpoint")),
+        management_route=_optional_str(payload.get("management_route")),
+        ssh_reachability=_optional_str(payload.get("ssh_reachability")),
+        master_observed_peer=_optional_str(payload.get("master_observed_peer")),
     )
 
 

@@ -1,1 +1,2 @@
 websockets==16.0 --hash=sha256:1637db62fad1dc833276dded54215f2c7fa46912301a24bd94d45d46a011ceec
+# Optional discovery lock sha256: f251b8e1235fe4c269830459c9f865a3993394ada595d6b15d9b026da50fcd0d

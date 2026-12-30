@@ -14,6 +14,15 @@ class Settings:
     ca: str | None = None
     root_telemetry: bool = False
     candidates: tuple[str, ...] = ()
+    discovery_enabled: bool = False
+    discovery_interface: str = ""
+    usb_reverse_enabled: bool = False
+    # Dial overrides are runtime-only. Never written as trusted identity.
+    dial_host: str | None = None
+    dial_port: int | None = None
+    route_source: str = "configured"
+    route_interface: str = ""
+    dial_expires: float | None = None
 
     @classmethod
     def load(cls):
@@ -50,6 +59,9 @@ class Settings:
             os.getenv("MASTER_CA"),
             os.getenv("AGENT_ROOT_TELEMETRY", "false").lower() == "true",
             candidates,
+            os.getenv("MASTER_DISCOVERY_ENABLED", "false").lower() == "true",
+            os.getenv("MASTER_DISCOVERY_INTERFACE", ""),
+            os.getenv("MASTER_USB_REVERSE_ENABLED", "false").lower() == "true",
         )
 
     def tls(self):

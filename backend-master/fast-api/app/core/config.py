@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     AGENT_INTERNAL_KEY: str = ""
     AGENT_MASTER_KEY_PATH: str = ""
     AGENT_MASTER_ORIGINS: str = ""
+    AGENT_DISCOVERY_ENABLED: bool = False
+    AGENT_DISCOVERY_ORIGIN: str = ""
+    AGENT_DISCOVERY_INTERFACE: str = ""
+    AGENT_DISCOVERY_CA: str = ""
     AUTOMATION_SERVICE_TIMEOUT_SECONDS: float = 10.0
 
     DATABASE_URL: str = ""

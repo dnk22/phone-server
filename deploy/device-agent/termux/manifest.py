@@ -8,6 +8,7 @@ root = Path("deploy/device-agent/termux")
 files = [
     *Path("device-agent/app").rglob("*.py"),
     Path("device-agent/requirements.txt"),
+    Path("device-agent/requirements-discovery.txt"),
     *root.glob("*.sh"),
     root / "boot",
     *root.glob("services/*"),

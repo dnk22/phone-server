@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal
+import time
 
 from app.domain.devices.health import DeviceHealth
 
@@ -20,6 +21,9 @@ class AgentNetwork:
     adb_tcpip_ready: bool = False
     adb_tcpip_port: int | None = None
     overlay_adb_endpoint: str | None = None
+    management_route: str | None = None
+    ssh_reachability: str | None = None
+    master_observed_peer: str | None = None
 
 
 @dataclass(slots=True)
@@ -27,6 +31,10 @@ class AgentPresence:
     agent_id: str
     link: AgentLink
     network: AgentNetwork = field(default_factory=AgentNetwork)
+    observed_at: float = field(default_factory=time.monotonic)
+
+    def fresh(self):
+        return time.monotonic() - self.observed_at < 30
 
 
 @dataclass(slots=True)
@@ -87,7 +95,7 @@ class Device:
     def stream_available(self) -> bool:
         if self.adb_usb is not None:
             return True
-        if self.agent is None:
+        if self.agent is None or not self.agent.fresh():
             return False
         if self.agent.link == "wan":
             return False

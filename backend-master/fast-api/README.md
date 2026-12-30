@@ -363,3 +363,38 @@ OpenSSH/OpenSSL; simulated relay, no DB or devices) from the repository root:
 ```sh
 python tooling/scripts/test_ce01_wss.py
 ```
+
+### CE-02 — LAN discovery on Agent ingress (optional)
+
+Update Automation first (it accepts additive route metadata and the observed
+ingress peer), then Core/Agent ingress, then Agent. The Core user API and Stream
+service do not depend on discovery. Install the reviewed optional wheels into
+the Core environment using the hash lock in `device-agent/requirements-discovery.txt`
+and a local wheel cache (see Termux guide).
+
+Configure a stable HTTPS hostname with a valid certificate SAN and add the
+exact HTTPS origin to `AGENT_MASTER_ORIGINS`. The dedicated Agent TLS ingress
+remains port 8443. Optional configuration:
+```ini
+AGENT_DISCOVERY_ENABLED=true
+AGENT_DISCOVERY_ORIGIN=https://master.example.test:8443
+AGENT_DISCOVERY_INTERFACE=en0
+AGENT_DISCOVERY_CA=/absolute/path/to/master.crt
+```
+Replace the example hostname/interface with the authorized deployment. The
+advertiser verifies local TLS on that interface and advertises only the
+approved origin, protocol version, public Master ID and endpoint hints.
+Incorrect config/missing wheels/interface/multicast do not disable ordinary
+ingress. No public advertisement, network scan or trust adoption. Disable
+discovery to roll back without touching the Master key or existing sessions.
+
+For assisted enrollment, export the **public** profile from the trusted Core
+environment (same dedicated Master key and approved origins):
+```sh
+python -c 'import json; from app.modules.infrastructure.master_identity import configured, public_profile; print(json.dumps(public_profile(configured()[0])))'
+```
+Use this public profile via the operator-approved USB provisioning or manual
+out-of-band setup, together with the existing CA. Do not copy the private
+Master identity key to a node. CE-01 legacy trust migration still requires its
+original trusted origin. Hostname DNS and certificate migration, actual LAN
+multicast and USB listener behavior are operator acceptance gates.

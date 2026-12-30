@@ -38,6 +38,14 @@ tar xf -
 CONFIG = """
 mkdir -m 700 "$HOME/server" "$HOME/server/config"
 install -m 600 enrollment master.crt operator.pub "$HOME/server/config/"
+if test -f master-profile.json; then
+  test ! -L "$HOME/server/config/master-profile.json"
+  if test -e "$HOME/server/config/master-profile.json"; then
+    cmp -s master-profile.json "$HOME/server/config/master-profile.json"
+  else
+    install -m 600 master-profile.json "$HOME/server/config/"
+  fi
+fi
 export ADOPT_DISABLED_SSH=yes PLUGINS_VERIFIED=yes SSH_PORT=18022 AGENT_ROOT_TELEMETRY=false
 bash deploy/device-agent/termux/install.sh
 install -m 600 device-agent/requirements.txt ~/server/agent/requirements.txt
@@ -102,7 +110,14 @@ def execute(target, body):
     if body.phase != "apply" or not body.ticket:
         raise Gate("Verified invitation required")
     data = bundle(body.release, body.ticket.get_secret_value())
+    cfg = get_settings()
+    reverse = target.device_id in {x.strip() for x in cfg.PHONE_USB_REVERSE_DEVICE_IDS.split(",")}
+    if (cfg.PHONE_DISCOVERY_ENABLED or reverse) and not cfg.PHONE_MASTER_PROFILE_PATH:
+        raise Gate("Approved Master profile is required for discovery or USB recovery")
     settings = f"export MASTER_URL={origin()} AGENT_NAME={shlex.quote(target.model)}\n"
+    settings += ("export MASTER_DISCOVERY_ENABLED=" + str(cfg.PHONE_DISCOVERY_ENABLED).lower()
+                 + " MASTER_DISCOVERY_INTERFACE=" + shlex.quote(cfg.PHONE_DISCOVERY_INTERFACE)
+                 + " MASTER_USB_REVERSE_ENABLED=" + str(reverse).lower() + "\n")
     target.ssh(18023, CHECK + RESUMABLE + STAGE + settings + CONFIG, data)
     target.ssh(
         18022,
