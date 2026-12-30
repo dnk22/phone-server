@@ -131,7 +131,7 @@ async def save(db, job):
 
 
 async def load(db, key, job_id=None):
-    query = select(jobs).where(jobs.c.device_id == key)
+    query = select(jobs).where(jobs.c.device_id == key, jobs.c.operation != "extension")
     if job_id:
         query = query.where(jobs.c.id == job_id)
     row = (

@@ -398,3 +398,23 @@ out-of-band setup, together with the existing CA. Do not copy the private
 Master identity key to a node. CE-01 legacy trust migration still requires its
 original trusted origin. Hostname DNS and certificate migration, actual LAN
 multicast and USB listener behavior are operator acceptance gates.
+
+### CE-03 — reviewed extension management
+
+The catalog is closed by default: only explicit reviewed manifest SHA-256 registrations in
+`app/modules/infrastructure/extension_catalog.py` are exposed. Provider phases supply real
+`deploy/extensions/<id>/manifest.json` packages and matching executor registrations; no fixture
+provider is shipped. `GET /api/v1/infrastructure/extensions` requires node view permission.
+For one canonical node and catalog ID, `GET /nodes/{device_id}/extensions/{extension_id}`
+(under the infrastructure prefix) reads independent status; `GET/POST .../deployment` reads/starts
+a durable job, `POST .../deployment/{job_id}` rechecks/cancels/rolls back by version.
+Mutation requires `infra.nodes.extensions` plus view; disruptive operations require system
+admin and exact-device confirmation. Sync catalog using the existing seed/catalog process.
+
+Start accepts a client-generated UUID request_id and the reviewed manifest digest as release.
+Only reviewed boolean, bounded integer or enum values are accepted, never secrets or scripts.
+Agent deployment and extension jobs share the existing active-device unique index and audit
+tables; no schema migration. A job with an uncertain outcome retains the lock and requires
+fresh, bound observation before explicit retry or rollback. Never treat a user click, timeout,
+or adapter return alone as installation evidence. A canceled pre-mutation job releases the lock;
+an unresolved mutation cannot be canceled blindly. See [CE contract](../../docs/project/connectivity-extensions.md).

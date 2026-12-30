@@ -104,3 +104,16 @@ Core-observed peer, route source and SSH readiness are optional metadata in
 node snapshots; existing UI/wire schema remains compatible. Disabling optional
 switches retains the original configured route, native SSH/provisioning, USB
 only inventory/stream and trust. Real physical recovery remains owner tested.
+
+### CE-03 — independent extension executor
+
+The authenticated loopback internal route `POST /internal/nodes/extensions/execute` is dispatched
+only to an explicit adapter registration in `app/integrations/device_agents/extensions.py`.
+It verifies reviewed manifest and artifact hashes, fixed operation/config allowlists, canonical
+Agent or authorized physical USB binding and protected target policy. Adapters must independently
+validate platform/dependencies/config, use bounded reviewed operations, and produce fresh
+observations and verified independent-recovery/rollback proof. No arbitrary command dispatch.
+The USB provisioning lock is shared across extension operations; a private attempt receipt
+prevents blind replay of a duplicate job/operation after an unknown result. Keep receipts with
+the deployment cache for reconciliation. Core independently verifies the desired state.
+No native Agent service or provider package is installed by this phase.
