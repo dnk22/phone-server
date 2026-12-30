@@ -36,3 +36,4 @@ deploy/cloudflare/video-download-worker/.wrangler/
 !/.agents/skills/phone-server-*/SKILL.md
 skills-lock.json
 .clineignore
+.kilo
