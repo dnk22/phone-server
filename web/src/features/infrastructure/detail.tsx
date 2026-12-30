@@ -21,6 +21,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { CopyValue } from './components/copy-value'
+import { ExtensionsPanel } from './components/extensions-panel'
+import { NetworkPanel } from './components/network-panel'
 import { ResourceMeter } from './components/resource-meter'
 import { type Node, endpoint, metric, usePermissions, state } from './nodes'
 import {
@@ -217,7 +219,15 @@ function Logs({
   )
 }
 
-export function Detail({ node }: { node: Node }) {
+export function Detail({
+  node,
+  onPause,
+  onBusy,
+}: {
+  node: Node
+  onPause?: () => void
+  onBusy?: (busy: boolean) => void
+}) {
   const [confirmRestart, setConfirmRestart] = useState(false)
   const [tab, setTab] = useState('Overview')
   const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null)
@@ -259,6 +269,7 @@ export function Detail({ node }: { node: Node }) {
               'Health',
               'Services',
               'Network',
+              'Extensions',
               ...(canReadLogs ? ['Logs'] : []),
             ].map((key) => (
               <TabsTrigger
@@ -524,8 +535,14 @@ export function Detail({ node }: { node: Node }) {
       </TabsContent>
 
       <TabsContent value='Network' className='min-w-0 space-y-3'>
+        <NetworkPanel
+          node={node}
+          admin={!!data?.is_system_admin}
+          onPause={onPause}
+          onBusy={onBusy}
+        />
         <div className='grid gap-3 sm:grid-cols-3'>
-          <InfoCard label='Topology' mono>
+          <InfoCard label='Reported topology' mono>
             {s?.device.link.toUpperCase()}
           </InfoCard>
           <InfoCard
@@ -550,6 +567,15 @@ export function Detail({ node }: { node: Node }) {
         )}
       </TabsContent>
 
+      <TabsContent value='Extensions'>
+        <ExtensionsPanel
+          node={node}
+          admin={!!data?.is_system_admin}
+          canManage={!!can('deploy')}
+          onPause={onPause}
+          onBusy={onBusy}
+        />
+      </TabsContent>
       {canReadLogs && (
         <TabsContent value='Logs'>
           <Logs id={node.device_id} actionsHost={actionsHost} />

@@ -38,6 +38,9 @@ class VerifiedStream(unittest.IsolatedAsyncioTestCase):
             p = patch("app.application.devices.reachability."+name, return_value=value)
             setattr(self, name.split(".")[-1], p.start())
             self.addCleanup(p.stop)
+        p = patch("app.application.devices.network_policy.get_settings", return_value=self.settings)
+        p.start()
+        self.addCleanup(p.stop)
 
     async def test_overlay_requires_real_identity_and_current_policy(self):
         self.assertFalse(self.device.stream_available)
@@ -89,6 +92,7 @@ class VerifiedStream(unittest.IsolatedAsyncioTestCase):
             await self.resolver.resolve(self.device)
 
     async def test_lan_tls_requires_verified_route_and_source(self):
+        self.settings.PHONE_LAN_DEVICE_IDS = ID
         self.device.agent.link = "lan"
         n = self.device.agent.network
         n.management_route = "discovery"
@@ -111,6 +115,7 @@ class VerifiedStream(unittest.IsolatedAsyncioTestCase):
         self.adb.connect_tcpip.assert_not_awaited()
 
     async def test_legacy_telemetry_and_missing_association_denied(self):
+        self.settings.PHONE_LAN_DEVICE_IDS = ID
         self.device.agent.link = "lan"
         self.device.agent.network.management_route = None
         with self.assertRaises(ServiceError):

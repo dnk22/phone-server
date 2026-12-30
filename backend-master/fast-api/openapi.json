@@ -175,6 +175,57 @@
         "title": "Artifact",
         "type": "object"
       },
+      "Association": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm_device_id": {
+            "pattern": "^device-[a-f0-9]{20}$",
+            "title": "Confirm Device Id",
+            "type": "string"
+          },
+          "expected_agent_id": {
+            "format": "uuid",
+            "title": "Expected Agent Id",
+            "type": "string"
+          },
+          "physical_verified": {
+            "title": "Physical Verified",
+            "type": "boolean"
+          },
+          "usb_device_id": {
+            "pattern": "^device-[a-f0-9]{20}$",
+            "title": "Usb Device Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usb_device_id",
+          "expected_agent_id",
+          "confirm_device_id",
+          "physical_verified"
+        ],
+        "title": "Association",
+        "type": "object"
+      },
+      "AssociationResult": {
+        "additionalProperties": false,
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "linked",
+          "changed"
+        ],
+        "title": "AssociationResult",
+        "type": "object"
+      },
       "AudioFormatResponse": {
         "additionalProperties": false,
         "properties": {
@@ -856,6 +907,59 @@
         "title": "BackendDownloadTargetResponse",
         "type": "object"
       },
+      "CapabilityObservation": {
+        "properties": {
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "unavailable",
+              "unknown",
+              "stale"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "transport": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transport"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "CapabilityObservation",
+        "type": "object"
+      },
       "CatalogItem": {
         "additionalProperties": false,
         "properties": {
@@ -873,6 +977,59 @@
           "release"
         ],
         "title": "CatalogItem",
+        "type": "object"
+      },
+      "Connectivity": {
+        "properties": {
+          "capture_transport": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capture Transport"
+          },
+          "lan": {
+            "$ref": "#/components/schemas/CapabilityObservation"
+          },
+          "management": {
+            "$ref": "#/components/schemas/CapabilityObservation"
+          },
+          "ssh": {
+            "$ref": "#/components/schemas/CapabilityObservation"
+          },
+          "stream_service": {
+            "default": "unknown",
+            "enum": [
+              "ready",
+              "unavailable",
+              "unknown"
+            ],
+            "title": "Stream Service",
+            "type": "string"
+          },
+          "stream_target": {
+            "$ref": "#/components/schemas/CapabilityObservation"
+          },
+          "tailscale": {
+            "$ref": "#/components/schemas/CapabilityObservation"
+          },
+          "usb": {
+            "$ref": "#/components/schemas/CapabilityObservation"
+          }
+        },
+        "required": [
+          "management",
+          "ssh",
+          "usb",
+          "lan",
+          "tailscale",
+          "stream_target"
+        ],
+        "title": "Connectivity",
         "type": "object"
       },
       "CreateVideoDownloadRequest": {
@@ -894,6 +1051,51 @@
           "format_id"
         ],
         "title": "CreateVideoDownloadRequest",
+        "type": "object"
+      },
+      "Desired": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_discovery": {
+            "default": "inherit",
+            "enum": [
+              "inherit",
+              "enable",
+              "disable"
+            ],
+            "title": "Agent Discovery",
+            "type": "string"
+          },
+          "fallback_origin_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Fallback Origin Ids",
+            "type": "array"
+          },
+          "lan_access": {
+            "default": "inherit",
+            "enum": [
+              "inherit",
+              "allow",
+              "deny"
+            ],
+            "title": "Lan Access",
+            "type": "string"
+          },
+          "wan_stream": {
+            "default": "inherit",
+            "enum": [
+              "inherit",
+              "allow",
+              "deny"
+            ],
+            "title": "Wan Stream",
+            "type": "string"
+          }
+        },
+        "title": "Desired",
         "type": "object"
       },
       "DirectDownloadTargetResponse": {
@@ -1041,6 +1243,80 @@
         "title": "DurationUnit",
         "type": "string"
       },
+      "Effective": {
+        "additionalProperties": false,
+        "properties": {
+          "applied_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Revision"
+          },
+          "lan_allowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lan Allowed"
+          },
+          "lan_source": {
+            "default": "unknown",
+            "enum": [
+              "inherited",
+              "explicit",
+              "host_disabled",
+              "unknown"
+            ],
+            "title": "Lan Source",
+            "type": "string"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "wan_source": {
+            "default": "unknown",
+            "enum": [
+              "inherited",
+              "explicit",
+              "host_disabled",
+              "unknown"
+            ],
+            "title": "Wan Source",
+            "type": "string"
+          },
+          "wan_stream_allowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wan Stream Allowed"
+          }
+        },
+        "title": "Effective",
+        "type": "object"
+      },
       "EffectivePermissionsResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1182,6 +1458,18 @@
           "active": {
             "title": "Active",
             "type": "boolean"
+          },
+          "allowed_actions": {
+            "items": {
+              "enum": [
+                "continue",
+                "cancel",
+                "rollback"
+              ],
+              "type": "string"
+            },
+            "title": "Allowed Actions",
+            "type": "array"
           },
           "created_at": {
             "format": "date-time",
@@ -3281,6 +3569,16 @@
             ],
             "title": "Agent Id"
           },
+          "connectivity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Connectivity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "device_id": {
             "title": "Device Id",
             "type": "string"
@@ -3567,6 +3865,76 @@
           }
         },
         "title": "Observation",
+        "type": "object"
+      },
+      "Options": {
+        "additionalProperties": false,
+        "properties": {
+          "discovery_configured": {
+            "default": false,
+            "title": "Discovery Configured",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "lan_configured": {
+            "default": false,
+            "title": "Lan Configured",
+            "type": "boolean"
+          },
+          "origin_catalog_revision": {
+            "title": "Origin Catalog Revision",
+            "type": "string"
+          },
+          "origins": {
+            "items": {
+              "$ref": "#/components/schemas/OriginChoice"
+            },
+            "title": "Origins",
+            "type": "array"
+          },
+          "overlay_configured": {
+            "default": false,
+            "title": "Overlay Configured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "origins",
+          "origin_catalog_revision"
+        ],
+        "title": "Options",
+        "type": "object"
+      },
+      "OriginChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "lan",
+              "public"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "origin",
+          "kind"
+        ],
+        "title": "OriginChoice",
         "type": "object"
       },
       "PageMeta": {
@@ -4487,6 +4855,157 @@
         "title": "PlanUpdate",
         "type": "object"
       },
+      "Policy": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "desired": {
+            "$ref": "#/components/schemas/Desired"
+          },
+          "device_id": {
+            "title": "Device Id",
+            "type": "string"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "effective": {
+            "$ref": "#/components/schemas/Effective"
+          },
+          "setup_pending": {
+            "default": false,
+            "title": "Setup Pending",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "inherited",
+              "pending",
+              "applied",
+              "not_applicable",
+              "unknown",
+              "binding_changed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "usb_associated": {
+            "title": "Usb Associated",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "device_id",
+          "agent_id",
+          "usb_associated",
+          "editable",
+          "version",
+          "desired",
+          "effective",
+          "status"
+        ],
+        "title": "Policy",
+        "type": "object"
+      },
+      "PolicyWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_discovery": {
+            "default": "inherit",
+            "enum": [
+              "inherit",
+              "enable",
+              "disable"
+            ],
+            "title": "Agent Discovery",
+            "type": "string"
+          },
+          "confirm_device_id": {
+            "pattern": "^device-[a-f0-9]{20}$",
+            "title": "Confirm Device Id",
+            "type": "string"
+          },
+          "expected_version": {
+            "minimum": 0.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "fallback_origin_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Fallback Origin Ids",
+            "type": "array"
+          },
+          "lan_access": {
+            "default": "inherit",
+            "enum": [
+              "inherit",
+              "allow",
+              "deny"
+            ],
+            "title": "Lan Access",
+            "type": "string"
+          },
+          "origin_catalog_revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Origin Catalog Revision",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "wan_stream": {
+            "default": "inherit",
+            "enum": [
+              "inherit",
+              "allow",
+              "deny"
+            ],
+            "title": "Wan Stream",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_version",
+          "request_id",
+          "origin_catalog_revision",
+          "confirm_device_id"
+        ],
+        "title": "PolicyWrite",
+        "type": "object"
+      },
       "ProcessingDownloadResponse": {
         "additionalProperties": false,
         "properties": {
@@ -5399,6 +5918,53 @@
         "title": "Setting",
         "type": "object"
       },
+      "Setup": {
+        "additionalProperties": false,
+        "properties": {
+          "instruction": {
+            "title": "Instruction",
+            "type": "string"
+          },
+          "master_discovery_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Master Discovery Enabled"
+          },
+          "master_endpoints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Master Endpoints",
+            "type": "array"
+          },
+          "master_lan_origins": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Master Lan Origins",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "master_endpoints",
+          "master_lan_origins",
+          "master_discovery_enabled",
+          "instruction"
+        ],
+        "title": "Setup",
+        "type": "object"
+      },
       "Start": {
         "additionalProperties": false,
         "properties": {
@@ -5653,6 +6219,37 @@
           "action"
         ],
         "title": "Transition",
+        "type": "object"
+      },
+      "UsbCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "usb_device_id": {
+            "pattern": "^device-[a-f0-9]{20}$",
+            "title": "Usb Device Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usb_device_id",
+          "name"
+        ],
+        "title": "UsbCandidate",
         "type": "object"
       },
       "UserAdminCreateRequest": {
@@ -12704,6 +13301,182 @@
         ]
       }
     },
+    "/api/v1/infrastructure/network/options": {
+      "get": {
+        "operationId": "getNetworkOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Options"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Get Options",
+        "tags": [
+          "Infrastructure"
+        ]
+      }
+    },
+    "/api/v1/infrastructure/network/usb-candidates": {
+      "get": {
+        "operationId": "listNetworkUsbCandidates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UsbCandidate"
+                  },
+                  "title": "Response Listnetworkusbcandidates",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Candidates",
+        "tags": [
+          "Infrastructure"
+        ]
+      }
+    },
     "/api/v1/infrastructure/nodes": {
       "get": {
         "operationId": "listNodes",
@@ -14046,6 +14819,308 @@
         ]
       }
     },
+    "/api/v1/infrastructure/nodes/{device_id}/network-policy": {
+      "get": {
+        "operationId": "getNetworkPolicy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "pattern": "^device-[a-f0-9]{20}$",
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Policy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Get Policy",
+        "tags": [
+          "Infrastructure"
+        ]
+      },
+      "put": {
+        "operationId": "updateNetworkPolicy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "pattern": "^device-[a-f0-9]{20}$",
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Policy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Put Policy",
+        "tags": [
+          "Infrastructure"
+        ]
+      }
+    },
+    "/api/v1/infrastructure/nodes/{device_id}/network-policy/setup": {
+      "get": {
+        "operationId": "getNetworkSetup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "pattern": "^device-[a-f0-9]{20}$",
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Setup"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Setup",
+        "tags": [
+          "Infrastructure"
+        ]
+      }
+    },
     "/api/v1/infrastructure/nodes/{device_id}/reissue": {
       "post": {
         "operationId": "reissueAgent",
@@ -14339,6 +15414,114 @@
           }
         ],
         "summary": "Revoke",
+        "tags": [
+          "Infrastructure"
+        ]
+      }
+    },
+    "/api/v1/infrastructure/nodes/{device_id}/usb-association": {
+      "post": {
+        "operationId": "associateNetworkUsb",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "pattern": "^device-[a-f0-9]{20}$",
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Association"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociationResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "summary": "Associate",
         "tags": [
           "Infrastructure"
         ]

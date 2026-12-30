@@ -158,7 +158,9 @@ async def inventory():
     async with guard:
         for d in await container.devices.list():
             session = live.get(d.device_id)
-            item = items[d.device_id] = {"stream": d.stream_available}
+            from app.application.devices.observations import observations
+            item = items[d.device_id] = {"stream": d.stream_available,
+                "connectivity": observations(d, session.snapshot if session and session.fresh() else None)}
             if session and session.fresh():
                 item["agent"] = session.snapshot
             if d.adb_usb and d.adb_seen and d.probe:
@@ -175,6 +177,34 @@ async def inventory():
                     else None,
                 }
     return {"items": items, "discovery": container.adb_discovery.status()}
+
+
+from . import network_policy as network
+
+
+def network_trusted(conn: HTTPConnection):
+    if not conn.client or conn.client.host not in ("127.0.0.1", "::1"):
+        raise HTTPException(403, "Loopback required")
+
+
+@router.get("/network/host", dependencies=[Depends(network_trusted)])
+async def network_host():
+    return network.host()
+
+
+@router.get("/network/status/{device_id}", dependencies=[Depends(network_trusted)])
+async def network_status(device_id: str):
+    return await network.status(device_id)
+
+
+@router.get("/network/usb-candidates", dependencies=[Depends(network_trusted)])
+async def network_usb_candidates():
+    return await network.candidates()
+
+
+@router.post("/network/check", dependencies=[Depends(network_trusted)])
+async def network_check(body: network.Check):
+    return await network.check(body)
 
 
 @router.get("/usb")

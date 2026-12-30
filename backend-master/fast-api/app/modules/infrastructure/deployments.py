@@ -18,6 +18,7 @@ from .definitions import DEPLOY, VIEW
 from .enrollment import event, issue, lock_identity
 from .models import audit, jobs, nodes, tickets
 from .transport import request
+from .admission import lock_node, no_stream
 
 router = APIRouter(prefix="/nodes/{device_id}/deployment")
 Actor = Annotated[AuthContext, Depends(require_all_permissions(VIEW, DEPLOY))]
@@ -357,6 +358,8 @@ async def start(
     )
     if "binding" not in identified:
         raise HTTPException(409, "Unsupported or protected USB target")
+    await lock_node(db, device_id)
+    await no_stream(device_id)
     await lock_identity(db)
     await eligible(db, device_id, body.operation)
     job = {

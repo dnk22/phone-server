@@ -87,10 +87,11 @@ def _verified_ssh_command(device_id, peer, source, port, tls_port):
     return result
 
 
-def scoped(device_id, peer, network):
+def scoped(device_id, peer, network, agent_id=None):
+    from .network_policy import policy
     cfg = get_settings()
     try:
-        return (device_id in {v.strip() for v in cfg.PHONE_LAN_DEVICE_IDS.split(",")}
+        return (policy.allows(device_id, agent_id, "lan")
                 and peer is not None and peer == network.get("active_address")
                 and peer == network.get("lan_ip_candidate")
                 and private_scope(cfg.PHONE_LAN_INTERFACE, peer))
@@ -129,7 +130,7 @@ async def resolve_snapshot(device_id, peer, snapshot, agent_id=None, direct_ingr
                     pass
         return snapshot
     if (route == "usb_reverse" or snapshot["device"]["link"] != "lan"
-            or not await asyncio.to_thread(scoped, device_id, peer, net)):
+            or not await asyncio.to_thread(scoped, device_id, peer, net, agent_id)):
         net["lan_ip_candidate"] = None
         net["adb_tcpip_ready"] = False
         return snapshot

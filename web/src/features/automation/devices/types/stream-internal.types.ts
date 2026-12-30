@@ -38,6 +38,7 @@ export type UseDeviceStreamOptions = {
   deviceId: string
   profile: StreamProfile
   enabled: boolean
+  viewerOnly?: boolean
 }
 
 export type UseStreamSurfaceOptions = {

@@ -90,3 +90,25 @@ active sessions/jobs and protect independent recovery before disruptive
 changes; preserve USB-only viewing and existing permissions. The execution
 task defines implementation details and test gates; this is a design delta,
 not a claim of runtime acceptance.
+
+### CE-06 implementation boundaries
+
+The Core desired policy is persisted in `agent_network_policies` and request receipts in
+`agent_network_receipts` (Alembic revision `20261230_0017`). Enable only after upgrading both
+Core and Automation, applying the migration, and verifying the shared internal key and loopback.
+`AGENT_WEB_NETWORK_POLICY_ENABLED=false` by default; configure
+`AGENT_WEB_LAN_ORIGINS` and `AGENT_WEB_PUBLIC_ORIGINS` as separately classified subsets
+of the existing `AGENT_MASTER_ORIGINS` approved HTTPS catalog. No browser-entered address
+is accepted. An empty successful snapshot inherits the legacy allowlists; a failed/stale
+authenticated snapshot blocks governed network acquisition. USB and Agent management remain independent.
+Disable after adoption only with assisted recovery: managed rows fail closed, not back to legacy
+allowlists. Downgrade refuses to discard existing policy rows. Reconcile manually with the
+operator before any destructive downgrade.
+
+Core fences policy, USB association, deployment admission and Stream creation per canonical node
+with a PostgreSQL transaction advisory lock; Stream status includes in-flight target acquisition.
+Automation consumes policy revisions and invalidates stale network ADB proofs. Desired discovery/fallback
+is **prepared only**, not an Agent command. The Web exposes editable settings for authorized admins,
+catalog-driven extension jobs and independently observed management, SSH and Stream readiness.
+Pause releases the local WebSocket; actual Gateway/Producer cleanup must be verified before a
+conflicting operation, including when other viewers remain connected.

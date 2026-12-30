@@ -26,6 +26,7 @@ from app.modules.automation.schemas import (
 )
 from app.modules.identity.dependencies import AuthContext
 from app.modules.infrastructure.models import jobs
+from app.modules.infrastructure.admission import lock_node, no_jobs
 from app.modules.rbac import service as rbac_service
 from app.shared.schemas import ErrorResponse, MessageResponse
 
@@ -153,7 +154,10 @@ async def create_automation_device_stream(
     payload: AutomationStreamCreate,
     can_control: Annotated[bool, Depends(get_device_stream_control_access)],
     client: Annotated[StreamServiceClient, Depends(get_stream_client)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AutomationStreamSession:
+    await lock_node(db, device_id)
+    await no_jobs(db, device_id)
     response = await client.post(
         f"/api/v1/devices/{device_id}/streams",
         {"profile": payload.profile, "allow_control": can_control},

@@ -26,7 +26,8 @@ class StreamBoundary(unittest.IsolatedAsyncioTestCase):
             "session_id": "s", "device_id": "node", "status": "starting", "profile": "preview",
             "viewer": {"ws_url": "ws://localhost/view", "token": "stub", "expires_at": "2026-01-01T00:00:00Z", "can_control": False},
         }))
-        await create_automation_device_stream("node", AutomationStreamCreate(), False, client)
+        with patch("app.modules.automation.router.lock_node", new=AsyncMock()), patch("app.modules.automation.router.no_jobs", new=AsyncMock()):
+            await create_automation_device_stream("node", AutomationStreamCreate(), False, client, None)
         client.post.assert_awaited_once_with("/api/v1/devices/node/streams", {"profile": "preview", "allow_control": False})
 
     async def test_disabled_optional_service_and_busy_link_guard(self):
@@ -42,7 +43,7 @@ class StreamBoundary(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(ctx.exception.code, ErrorCode.STREAM_SERVICE_UNAVAILABLE)
             finally:
                 await client.close()
-        with patch("app.modules.infrastructure.usb_links.request", new=AsyncMock(return_value={"raw_ids": {"usb": "usb"}})), patch(
+        with patch("app.modules.infrastructure.usb_links.lock_node", new=AsyncMock()), patch("app.modules.infrastructure.usb_links.request", new=AsyncMock(return_value={"raw_ids": {"usb": "usb"}})), patch(
             "app.modules.infrastructure.usb_links.get_settings", return_value=SimpleNamespace(STREAM_SERVICE_ENABLED=True),
         ), patch("app.modules.infrastructure.usb_links.get_stream_client") as get_client:
             get_client.return_value.status = AsyncMock(return_value=StreamStatus(ready=True, states={}, busy_ids=["usb"]))

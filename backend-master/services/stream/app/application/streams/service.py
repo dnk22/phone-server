@@ -32,6 +32,7 @@ class StreamService:
         self._sessions: dict[str, StreamSession] = {}
         self._active: dict[str, str] = {}
         self._device_locks: dict[str, asyncio.Lock] = {}
+        self._acquiring: set[str] = set()
 
     async def create(
         self,
@@ -42,11 +43,11 @@ class StreamService:
     ) -> StreamSession:
         lock = self._device_locks.setdefault(device_id, asyncio.Lock())
         async with lock:
-            return await self._create_locked(
-                device_id,
-                profile,
-                allow_control=allow_control,
-            )
+            self._acquiring.add(device_id)
+            try:
+                return await self._create_locked(device_id, profile, allow_control=allow_control)
+            finally:
+                self._acquiring.discard(device_id)
 
     async def _create_locked(
         self,
@@ -246,7 +247,7 @@ class StreamService:
             if not isinstance(gateway["sessions"], list) or not isinstance(producer["sessions"], list):
                 raise ValueError("invalid session list")
             states = {item["device_id"]: item["state"] for item in gateway["sessions"]}
-            busy = set(states) | {item["device_id"] for item in producer["sessions"]}
+            busy = set(states) | {item["device_id"] for item in producer["sessions"]} | self._acquiring
             if not all(isinstance(key, str) for key in busy) or not all(isinstance(value, str) for value in states.values()):
                 raise ValueError("invalid status")
         except (KeyError, TypeError, ValueError) as exc:
@@ -255,10 +256,15 @@ class StreamService:
         # on the Automation registry, and never touch a session created during this poll.
         for session in known:
             if session.device_id not in busy:
-                async with self._device_locks[session.device_id]:
+                lock = self._device_locks[session.device_id]
+                if lock.locked():
+                    busy.add(session.device_id)
+                    continue
+                async with lock:
                     if self._active.get(session.device_id) == session.session_id:
                         self._remove_session(session)
-        return {"ready": True, "states": states, "busy_ids": sorted(busy)}
+        return {"ready": True, "states": states, "busy_ids": sorted(busy | self._acquiring),
+                "transports": {s.device_id: s.transport for s in self._sessions.values() if s.device_id in states}}
 
     async def close(self) -> None:
         await asyncio.gather(*(self._cleanup_failed_start(session) for session in list(self._sessions.values())))

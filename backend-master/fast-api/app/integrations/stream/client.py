@@ -5,7 +5,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.core.config import get_settings
 from app.core.error_codes import ErrorCode
@@ -17,6 +17,7 @@ class StreamStatus(BaseModel):
     ready: bool
     states: dict[str, str]
     busy_ids: list[str]
+    transports: dict[str, str] = Field(default_factory=dict)
 
 
 def unavailable(message: str = "Dịch vụ stream hiện không khả dụng.") -> AppException:

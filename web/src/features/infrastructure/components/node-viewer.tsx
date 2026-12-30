@@ -1,18 +1,36 @@
+import { Button } from '@/components/ui/button'
 import { Viewer } from '@/features/automation/devices/components/device-card'
 import { useDeviceStream } from '@/features/automation/devices/hooks/use-device-stream'
+import { viewerAdmission } from '../connectivity'
 import { type Node, state, usePermissions } from '../nodes'
 import { Deployment } from './deployment'
 
-export function NodeViewer({ node }: { node: Node }) {
+export function NodeViewer({
+  node,
+  paused = false,
+  onPauseChange,
+  resumeBlocked = false,
+  onDeploymentBusy,
+  onPause,
+}: {
+  node: Node
+  paused?: boolean
+  onPauseChange?: (paused: boolean) => void
+  resumeBlocked?: boolean
+  onDeploymentBusy?: (busy: boolean) => void
+  onPause?: () => void
+}) {
   const { data } = usePermissions()
-  const enabled = !!(
-    node.stream_available &&
-    state(node) === 'Online' &&
-    (data?.is_system_admin || data?.permissions.includes('auto.device.view'))
+  const enabled = viewerAdmission(
+    !!node.stream_available,
+    state(node) === 'Online',
+    !!(data?.is_system_admin || data?.permissions.includes('auto.device.view')),
+    paused
   )
   const stream = useDeviceStream({
     deviceId: node.device_id,
     profile: 'focus',
+    viewerOnly: true,
     enabled,
   })
   const meta = stream.snapshot.metadata
@@ -29,7 +47,22 @@ export function NodeViewer({ node }: { node: Node }) {
         </span>
         {(data?.is_system_admin ||
           data?.permissions.includes('infra.nodes.deploy')) && (
-          <Deployment node={node} admin={data.is_system_admin} />
+          <Deployment
+            node={node}
+            admin={data.is_system_admin}
+            onPause={onPause}
+            onBusy={onDeploymentBusy}
+          />
+        )}
+        {onPauseChange && (
+          <Button
+            size='sm'
+            variant='outline'
+            disabled={paused && resumeBlocked}
+            onClick={() => onPauseChange(!paused)}
+          >
+            {paused ? 'Resume viewer' : 'Pause viewer'}
+          </Button>
         )}
       </div>
       <Viewer

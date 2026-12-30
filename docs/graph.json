@@ -66,6 +66,8 @@
     {"id": "stream-deploy", "path": "deploy/extensions/stream/README.md", "kind": "reference"},
     {"id": "tailscale-deploy", "path": "deploy/extensions/tailscale/README.md", "kind": "reference"},
     {"id": "cloudflare-deploy", "path": "deploy/cloudflare/README.md", "kind": "reference"},
+    {"id": "network-policy-core", "path": "backend-master/fast-api/app/modules/infrastructure/network_policy.py", "kind": "source"},
+    {"id": "network-policy-runtime", "path": "backend-master/services/automation/app/application/devices/network_policy.py", "kind": "source"},
     {"id": "ce-execution", "path": "execution/README.md", "kind": "reference"}
   ],
   "edges": [
@@ -74,6 +76,8 @@
     {"source": "stream", "relation": "references", "target": "stream-deploy"},
     {"source": "ce-contract", "relation": "references", "target": "cloudflare-deploy"},
     {"source": "ce-contract", "relation": "implements", "target": "extension-core"},
+    {"source": "ce-contract", "relation": "implements", "target": "network-policy-core"},
+    {"source": "ce-contract", "relation": "implements", "target": "network-policy-runtime"},
     {"source": "ce-contract", "relation": "implements", "target": "extension-executor"},
     {"source": "entry", "relation": "requires", "target": "overview"},
     {"source": "entry", "relation": "requires", "target": "architecture"},

@@ -87,7 +87,8 @@ class Lan(unittest.IsolatedAsyncioTestCase):
         adb = AsyncMock()
         adb.shell.return_value = "other"
         resolver = AdbReachabilityResolver(adb)
-        with patch("app.application.devices.lan.scoped", return_value="192.168.1.1"), \
+        with patch("app.application.devices.network_policy.policy.decision", return_value=(True, "inherited", 0)), \
+             patch("app.application.devices.lan.scoped", return_value="192.168.1.1"), \
              patch("app.application.devices.lan.verified_adb_tls_port", return_value=None), \
              patch("app.application.devices.lan.verified_ssh_at", return_value=True):
             with self.assertRaises(ServiceError):

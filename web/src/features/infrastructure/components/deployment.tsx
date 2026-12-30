@@ -87,7 +87,17 @@ function Terminal({ text }: { text: string }) {
   )
 }
 
-export function Deployment({ node, admin }: { node: Node; admin: boolean }) {
+export function Deployment({
+  node,
+  admin,
+  onPause,
+  onBusy,
+}: {
+  node: Node
+  admin: boolean
+  onPause?: () => void
+  onBusy?: (busy: boolean) => void
+}) {
   const [open, setOpen] = useState(false)
   const [confirm, setConfirm] = useState('')
   const [recovery, setRecovery] = useState(false)
@@ -99,6 +109,12 @@ export function Deployment({ node, admin }: { node: Node; admin: boolean }) {
     retry: 1,
   })
   const job = query.data
+  const busy = open || !!job?.active
+  useEffect(() => {
+    if (busy) onPause?.()
+    onBusy?.(busy)
+    return () => onBusy?.(false)
+  }, [busy, onBusy, onPause])
   const action = useMutation({
     mutationFn: async (op: string) => {
       const resume = op === 'continue' || op === 'cancel'
@@ -139,7 +155,13 @@ export function Deployment({ node, admin }: { node: Node; admin: boolean }) {
       )
       .join('\n') ?? ''
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (value) onPause?.()
+        setOpen(value)
+      }}
+    >
       <DialogTrigger asChild>
         <Button
           size='sm'
