@@ -78,6 +78,8 @@ async def relay(ws, *, credential=None, accepted=False):
                         "agent_id": str(row.agent_id),
                         "device_id": row.device_id,
                         "name": row.name,
+                        # Only Core's authenticated ingress observes the peer.
+                        "verified_peer": ws.client.host if accepted and ws.client else None,
                     }
                 )
             )

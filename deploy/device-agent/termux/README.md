@@ -243,3 +243,35 @@ keys, optional applications and Magisk/SELinux settings.
    reopen after the ten-minute expiry and verify before continuing. If
    private setup was interrupted midway, preserve the files and inspect
    them manually. Do not wipe an installation or delete a host pin to retry.
+
+### CE-02 optional discovery artifacts
+
+Existing baseline installation still requires only the reviewed websockets wheel.
+For DNS-SD opt-in, prepare **both** universal wheels in the existing
+`PHONE_PROVISION_DIR` artifact cache or the root of a manual installer bundle:
+- `zeroconf-0.154.1-py3-none-any.whl` (LGPL-2.1-or-later), from reviewed upstream
+  source archive `zeroconf-0.154.1.tar.gz` (SHA-256
+  `2fca3578ef75cbb4d623b35679849b7dfbb2ed956910153039354d297e1910b9`).
+- `ifaddr-0.2.0-py3-none-any.whl` (MIT), exact hash in the lock.
+
+The upstream distribution uses optional Cython; do **not** build native code on
+Android or install an old unmaintained pure wheel. Download the source/archive
+and ifaddr wheel from the official PyPI release with operator review. In an
+isolated Master-side preparation venv with Python 3.12+ and reviewed
+`poetry-core==2.2.1`/pip, run from repository root:
+```sh
+python deploy/device-agent/termux/prepare-discovery.py /path/zeroconf-0.154.1.tar.gz /path/wheel-cache
+```
+The script verifies the source, disables only the optional native build hook,
+preserves Python sources/license, fixes build timestamp and rejects any output
+other than the reviewed lock hash. Verify the ifaddr hash too. The installer
+and Automation bundle enforce the hash lock; no runtime fetching. If artifacts
+are absent, default Agent still installs; enabled discovery reports unavailable
+and uses configured routes. For an existing configured Agent, opt in using
+private agent.env and rerun its approved update/installer with those wheels;
+no reset of identity or SSH. For Master ingress/Automation environments:
+```sh
+python -m pip install --no-index --find-links=/path/wheel-cache --require-hashes -r device-agent/requirements-discovery.txt
+```
+Use each service's own venv. Desktop hash/install checks are not proof of
+Termux multicast availability.

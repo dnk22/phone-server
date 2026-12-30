@@ -37,6 +37,7 @@ class Identity(Strict):
     agent_id: UUID
     device_id: str = Field(pattern=r"^device-[a-f0-9]{20}$")
     name: str = Field(max_length=80)
+    verified_peer: str | None = Field(None, max_length=64)
 
 
 class Info(Strict):
@@ -56,6 +57,9 @@ class Network(Strict):
     ssh_port: int = Field(ge=1, le=65535)
     adb_tcpip_ready: bool
     adb_tcpip_port: int | None = Field(None, ge=1, le=65535)
+    management_route: Literal["configured", "discovery", "usb_reverse"] | None = None
+    management_peer: str | None = Field(None, max_length=64)
+    management_local: str | None = Field(None, max_length=64)
 
 
 class Service(Strict):
@@ -229,7 +233,14 @@ def sample(msg, kind, ids):
     snapshot = Snapshot.model_validate(msg["snapshot"])
     if not snapshot.health.updated_at.tzinfo:
         raise ValueError("Timestamp missing timezone")
-    return snapshot.model_dump(mode="json", by_alias=True)
+    age = (datetime.now(UTC) - snapshot.checked_at).total_seconds()
+    if not -30 <= age <= 35:
+        raise ValueError("Stale snapshot")
+    data = snapshot.model_dump(mode="json", by_alias=True)
+    if data["network"]["management_route"] is None:
+        for key in ("management_route", "management_peer", "management_local"):
+            data["network"].pop(key, None)
+    return data
 
 
 @router.websocket("/socket")
@@ -248,7 +259,9 @@ async def socket(ws: WebSocket):
         }
         session = Session(ws, ids)
         await session.send("hello")
-        session.snapshot = sample(await session.receive(8), "ready", ids)
+        from app.application.devices.lan import resolve_snapshot
+        session.snapshot = await resolve_snapshot(
+            key, node.verified_peer, sample(await session.receive(8), "ready", ids))
         session.last_heartbeat = time.monotonic()
         async with guard:
             old = live.get(key)
@@ -262,6 +275,9 @@ async def socket(ws: WebSocket):
         expires = time.monotonic() + 30
         while True:
             msg = await session.receive(expires - time.monotonic())
+            updated = None
+            if msg.get("type") == "heartbeat":
+                updated = await resolve_snapshot(key, node.verified_peer, sample(msg, "heartbeat", ids))
             async with guard:
                 if live.get(key) is not session:
                     return
@@ -283,7 +299,9 @@ async def socket(ws: WebSocket):
                             }
                         )
                     continue
-                session.snapshot = sample(msg, "heartbeat", ids)
+                if updated is None:
+                    raise ValueError("Malformed heartbeat")
+                session.snapshot = updated
                 session.last_heartbeat = time.monotonic()
                 expires = session.last_heartbeat + 30
                 await devices.attach(

@@ -5,7 +5,9 @@ import time
 
 from app.connection import delay, session
 from app.connection_manager import EndpointRotation
-from app.master_trust import persist_trust, trust
+from app.master_trust import approved_bootstrap, persist_trust, read_profile, trust
+from app.identity import identity
+from app.discovery import discover
 from app.core.config import Settings
 from app.enrollment import enroll
 from app.modules.snapshot import collect
@@ -24,14 +26,31 @@ async def run():
             start = time.monotonic()
             target = None
             try:
-                state = await asyncio.to_thread(enroll, settings)
+                state = await asyncio.to_thread(identity, settings.home / "state/identity.json")
+                stored = await asyncio.to_thread(read_profile, settings.home / "state/master-trust.json", state["agent_id"])
+                if "credential" not in state:
+                    if stored is None:
+                        stored = await asyncio.to_thread(approved_bootstrap, settings, state)
+                    if stored is not None:
+                        hints = await discover(settings, stored)
+                        target = rotation.choose(settings, state, stored, hints)
+                    else:
+                        target = settings
+                    state = await asyncio.to_thread(enroll, target)
                 if pending_agent != state["agent_id"]:
                     pending_profile = None
                     pending_agent = state["agent_id"]
                 if pending_profile is None:
                     pending_profile = await asyncio.to_thread(trust, settings, state)
                 pinned = pending_profile
-                target = rotation.choose(settings, state, pinned)
+                # Newly migrated legacy trust is not eligible for discovery or USB
+                # until a ready acknowledgement has persisted it on disk.
+                durable = await asyncio.to_thread(read_profile, settings.home / "state/master-trust.json", state["agent_id"])
+                if durable is None:
+                    target = settings
+                else:
+                    hints = await discover(settings, durable)
+                    target = rotation.choose(settings, state, durable, hints)
                 while not cache:
                     await asyncio.sleep(0.2)
                 def ready(endpoint):
@@ -42,7 +61,7 @@ async def run():
             except Exception:
                 logging.warning("Agent disconnected; retrying")
             if target is not None:
-                rotation.failed_at(target.origin)
+                rotation.failed_at(target)
             counter = 0 if time.monotonic() - start > 40 else counter + 1
             await asyncio.sleep(delay(counter))
 

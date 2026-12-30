@@ -78,3 +78,38 @@ rechecks interfaces instead of the old origin route. Alternate origins
 capability proof is implemented; no new remote SSH or ADB connection is
 authorized by telemetry alone. LAN discovery, USB forwarding, verified
 SSH/ADB resolver and provider-specific routes remain later CE phases.
+
+### CE-02 — optional LAN discovery and USB recovery
+
+The existing Agent, runit and SSH install is unchanged. Discovery and reverse
+are off by default. Configure a stable approved HTTPS hostname (certificate SAN
+must match it; Master must allow the origin). An IPv4 address in an advertisement
+is a temporary dial hint, not the TLS name or Master identity. Retain the
+original reachable origin during CE-01 migration; do not reset existing pins.
+
+For a fresh assisted setup, the administrator provides the approved Master
+public profile as `~/server/config/master-profile.json` (0600), the approved
+`MASTER_URL`, CA via `MASTER_CA`, and a one-use invitation. Verify the profile
+fingerprint out of band or use existing verified USB SSH provisioning. Fresh
+discovery/reverse enrollment without that approval refuses to send the invite.
+Legacy manual setup remains supported. Enrolled installations retain their
+identity, credential and pin through IP changes.
+
+Optional entries in private `~/server/config/agent.env`:
+```sh
+export MASTER_DISCOVERY_ENABLED=true
+export MASTER_DISCOVERY_INTERFACE=wlan0
+export MASTER_USB_REVERSE_ENABLED=false
+```
+Use the actual authorized LAN interface, not a VPN/tunnel; if Android denies
+interface or multicast access, approved configured DNS/HTTPS remains the
+fallback. Prepare/install the two reviewed discovery wheels as described in
+the [Termux guide](../deploy/device-agent/termux/README.md#ce-02-optional-discovery-artifacts).
+Reverse uses the fixed device loopback TCP 18443 to Master ingress TCP 8443
+only after Automation has authorized and verified the physical USB binding.
+TLS Host, SNI and key proof are unchanged; the route does not imply SSH or ADB
+readiness. The Agent never opens an inbound listener. Restart only the Agent
+via the existing supervised recovery process after approved config changes.
+Rollback: disable both switches, retain pin/identity/CA/original URL and SSH.
+Android multicast, USB reverse scope, and actual IP-change recovery require
+owner device acceptance; no desktop test proves them.

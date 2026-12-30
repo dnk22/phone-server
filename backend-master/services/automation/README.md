@@ -66,3 +66,41 @@ an ADB target from the caller. Use a shared private `STREAM_SERVICE_TOKEN` with
 Core and Stream (distinct from Agent and Gateway credentials). Core composes
 transport eligibility and Stream readiness for UI; Automation's availability
 does not depend on Stream.
+
+### CE-02 — assisted LAN and USB recovery
+
+Optional deployment config (off by default):
+- `PHONE_MASTER_PROFILE_PATH`: operator-reviewed absolute path to public
+  Master profile JSON from Core; trusted fresh USB install bundles it over
+  existing verified SSH with existing CA. No Master private key on phone.
+- `PHONE_DISCOVERY_ENABLED=true` and `PHONE_DISCOVERY_INTERFACE=wlan0`:
+  configure fresh Agent opt-in; prepare both reviewed optional wheels first.
+  For existing Agent, change its private configuration through approved
+  recovery/update; never overwrite trust or existing config.
+- `PHONE_USB_REVERSE_DEVICE_IDS`: comma-separated exact authorized enrolled
+  canonical IDs. Empty disables reverse. Mapping is fixed device TCP 18443 ->
+  local ADB host TCP 8443; requires co-located real TLS ingress, known verified
+  USB SSH key and matching installed identity. Agent must separately have
+  `MASTER_USB_REVERSE_ENABLED=true`. Reconciler uses current physical USB
+  transport ID, never adopts a foreign mapping, cleans only its own exact
+  mapping and refuses if Android cannot prove loopback listener scope using
+  `ss -ltn`. Unknown mapping after crash/reconnect needs manual review. Do not
+  enable on protected devices; confirm actual listener scope and recovery on
+  an explicitly authorized disposable device.
+- `PHONE_LAN_INTERFACE`: authorized Master-side LAN interface (e.g. en0).
+  `PHONE_LAN_DEVICE_IDS`: explicit allowed canonical device IDs. With reviewed
+  optional ifaddr package installed, CE-02 scoped paths compare the Core-observed
+  authenticated socket peer to the current reported private LAN address on
+  that interface and verify SSH via the previously pinned per-device ED25519
+  key, fixed port 18022. SSH unavailable/mismatch never rewrites the key.
+  ADB TCP/IP on the new path is conservative: only existing approved port 5555,
+  current verified SSH and known physical USB association, then authorized
+  ADB connect plus exact serial check. Reattach via authorized USB when the
+  physical association is unavailable after restart; no new wireless pairing,
+  stream transport or arbitrary probe endpoint. Old CE-01 non-opt-in paths
+  retain their existing contracts. Agent presence is not SSH/ADB proof.
+
+Core-observed peer, route source and SSH readiness are optional metadata in
+node snapshots; existing UI/wire schema remains compatible. Disabling optional
+switches retains the original configured route, native SSH/provisioning, USB
+only inventory/stream and trust. Real physical recovery remains owner tested.

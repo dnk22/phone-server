@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.websockets import WebSocketDisconnect
 from starlette.responses import JSONResponse
 
-from . import master_identity
+from . import master_identity, discovery
 
 from app.database.session import get_db_session, get_sessionmaker
 
@@ -100,5 +100,5 @@ async def verified_socket(websocket: WebSocket):
 
 
 # Separate TLS listener for devices. Never expose internal Automation over LAN.
-app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
+app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None, lifespan=discovery.lifespan)
 app.include_router(router)

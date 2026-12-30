@@ -33,7 +33,7 @@ def network(settings, local_address=None):
         for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
     ) else None
     return {
-        "active_address": active,
+        "active_address": active if source_present else None,
         "interfaces": addresses,
         "interface_addresses": list(addresses.values()),
         "lan_ip_candidate": lan,

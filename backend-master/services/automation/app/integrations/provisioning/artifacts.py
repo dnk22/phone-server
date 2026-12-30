@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import io
 import json
@@ -26,6 +27,10 @@ APKS = {
 }
 WHEEL = "websockets-16.0-py3-none-any.whl"
 PIN = "1637db62fad1dc833276dded54215f2c7fa46912301a24bd94d45d46a011ceec"
+DISCOVERY_WHEELS = {
+    "zeroconf-0.154.1-py3-none-any.whl": "1379c453768a14987db74e541c4468019d961534cb5edbf0f1599da3c8220b93",
+    "ifaddr-0.2.0-py3-none-any.whl": "085e0305cfe6f16ab12d72e2024030f5d52674afad6911bb1eee207177b8a748",
+}
 
 
 def run(*args, data=None, timeout=15):
@@ -82,7 +87,32 @@ def bundle(expected, token=None):
     contents[WHEEL] = (CACHE / WHEEL).read_bytes()
     if digest(contents[WHEEL]) != PIN:
         raise ValueError()
+    available = [(CACHE / name).is_file() for name in DISCOVERY_WHEELS]
+    if all(available):
+        for name, expected_hash in DISCOVERY_WHEELS.items():
+            value = (CACHE / name).read_bytes()
+            if digest(value) != expected_hash:
+                raise ValueError("Unreviewed discovery wheel")
+            contents[name] = value
+    elif any(available):
+        raise ValueError("Incomplete optional discovery wheel set")
     if token:
+        from app.core.config import get_settings
+        profile_path = get_settings().PHONE_MASTER_PROFILE_PATH
+        if profile_path:
+            p = Path(profile_path)
+            if not p.is_absolute() or p.is_symlink() or not p.is_file() or p.stat().st_size > 4096:
+                raise ValueError("Invalid approved Master profile")
+            profile = json.loads(p.read_bytes())
+            if set(profile) != {"version", "master_id", "public_key"} or type(profile["version"]) is not int or profile["version"] != 1:
+                raise ValueError("Invalid Master profile")
+            key = profile["public_key"]
+            if not isinstance(key, str) or not re.fullmatch(r"ssh-ed25519 [A-Za-z0-9+/]+={0,2}", key):
+                raise ValueError("Invalid Master public key")
+            blob = base64.b64decode(key.split()[1], validate=True)
+            if len(blob) != 51 or blob[:19] != b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20" or profile["master_id"] != "sha256:" + digest(blob):
+                raise ValueError("Master profile key mismatch")
+            contents["master-profile.json"] = json.dumps(profile).encode()
         contents["operator.pub"] = operator().encode() + b"\n"
         contents["master.crt"] = CERT.read_bytes()
         if not re.fullmatch(

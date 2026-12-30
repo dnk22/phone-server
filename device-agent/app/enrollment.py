@@ -10,7 +10,7 @@ from app.identity import identity, save
 def enroll(settings):
     path = settings.home / "state/identity.json"
     state = identity(path)
-    from app.master_trust import read_profile
+    from app.master_trust import approved_bootstrap, read_profile
     pinned = read_profile(settings.home / "state/master-trust.json", state["agent_id"])
     if state.get("origin", settings.origin) != settings.origin and pinned is None:
         raise ValueError("Master changed; authenticated trust migration required")
@@ -20,6 +20,10 @@ def enroll(settings):
         return state
     if token.is_symlink() or token.stat().st_mode & 0o077:
         raise ValueError("Enrollment token must be private")
+    if pinned is None:
+        pinned = approved_bootstrap(settings, state)
+    if (settings.discovery_enabled or settings.usb_reverse_enabled or settings.dial_host is not None) and pinned is None:
+        raise ValueError("Approved Master profile required for assisted enrollment")
     if pinned:
         payload = asyncio.run(verified_enroll(settings, pinned, state, token.read_text().strip()))
         return complete(settings, state, payload, path, token)
@@ -74,12 +78,13 @@ def complete(settings, state, payload, path, token):
 
 
 async def verified_enroll(settings, pinned, state, invitation):
-    from app.connection import DirectConnection
+    from app.connection import DirectConnection, dial_options
     from app.master_trust import PATH, https_origin, verify_channel
     endpoint = https_origin(settings.origin)
     async with DirectConnection(
         "wss" + endpoint[5:] + PATH, ssl=settings.tls(), proxy=None,
         open_timeout=8, close_timeout=3, max_size=8192, max_queue=4,
+        **dial_options(settings, pinned),
     ) as ws:
         await verify_channel(ws, pinned, endpoint)
         await asyncio.wait_for(ws.send(json.dumps({

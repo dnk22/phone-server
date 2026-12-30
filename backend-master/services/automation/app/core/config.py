@@ -11,6 +11,12 @@ class Settings(BaseSettings):
     AGENT_INTERNAL_KEY: str = ""
     CORE_INTERNAL_URL: str = "http://127.0.0.1:8000"
     PHONE_MASTER_URL: str = ""
+    PHONE_MASTER_PROFILE_PATH: str = ""
+    PHONE_DISCOVERY_ENABLED: bool = False
+    PHONE_DISCOVERY_INTERFACE: str = ""
+    PHONE_USB_REVERSE_DEVICE_IDS: str = ""
+    PHONE_LAN_INTERFACE: str = ""
+    PHONE_LAN_DEVICE_IDS: str = ""
     HOST: str = "127.0.0.1"
     PORT: int = 8300
     STREAM_SERVICE_TOKEN: str = "local-development-stream-service-token-change-me"
