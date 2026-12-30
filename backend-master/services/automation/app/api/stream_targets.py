@@ -26,6 +26,7 @@ def trusted(request: Request) -> None:
 class Target(BaseModel):
     transport: StreamTransport
     adb_target: str
+    physical_id: str
 
 
 router = APIRouter(prefix="/internal/v1/stream-targets", dependencies=[Depends(trusted)])
@@ -35,4 +36,4 @@ router = APIRouter(prefix="/internal/v1/stream-targets", dependencies=[Depends(t
 async def resolve_target(device_id: str, container: Container = Depends(get_container)) -> Target:
     device = await container.devices.get(device_id)
     target = await container.reachability.resolve(device)
-    return Target(transport=target.transport, adb_target=target.adb_target)
+    return Target(transport=target.transport, adb_target=target.adb_target, physical_id=target.physical_id)

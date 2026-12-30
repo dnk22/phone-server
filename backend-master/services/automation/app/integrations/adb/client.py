@@ -15,6 +15,7 @@ class AdbCommandError(RuntimeError):
 class AdbDeviceState:
     serial: str
     state: str
+    is_usb: bool = False
 
 
 class AdbClient:
@@ -26,12 +27,13 @@ class AdbClient:
         return await self._run("version")
 
     async def devices(self) -> list[AdbDeviceState]:
-        output = await self._run("devices")
+        output = await self._run("devices", "-l")
         states: list[AdbDeviceState] = []
         for line in output.splitlines()[1:]:
             parts = line.strip().split()
             if len(parts) >= 2:
-                states.append(AdbDeviceState(serial=parts[0], state=parts[1]))
+                states.append(AdbDeviceState(serial=parts[0], state=parts[1],
+                                             is_usb=any(p.startswith("usb:") for p in parts[2:])))
         return states
 
     async def probe(self, serial: str) -> AdbDeviceProbe:
@@ -103,6 +105,11 @@ class AdbClient:
                 process.communicate(),
                 timeout=self._timeout_seconds,
             )
+        except asyncio.CancelledError:
+            if process.returncode is None:
+                process.kill()
+            await process.wait()
+            raise
         except TimeoutError as exc:
             process.kill()
             await process.wait()

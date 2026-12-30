@@ -66,6 +66,7 @@ class BoundTarget:
     usb: Target | None
     agent_id: str | None
     agent: object | None = None
+    device: object | None = None
 
 
 class Adapter(Protocol):

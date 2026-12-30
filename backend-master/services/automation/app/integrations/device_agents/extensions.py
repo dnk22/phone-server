@@ -52,10 +52,10 @@ def bind(body, adapter, device):
     if device.adb_usb and "usb" in adapter.target_modes:
         usb = Target(device.adb_usb.serial, device.physical_id, body.device_id)
         binding = hashlib.sha256(f"usb:{body.device_id}:{usb.binding}:{expected}".encode()).hexdigest()
-        return BoundTarget(body.device_id, "usb", binding, usb, expected, agent)
+        return BoundTarget(body.device_id, "usb", binding, usb, expected, agent, device)
     if actual is not None and "agent" in adapter.target_modes:
         binding = hashlib.sha256(f"agent:{body.device_id}:{actual}".encode()).hexdigest()
-        return BoundTarget(body.device_id, "agent", binding, None, actual, agent)
+        return BoundTarget(body.device_id, "agent", binding, None, actual, agent, device)
     return None
 
 
@@ -130,3 +130,7 @@ async def execute(body: Request) -> Result:
 from .tailscale_extension import TailscaleAdapter
 
 ADAPTERS["tailscale"] = TailscaleAdapter()
+
+from .stream_extension import StreamAdapter
+
+ADAPTERS["stream"] = StreamAdapter()

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-StreamTransport = Literal["adb_usb", "adb_tcpip"]
+StreamTransport = Literal["adb_usb", "adb_tcpip", "adb_overlay"]
 
 StreamProfile = Literal["preview", "focus"]
 

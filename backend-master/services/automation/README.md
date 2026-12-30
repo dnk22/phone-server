@@ -93,12 +93,7 @@ Optional deployment config (off by default):
   authenticated socket peer to the current reported private LAN address on
   that interface and verify SSH via the previously pinned per-device ED25519
   key, fixed port 18022. SSH unavailable/mismatch never rewrites the key.
-  ADB TCP/IP on the new path is conservative: only existing approved port 5555,
-  current verified SSH and known physical USB association, then authorized
-  ADB connect plus exact serial check. Reattach via authorized USB when the
-  physical association is unavailable after restart; no new wireless pairing,
-  stream transport or arbitrary probe endpoint. Old CE-01 non-opt-in paths
-  retain their existing contracts. Agent presence is not SSH/ADB proof.
+  CE-05 network ADB needs current verified SSH and a persisted Core-confirmed USB association, then actual authorized ADB and canonical identity check. Android Wireless debugging TLS is preferred; existing approved 5555 is LAN-only. Legacy CE-01 telemetry-only LAN endpoints no longer authorize ADB. Agent presence is not SSH/ADB proof.
 
 Core-observed peer, route source and SSH readiness are optional metadata in
 node snapshots; existing UI/wire schema remains compatible. Disabling optional
@@ -124,7 +119,22 @@ See [assisted extension deploy guide](../../../deploy/extensions/tailscale/READM
 Provider membership uses the optional native Master CLI and private per-device
 policy, verified against the actual authenticated peer on the direct TLS
 Agent ingress. A verified overlay only enables management observation; SSH
-readiness requires strict existing host-key and operator-key proof, and ADB
-remains unavailable over WAN until CE-05. The Android adapter is assisted;
+readiness requires strict existing host-key and operator-key proof, and CE-05 ADB requires a separate explicit opt-in, TLS pairing and real verification. The Android adapter is assisted;
 no provider login, install command or APK is shipped. Provider outage is
 unavailable, not an inventory removal or a fabricated installed state.
+
+
+### CE-05 — verified Stream setup
+
+See [Stream extension guide](../../../deploy/extensions/stream/README.md). The
+Automation resolver alone selects USB, verified LAN or scoped Tailscale ADB.
+It reads only the fixed TLS port property from a pinned SSH host, verifies
+actual ADB authorization and hashes the returned physical ID against the
+persisted USB association. No network address from Web or telemetry alone
+is accepted. The Master opt-in is `PHONE_STREAM_OVERLAY_DEVICE_IDS`; LAN uses
+the existing CE-02 interface/device allowlist. Background checks are limited
+to associated, explicitly allowed live targets (four concurrent checks);
+readiness proof expires after 30 seconds and is invalidated on route or USB
+association changes. No capture is started by these checks. Upgrade the
+Automation and Stream private contracts together; Core public contract stays
+compatible. USB-only viewing is independent of setup or enrollment.

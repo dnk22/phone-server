@@ -10,7 +10,7 @@ from app.domain.devices.health import DeviceHealth
 AgentLink = Literal["local", "lan", "wan"]
 ConnectionLabel = Literal["USB", "LAN", "Remote", "Local"]
 PresenceSource = Literal["adb_usb", "agent"]
-StreamTransport = Literal["adb_usb", "adb_tcpip"]
+StreamTransport = Literal["adb_usb", "adb_tcpip", "adb_overlay"]
 
 
 @dataclass(slots=True)
@@ -36,6 +36,25 @@ class AgentPresence:
     observed_at: float = field(default_factory=time.monotonic)
 
     def fresh(self):
+        return time.monotonic() - self.observed_at < 30
+
+
+def route_binding(agent: AgentPresence | None) -> tuple | None:
+    if agent is None or not agent.fresh():
+        return None
+    n = agent.network
+    return (agent.agent_id, agent.link, n.management_route, n.master_observed_peer,
+            n.active_address, n.lan_ip_candidate, n.adb_tcpip_ready, n.adb_tcpip_port,
+            n.ssh_reachability, n.overlay_verified, n.overlay_master_ip)
+
+
+@dataclass(frozen=True, slots=True)
+class NetworkStreamProof:
+    binding: tuple
+    usb_id: str
+    observed_at: float = field(default_factory=time.monotonic)
+
+    def fresh(self) -> bool:
         return time.monotonic() - self.observed_at < 30
 
 
@@ -74,6 +93,8 @@ class Device:
     health: DeviceHealth | None = None
     agent: AgentPresence | None = field(default=None, repr=False)
     adb_usb: AdbUsbPresence | None = field(default=None, repr=False)
+    expected_usb_id: str | None = field(default=None, repr=False)
+    stream_proof: NetworkStreamProof | None = field(default=None, repr=False)
     last_command_result: dict[str, Any] | None = field(default=None, repr=False)
 
     @property
@@ -97,12 +118,6 @@ class Device:
     def stream_available(self) -> bool:
         if self.adb_usb is not None:
             return True
-        if self.agent is None or not self.agent.fresh():
-            return False
-        if self.agent.link == "wan":
-            return False
-        return bool(
-            self.agent.network.adb_tcpip_ready
-            and self.agent.network.lan_ip_candidate
-            and self.agent.network.adb_tcpip_port
-        )
+        proof = self.stream_proof
+        return bool(proof and proof.fresh() and proof.usb_id == self.expected_usb_id
+                    and proof.binding == route_binding(self.agent))

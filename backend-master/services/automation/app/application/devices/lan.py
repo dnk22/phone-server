@@ -49,14 +49,31 @@ def verified_ssh(device_id, peer, port):
 
 
 def verified_ssh_at(device_id, peer, source, port=18022):
+    result = _verified_ssh_command(device_id, peer, source, port, False)
+    return result is not None and result.returncode == 0
+
+
+def verified_adb_tls_port(device_id, peer, source):
+    """Only the pinned SSH host may report its current Android TLS port."""
+    result = _verified_ssh_command(device_id, peer, source, 18022, True)
+    if result is None or result.returncode != 0:
+        return None
+    raw = result.stdout.decode("ascii", errors="replace").strip()
+    if not re.fullmatch(r"[0-9]{1,5}", raw):
+        return None
+    port = int(raw)
+    return port if 1024 <= port <= 65535 and port not in (5555, 18022) else None
+
+
+def _verified_ssh_command(device_id, peer, source, port, tls_port):
     if not re.fullmatch(r"device-[0-9a-f]{20}", device_id):
-        return False
+        return None
     known = CACHE / (device_id + ".host")
     if (known.is_symlink() or not known.is_file() or known.stat().st_size > 1024):
-        return False
+        return None
     record = known.read_text().strip()
     if not re.fullmatch(re.escape(device_id) + r" ssh-ed25519 [A-Za-z0-9+/=]+", record):
-        return False
+        return None
     known_path = str(known).replace("\\", "\\\\").replace('"', '\\"')
     result = subprocess.run(["ssh", "-F", "/dev/null", "-i", str(KEY),
                              "-oIdentitiesOnly=yes", "-oBatchMode=yes",
@@ -64,10 +81,10 @@ def verified_ssh_at(device_id, peer, source, port=18022):
                              "-oHostKeyAlgorithms=ssh-ed25519",
                              "-oHostKeyAlias=" + device_id, "-oGlobalKnownHostsFile=/dev/null",
                              f'-oUserKnownHostsFile="{known_path}"',
-                             "-oUpdateHostKeys=no", "-b", source, "-p", str(port), peer, "true"],
-                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             "-oUpdateHostKeys=no", "-b", source, "-p", str(port), peer, "getprop service.adb.tls.port" if tls_port else "true"],
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE if tls_port else subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL, timeout=4)
-    return result.returncode == 0
+    return result
 
 
 def scoped(device_id, peer, network):

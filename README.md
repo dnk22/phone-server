@@ -22,7 +22,7 @@ Current source layout below is not a claim of independent deployment or WAN read
 
 ## External runtime cleanup
 
-The external editor integrations and their empty workflow-list pages have been retired. Automation, Stream (USB/private LAN screen/control) and Multimedia (Video Download) remain. Local LLM scaffolding is unchanged. See [cleanup and upgrade notes](docs/external-runtime-removal.md).
+The external editor integrations and their empty workflow-list pages have been retired. Automation, Stream (USB/verified LAN/scoped private Tailscale screen/control) and Multimedia (Video Download) remain. Local LLM scaffolding is unchanged. See [cleanup and upgrade notes](docs/external-runtime-removal.md).
 
 ## Chạy
 

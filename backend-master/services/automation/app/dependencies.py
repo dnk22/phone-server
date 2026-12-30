@@ -37,6 +37,7 @@ class Container:
         )
 
     async def close(self) -> None:
+        await self.reachability.close()
         await self.adb_discovery.close()
 
 

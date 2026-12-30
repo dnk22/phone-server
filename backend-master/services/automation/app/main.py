@@ -17,7 +17,9 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    get_container().adb_discovery.start()
+    container = get_container()
+    container.adb_discovery.start()
+    container.reachability.start(container.devices)
     try:
         yield
     finally:

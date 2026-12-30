@@ -88,7 +88,7 @@ class ExecutorTests(unittest.TestCase):
 
 class NoProductionFixtures(unittest.IsolatedAsyncioTestCase):
     async def test_unknown_adapter(self):
-        self.assertEqual(set(ext.ADAPTERS), {"tailscale"})
+        self.assertEqual(set(ext.ADAPTERS), {"tailscale", "stream"})
         body = ext.Request(device_id="device-"+"1"*20, extension_id="fixture",
                            release="a"*64, operation="status", phase="inspect")
         self.assertEqual((await ext.execute(body)).code, "unsupported")

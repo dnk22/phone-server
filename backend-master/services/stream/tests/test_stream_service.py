@@ -15,7 +15,7 @@ from app.main import create_app
 
 class StreamTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.targets = SimpleNamespace(resolve=AsyncMock(return_value=Target(transport="adb_usb", adb_target="fixture")))
+        self.targets = SimpleNamespace(resolve=AsyncMock(return_value=Target(transport="adb_usb", adb_target="fixture", physical_id="fixture")))
         self.gateway = SimpleNamespace(
             create=AsyncMock(), get=AsyncMock(return_value={"state": "streaming"}),
             destroy=AsyncMock(), renew_viewer_lease=AsyncMock(),
@@ -58,6 +58,22 @@ class StreamTests(unittest.IsolatedAsyncioTestCase):
         self.producer.stop.assert_awaited_once()
         self.gateway.destroy.assert_awaited_once()
         self.assertFalse(self.stream._active)
+
+    async def test_unconfirmed_cleanup_blocks_reacquisition_until_confirmed(self):
+        first = await self.stream.create("node", "preview")
+        self.producer.stop.side_effect = ServiceError("STREAM_PRODUCER_UNAVAILABLE", "offline", status_code=503)
+        with self.assertRaises(ServiceError):
+            await self.stream.destroy("node", first.session_id)
+        with self.assertRaises(ServiceError):
+            await self.stream.create("node", "focus")
+        self.targets.resolve.assert_awaited_once()
+        self.assertEqual(self.stream._active["node"], first.session_id)
+        self.producer.stop.side_effect = None
+        self.targets.resolve.return_value = Target(transport="adb_overlay", adb_target="100.64.0.3:37124", physical_id="fixture")
+        replacement = await self.stream.create("node", "focus")
+        self.assertNotEqual(first.session_id, replacement.session_id)
+        self.assertEqual(replacement.transport, "adb_overlay")
+        self.assertEqual(self.producer.start.call_args.args[0]["physical_id"], "fixture")
 
     async def test_status_includes_orphans_and_rejects_invalid_process_response(self):
         self.gateway.list.return_value = {"sessions": [{"device_id": "a", "state": "streaming"}]}
