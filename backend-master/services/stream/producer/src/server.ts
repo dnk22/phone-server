@@ -48,10 +48,12 @@ async function handle(raw: string): Promise<Record<string, unknown>> {
       typeof message.session_id !== "string"
       || typeof message.device_id !== "string"
       || typeof message.adb_target !== "string"
+      || typeof message.physical_id !== "string"
+      || !message.physical_id || message.physical_id.length > 256
       || typeof message.gateway_url !== "string"
       || typeof message.ingest_token !== "string"
       || (profile !== "preview" && profile !== "focus")
-      || (transport !== "adb_usb" && transport !== "adb_tcpip")
+      || (transport !== "adb_usb" && transport !== "adb_tcpip" && transport !== "adb_overlay")
     ) {
       throw new Error("invalid START_STREAM payload");
     }
@@ -60,6 +62,7 @@ async function handle(raw: string): Promise<Record<string, unknown>> {
       deviceId: message.device_id,
       transport: transport as StreamTransport,
       adbTarget: message.adb_target,
+      physicalId: message.physical_id,
       gatewayUrl: message.gateway_url,
       ingestToken: message.ingest_token,
       profile: profile as StreamProfile,

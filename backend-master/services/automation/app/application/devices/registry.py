@@ -12,6 +12,7 @@ from app.domain.devices.models import (
     AgentNetwork,
     AgentPresence,
     Device,
+    route_binding,
 )
 
 
@@ -41,6 +42,14 @@ class DeviceRegistry:
                     "Stop streams and restart Automation to change USB links"
                 )
             self._usb_aliases = dict(aliases)
+            for device in self._devices.values():
+                self._set_expected_usb(device)
+
+    async def invalidate_usb_associations(self) -> None:
+        async with self._lock:
+            self._usb_aliases.clear()
+            for device in self._devices.values():
+                self._set_expected_usb(device)
 
     async def usb_identities(self) -> dict[str, str]:
         async with self._lock:
@@ -59,11 +68,15 @@ class DeviceRegistry:
             info = snapshot["device"]
             device.model = info["model"] or device.model
             device.android_version = info["android_version"] or device.android_version
+            previous = route_binding(device.agent)
             device.agent = AgentPresence(
                 agent_id=agent_id,
                 link=info["link"],
                 network=network_from_payload(snapshot["network"]),
             )
+            self._set_expected_usb(device)
+            if previous != route_binding(device.agent):
+                device.stream_proof = None
             device.capabilities.update(info["capabilities"])
             device.last_seen_at = datetime.now(UTC)
             health = health_from_payload(snapshot["health"])
@@ -75,6 +88,7 @@ class DeviceRegistry:
             device = self._devices.get(device_id)
             if device:
                 device.agent = None
+                device.stream_proof = None
                 device.capabilities = {"screen_stream": True} if device.adb_usb else {}
                 self._remove_if_absent(device)
 
@@ -94,6 +108,8 @@ class DeviceRegistry:
                 )
             device.probe = probe
             device.adb_seen = datetime.now(UTC)
+            if device.adb_usb is None:
+                device.stream_proof = None
             device.adb_usb = AdbUsbPresence(serial=probe.serial)
             device.capabilities["screen_stream"] = True
             device.last_seen_at = datetime.now(UTC)
@@ -124,6 +140,7 @@ class DeviceRegistry:
                 or device.adb_usb.serial != serial
             ):
                 return None
+            device.stream_proof = None
             device.adb_usb = device.adb_seen = device.adb_health = device.probe = None
             self._remove_if_absent(device)
             return device_id
@@ -172,6 +189,15 @@ class DeviceRegistry:
         device.physical_id = physical_id
         self._physical_devices[physical_id] = device.device_id
         return device
+
+    def _set_expected_usb(self, device: Device) -> None:
+        # Core persists the hash of the owner-confirmed USB identity, not a
+        # telemetry serial. This survives Automation restarts without USB.
+        expected = next((raw for raw, canonical in self._usb_aliases.items()
+                         if canonical == device.device_id), None)
+        if expected != device.expected_usb_id:
+            device.stream_proof = None
+            device.expected_usb_id = expected
 
     @staticmethod
     def _canonical_device_id(physical_id: str) -> str:

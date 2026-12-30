@@ -1,0 +1,33 @@
+{
+  "id": "stream",
+  "version": "1.0.0",
+  "title": "Screen Stream",
+  "kind": "setup-only",
+  "platforms": [
+    "android-termux"
+  ],
+  "target_modes": [
+    "usb",
+    "agent"
+  ],
+  "dependencies": [],
+  "capabilities": [
+    "screen-stream"
+  ],
+  "operations": [
+    "setup"
+  ],
+  "config": {},
+  "artifacts": [
+    {
+      "filename": "README.md",
+      "sha256": "1781e2f4460d252a1e5f0cf559406604726e4cf5318cc18e9269987512ec0857",
+      "provenance": "repo-reviewed",
+      "source": "deploy/extensions/stream/README.md"
+    }
+  ],
+  "affects_connectivity": false,
+  "manual_steps": {
+    "authorize": "Authorize Master USB ADB, or follow the reviewed LAN/WAN Wireless debugging setup and confirmed USB association. WAN requires scoped Tailscale and explicit Master stream opt-in. Recheck when ready."
+  }
+}

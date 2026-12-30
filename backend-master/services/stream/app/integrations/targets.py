@@ -14,6 +14,7 @@ class Target(BaseModel):
     model_config = ConfigDict(extra="forbid")
     transport: StreamTransport
     adb_target: str = Field(min_length=1, max_length=256)
+    physical_id: str = Field(min_length=1, max_length=256)
 
 
 class TargetClient:

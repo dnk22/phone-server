@@ -21,6 +21,7 @@ AUTOMATION_PYTHON := $(AUTOMATION_VENV)/bin/python
 STREAM_DIR := backend-master/services/stream
 STREAM_VENV := $(STREAM_DIR)/.venv
 STREAM_PYTHON := $(STREAM_VENV)/bin/python
+STREAM_BOOTSTRAP_PYTHON ?= python3
 STREAM_GATEWAY_DIR := $(STREAM_DIR)/gateway
 STREAM_PRODUCER_DIR := $(STREAM_DIR)/producer
 
@@ -210,7 +211,9 @@ automation-build:
 # ============================================================
 
 stream-install:
-	python3 -m venv $(STREAM_VENV)
+	$(STREAM_BOOTSTRAP_PYTHON) -c "import sys; assert sys.version_info >= (3, 11), 'Stream requires Python 3.11+'"
+	$(STREAM_BOOTSTRAP_PYTHON) -m venv $(STREAM_VENV)
+	$(STREAM_PYTHON) -c "import sys; assert sys.version_info >= (3, 11), 'Recreate the Stream venv with Python 3.11+'"
 	$(STREAM_PYTHON) -m pip install -r $(STREAM_DIR)/requirements.txt
 	npm ci --prefix $(STREAM_GATEWAY_DIR)
 	npm ci --prefix $(STREAM_PRODUCER_DIR)

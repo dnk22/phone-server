@@ -47,3 +47,18 @@ State separates installed/version, enabled, configured, running (not applicable 
 ## Implementation boundary
 
 Use the [execution workspace](../../execution/README.md) for assigned task scope, sequencing, status, verification and handoff. This document defines the enduring target, not the execution roadmap. Current implementation and operator configuration are documented in the [Core](../../backend-master/fast-api/README.md#ce-01-verified-master-endpoint-fallback) and [Agent](../../device-agent/README.md#ce-01--verified-master-endpoint-fallback) READMEs. Do not infer runtime or physical acceptance from this contract. Historical V2 evidence remains unchanged.
+
+
+### CE-05 transport contract
+
+The Stream extension is setup-only and reports capability readiness rather than
+installed/running package state. Master Producer remains the capture owner.
+New network captures require fresh scoped authenticated ingress, pinned SSH
+identity, persisted confirmed USB association and actual authorized ADB.
+Tailscale is separately opted in per device and uses Android Wireless debugging
+TLS only; no legacy 5555 on WAN. Private LAN permits previously provisioned
+5555 only on the CE-02 scoped route. The native pairing process is owner-assisted;
+no automatic toggles or pairing secrets in Web. Network target resolution
+refreshes dynamic ports and rejects mismatches; a session never changes targets
+mid-capture. USB discovery identifies actual USB ADB rather than mDNS serials.
+See the [reviewed Stream setup guide](../../deploy/extensions/stream/README.md).

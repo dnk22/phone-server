@@ -15,7 +15,7 @@ DISRUPTIVE = {"uninstall", "rollback", "update", "stop", "restart", "disable", "
 ROOT = Path(__file__).resolve().parents[5] / "deploy" / "extensions"
 # CE-04/05 add explicit reviewed ID -> manifest SHA-256 registrations.
 # No fake provider or dynamic discovery of arbitrary packages.
-REVIEWED: dict[str, str] = {"tailscale": "de2775874d346555922426f5ecda290e4c4119da2239b2c59cf6e0a494b5fee2"}
+REVIEWED: dict[str, str] = {"stream": "05284d55e1c8218d3bc9ec703d1b8f4ec7ba16aa22644fc94d425a0662be5fbd", "tailscale": "de2775874d346555922426f5ecda290e4c4119da2239b2c59cf6e0a494b5fee2"}
 
 
 class Strict(BaseModel):

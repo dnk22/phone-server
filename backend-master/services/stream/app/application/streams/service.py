@@ -126,6 +126,7 @@ class StreamService:
                     "device_id": device_id,
                     "transport": target.transport,
                     "adb_target": target.adb_target,
+                    "physical_id": target.physical_id,
                     "profile": profile,
                     "gateway_url": (
                         f"{self._settings.SCREEN_STREAM_GATEWAY_INTERNAL_URL.rstrip('/').replace('http://', 'ws://', 1)}"
@@ -194,18 +195,16 @@ class StreamService:
         async with lock:
             session = self._require_session(device_id, session_id)
             # Do not lose the coordinator record if gateway cleanup fails.
-            try:
-                await self._producer.stop(session_id)
-            except ServiceError:
-                logger.warning("Producer cleanup failed.", extra={"stream_session_id": session_id})
-            await self._gateway.destroy(session_id)
-            self._remove_session(session)
+            await self._forget_session(session)
 
     async def _discard_finished_session(self, device_id: str) -> None:
         session_id = self._active.get(device_id)
         if session_id is None:
             return
         session = self._sessions[session_id]
+        if session.status == "error":
+            await self._forget_session(session)
+            return
         try:
             state = await self._gateway.get(session_id)
         except ServiceError as exc:
@@ -214,14 +213,17 @@ class StreamService:
             await self._forget_session(session)
             return
         if state.get("state") in {"stopped", "error"}:
-            await self._gateway.destroy(session_id)
             await self._forget_session(session)
 
     async def _forget_session(self, session: StreamSession) -> None:
-        try:
-            await self._producer.stop(session.session_id)
-        except ServiceError:
-            pass
+        # Keep the reservation if either process cannot confirm cleanup.
+        session.status = "error"
+        results = await asyncio.gather(self._gateway.destroy(session.session_id),
+                                       self._producer.stop(session.session_id),
+                                       return_exceptions=True)
+        for result in results:
+            if isinstance(result, BaseException):
+                raise result
         self._remove_session(session)
 
     def _remove_session(self, session: StreamSession) -> None:
@@ -230,11 +232,10 @@ class StreamService:
             self._active.pop(session.device_id, None)
 
     async def _cleanup_failed_start(self, session: StreamSession) -> None:
-        await self._forget_session(session)
         try:
-            await self._gateway.destroy(session.session_id)
+            await self._forget_session(session)
         except ServiceError:
-            logger.warning("Gateway cleanup failed.", extra={"stream_session_id": session.session_id})
+            logger.warning("Stream cleanup unconfirmed; reservation retained.", extra={"stream_session_id": session.session_id})
 
     async def status(self) -> dict:
         """Observe both actual processes, not just the Python coordinator."""

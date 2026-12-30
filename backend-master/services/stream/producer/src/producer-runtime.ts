@@ -12,12 +12,8 @@ export class ProducerRuntime {
       this.sessions.delete(sessionId);
     });
     this.sessions.set(input.sessionId, session);
-    try {
-      return await session.start();
-    } catch (error) {
-      this.sessions.delete(input.sessionId);
-      throw error;
-    }
+    // SessionRuntime removes the reservation only after cleanup completes.
+    return session.start();
   }
 
   async stop(sessionId: string): Promise<Record<string, unknown>> {

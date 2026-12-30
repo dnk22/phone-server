@@ -23,8 +23,8 @@ A standalone node can run unrelated apps (for example a web/backend development 
 - Infrastructure: unified node inventory (USB and enrolled Agent), canonical identity, health/network, core services, logs, scoped provisioning and recovery.
 - Control: authorization-aware screen viewing and supported controls, local USB and reachable private LAN via scrcpy today.
 - Core platform: account/auth/session, authorization and permission catalog, product/feature/plan/subscription/navigation, durable device enrollment and audit/deployment records.
-- Optional workloads: Automation domain services, Stream (USB/private-LAN screen/control) and Multimedia (Video Download). Future AI Gateway/LLM directories are scaffolds only. External-editor integrations n8n and ComfyUI have been removed; no built-in replacement orchestrator is authorized.
-- Future direction: WAN screen/control (independent Stream lifecycle now implemented in source), flexible Master deployment and verified remote access; approved target: Tailscale-first optional private WAN, optional Cloudflare ingress, Master-side Producer and independent extensions; see [connectivity and extensions](connectivity-extensions.md). No claim of runtime acceptance.
+- Optional workloads: Automation domain services, Stream (USB/verified LAN/scoped private-Tailscale screen/control) and Multimedia (Video Download). Future AI Gateway/LLM directories are scaffolds only. External-editor integrations n8n and ComfyUI have been removed; no built-in replacement orchestrator is authorized.
+- Direction: private WAN screen/control resolver and independent Stream lifecycle implemented in source, flexible Master deployment and verified remote access; approved target: Tailscale-first optional private WAN, optional Cloudflare ingress, Master-side Producer and independent extensions; see [connectivity and extensions](connectivity-extensions.md). No claim of runtime acceptance.
 
 ## Current baseline and direction
 
@@ -36,7 +36,7 @@ PR #9 established the documentation baseline; the owner-approved Stream split up
 | PostgreSQL | Dedicated local cluster on Mac, 5433 preferred; Postgres.app owner | Portable single-Master deployment with native supervisor on other supported hosts; no cloud fallback |
 | Core API and Web | Separate processes; Core authorization/public boundary | Core-only deployment and optional capabilities must remain functional; verify absent-service behavior before declaring complete |
 | Automation | Separate Python process; also owns live presence and provisioning execution | Optional service as a deployment unit; preserve required dependency for current Agent management and device features |
-| Screen streaming | Separate Stream API, Gateway and Producer under services/stream; Master-local ADB/scrcpy, Automation resolves live targets | USB/LAN hardware regression pending; Tailscale-first WAN direction approved, implementation pending |
+| Screen streaming | Separate Stream API, Gateway and Producer under services/stream; Master-local ADB/scrcpy, Automation resolves live targets | USB/LAN hardware regression pending; Tailscale-first resolver implemented conditionally; real WAN capture pending |
 | Multimedia | Independent Video Download service | Keep unchanged except scoped integrations explicitly removed |
 | External runtime cleanup | PR #8 merged; migration 0016 and code cleanup tested in isolated DB | No n8n/ComfyUI integration; owner live verification not inferred from merge |
 | Public WAN / Master on Android | Not accepted or deployed by this consolidation | CE roadmap approved; target-host smoke tests still required |

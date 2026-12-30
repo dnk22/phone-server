@@ -102,6 +102,7 @@ class AdbDiscovery:
             return True
         except (httpx.HTTPError, ValueError, RuntimeError):
             # Do not publish a second canonical ID during a cold start.
+            await self._registry.invalidate_usb_associations()
             self.available = False
             self.last_error = "Master USB associations unavailable"
             return False
@@ -123,7 +124,7 @@ class AdbDiscovery:
 
         self.available = True
         self.last_error = None
-        usb_states = [state for state in states if ":" not in state.serial]
+        usb_states = [state for state in states if state.is_usb and ":" not in state.serial]
         authorized = {state.serial for state in usb_states if state.state == "device"}
         self.unauthorized_devices = sum(
             state.state == "unauthorized" for state in usb_states

@@ -7,11 +7,12 @@ import {
   type StreamProfile,
 } from "@shared/screen-stream";
 
-export type StreamTransport = "adb_usb" | "adb_tcpip";
+export type StreamTransport = "adb_usb" | "adb_tcpip" | "adb_overlay";
 
 export type ScrcpyStartInput = {
   transport: StreamTransport;
   adbTarget: string;
+  physicalId: string;
   profile: StreamProfile;
 };
 

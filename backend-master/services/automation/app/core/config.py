@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     PHONE_USB_REVERSE_DEVICE_IDS: str = ""
     PHONE_TAILSCALE_POLICY_PATH: str = ""
     PHONE_TAILSCALE_CLI: str = ""
+    PHONE_STREAM_OVERLAY_DEVICE_IDS: str = ""
     PHONE_LAN_INTERFACE: str = ""
     PHONE_LAN_DEVICE_IDS: str = ""
     HOST: str = "127.0.0.1"

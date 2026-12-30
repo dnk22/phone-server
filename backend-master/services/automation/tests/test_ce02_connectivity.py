@@ -81,11 +81,15 @@ class Lan(unittest.IsolatedAsyncioTestCase):
                                adb_tcpip_ready=True, adb_tcpip_port=5555, management_route="discovery",
                                ssh_reachability="ready", master_observed_peer="192.168.1.3")
         agent = AgentPresence("agent", "lan", network)
-        device = Device(ID, "serial123", "Phone", agent=agent)
+        import hashlib
+        device = Device(ID, "serial123", "Phone", agent=agent,
+                        expected_usb_id="device-"+hashlib.sha256(b"serial123").hexdigest()[:20])
         adb = AsyncMock()
         adb.shell.return_value = "other"
         resolver = AdbReachabilityResolver(adb)
-        with patch("app.application.devices.lan.scoped", return_value=True):
+        with patch("app.application.devices.lan.scoped", return_value="192.168.1.1"), \
+             patch("app.application.devices.lan.verified_adb_tls_port", return_value=None), \
+             patch("app.application.devices.lan.verified_ssh_at", return_value=True):
             with self.assertRaises(ServiceError):
                 await resolver.resolve(device)
             adb.shell.return_value = "serial123"

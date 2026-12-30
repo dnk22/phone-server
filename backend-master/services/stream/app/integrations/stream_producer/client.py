@@ -16,7 +16,9 @@ class StreamProducerClient:
         return await self._request({"command": "START_STREAM", **payload})
 
     async def stop(self, session_id: str) -> None:
-        await self._request({"command": "STOP_STREAM", "session_id": session_id})
+        result = await self._request({"command": "STOP_STREAM", "session_id": session_id})
+        if result.get("status") not in ("stopped", "not_active"):
+            raise ServiceError("STREAM_PRODUCER_UNAVAILABLE", "Producer cleanup is unconfirmed.", status_code=503)
 
     async def status(self, session_id: str | None = None) -> dict[str, Any]:
         payload: dict[str, object] = {"command": "GET_STATUS"}

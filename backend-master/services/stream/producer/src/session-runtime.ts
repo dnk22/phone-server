@@ -23,6 +23,7 @@ export type StartStreamInput = {
   deviceId: string;
   transport: StreamTransport;
   adbTarget: string;
+  physicalId: string;
   gatewayUrl: string;
   ingestToken: string;
   profile: StreamProfile;
@@ -31,12 +32,15 @@ export type StartStreamInput = {
 export class SessionRuntime {
   private socket?: WebSocket;
   private closed = false;
+  private startup?: Promise<Record<string, unknown>>;
+  private cleaning?: Promise<void>;
   private configurationPacket?: ScrcpyVideoPacket;
   private audioConfigurationPacket?: ScrcpyAudioPacket;
   private settingsControls: ControlMessage[] = [];
   private processingSettingsControls = false;
   private audioCommands: StreamAudioCommandMessage[] = [];
   private processingAudioCommands = false;
+  private audioTask?: Promise<void>;
 
   constructor(
     readonly input: StartStreamInput,
@@ -79,11 +83,22 @@ export class SessionRuntime {
         session_id: this.input.sessionId,
         error: error.message,
       });
-      void this.stop();
+      void this.stop().catch(() => console.error("[producer] session cleanup unconfirmed"));
     });
   }
 
   async start(): Promise<Record<string, unknown>> {
+    this.startup = this.startCapture();
+    try {
+      return await this.startup;
+    } catch (error) {
+      this.socket?.close(1011, "adapter start failed");
+      await this.cleanup();
+      throw error;
+    }
+  }
+
+  private async startCapture(): Promise<Record<string, unknown>> {
     const socket = new WebSocket(this.input.gatewayUrl, {
       headers: { authorization: `Bearer ${this.input.ingestToken}` },
     });
@@ -92,12 +107,14 @@ export class SessionRuntime {
       socket.once("open", resolve);
       socket.once("error", reject);
     });
-    try {
+    {
       const status = await this.adapter.start({
         transport: this.input.transport,
         adbTarget: this.input.adbTarget,
+        physicalId: this.input.physicalId,
         profile: this.input.profile,
       });
+      if (this.closed || socket.readyState !== WebSocket.OPEN) throw new Error("stream closed during start");
       socket.send(
         JSON.stringify({
           type: "stream.init",
@@ -125,12 +142,8 @@ export class SessionRuntime {
           void this.adapter.requestKeyframe();
         if (message?.type === "stream.stop") void this.stop();
       });
-      socket.on("close", () => void this.cleanup());
+      socket.on("close", () => void this.cleanup().catch(() => console.error("[producer] session cleanup unconfirmed")));
       return { status: "streaming", adapter: status.adapter };
-    } catch (error) {
-      socket.close(1011, "adapter start failed");
-      await this.cleanup();
-      throw error;
     }
   }
 
@@ -141,13 +154,13 @@ export class SessionRuntime {
       );
     }
     this.audioCommands.push(message);
-    if (!this.processingAudioCommands) void this.processAudioCommands();
+    if (!this.closed && !this.processingAudioCommands) this.audioTask = this.processAudioCommands();
   }
 
   private async processAudioCommands(): Promise<void> {
     this.processingAudioCommands = true;
     try {
-      while (this.audioCommands.length > 0) {
+      while (!this.closed && this.audioCommands.length > 0) {
         const message = this.audioCommands.shift();
         if (message) await this.handleAudioCommand(message);
       }
@@ -242,6 +255,7 @@ export class SessionRuntime {
   }
 
   async stop(): Promise<Record<string, unknown>> {
+    this.closed = true;
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(
         JSON.stringify({
@@ -253,15 +267,23 @@ export class SessionRuntime {
       );
       this.socket.close(1000, "producer stop");
     }
+    if (this.socket?.readyState === WebSocket.CONNECTING) this.socket.close();
+    await this.startup?.catch(() => undefined);
     await this.cleanup();
     return { status: "stopped" };
   }
 
   private async cleanup(): Promise<void> {
-    if (this.closed) return;
     this.closed = true;
-    await this.adapter.stop();
-    this.onClosed(this.input.sessionId);
+    if (!this.cleaning) {
+      this.audioCommands = [];
+      this.cleaning = (async () => {
+        await this.audioTask?.catch(() => undefined);
+        await this.adapter.stop();
+        this.onClosed(this.input.sessionId);
+      })();
+    }
+    await this.cleaning;
   }
 }
 

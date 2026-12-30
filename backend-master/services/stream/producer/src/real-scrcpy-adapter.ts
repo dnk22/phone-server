@@ -60,6 +60,7 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
   private videoReadTask?: Promise<void>;
   private audioReadTask?: Promise<void>;
   private adbTarget?: string;
+  private physicalId?: string;
   private serverUploadReadyAt = 0;
   private status: ScrcpyStatus = {
     running: false,
@@ -74,6 +75,7 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
 
   async start(input: ScrcpyStartInput): Promise<ScrcpyStatus> {
     this.adbTarget = input.adbTarget;
+    this.physicalId = input.physicalId;
     const serverPath = await findServerPath();
     const connector = new AdbServerNodeTcpConnector({
       host: process.env.ADB_SERVER_HOST ?? "127.0.0.1",
@@ -82,6 +84,7 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
     const server = new AdbServerClient(connector);
     this.adbServer = server;
     this.adb = await server.createAdb({ serial: input.adbTarget });
+    await this.verifyIdentity(this.adb);
     const sdkLevel = Number.parseInt(
       (await this.shell("getprop", "ro.build.version.sdk")).trim(),
       10,
@@ -153,6 +156,7 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
     this.adb = undefined;
     this.adbServer = undefined;
     this.adbTarget = undefined;
+    this.physicalId = undefined;
     this.serverUploadReadyAt = 0;
     await this.videoReadTask?.catch(() => undefined);
     this.videoReadTask = undefined;
@@ -279,6 +283,7 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
         };
         this.emit("video", packet);
       }
+      if (this.status.running) this.emit("failure", new Error("ADB video transport closed"));
     } catch (error) {
       if (this.status.running) this.emit("failure", error);
     }
@@ -292,6 +297,7 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
       serial: this.adbTarget,
     });
     this.audioAdb = audioAdb;
+    await this.verifyIdentity(audioAdb);
     // The primary scrcpy instance removes its uploaded server asynchronously.
     // Wait for that cleanup before uploading the audio-only instance's copy.
     await delay(Math.max(0, this.serverUploadReadyAt - Date.now()));
@@ -569,6 +575,13 @@ export class RealScrcpyAdapter extends ScrcpyAdapter {
       });
     }
     await delay(35);
+  }
+
+  private async verifyIdentity(adb: NonNullable<typeof this.adb>): Promise<void> {
+    const result = await adb.subprocess.shellProtocol?.spawnWaitText(["getprop", "ro.serialno"]);
+    if (!result || result.exitCode !== 0 || !this.physicalId || result.stdout.trim() !== this.physicalId) {
+      throw new Error("ADB target identity changed");
+    }
   }
 
   private async shell(...command: string[]): Promise<string> {
