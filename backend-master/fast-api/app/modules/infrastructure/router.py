@@ -15,6 +15,7 @@ from app.modules.identity.dependencies import AuthContext
 
 from .definitions import CONTROL, LOGS, VIEW
 from .deployments import router as deployments_router
+from .extensions import router as extensions_router
 from .enrollment import event, issue, lock_identity
 from .models import audit, jobs, nodes, tickets
 from .transport import request
@@ -162,6 +163,7 @@ async def inventory(db, device_id=None):
                 .where(
                     jobs.c.device_id.in_([n.device_id for n in result]),
                     jobs.c.step == 3,
+                    jobs.c.operation != "extension",
                 )
                 .distinct(jobs.c.device_id)
                 .order_by(jobs.c.device_id, jobs.c.created_at.desc())
@@ -458,3 +460,4 @@ async def inspect_node(
 
 
 router.include_router(deployments_router)
+router.include_router(extensions_router)

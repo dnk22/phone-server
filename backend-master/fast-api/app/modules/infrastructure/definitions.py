@@ -21,3 +21,7 @@ DEPLOY = PermissionDefinition(
     "Provision and maintain a selected USB node",
     NODES,
 )
+
+EXTENSIONS = PermissionDefinition(
+    "infra.nodes.extensions", "Manage extensions", "Deploy reviewed node extensions", NODES
+)

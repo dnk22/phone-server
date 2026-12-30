@@ -17,6 +17,8 @@ from app.core.config import get_settings
 from app.dependencies import get_container
 from app.integrations.provisioning.service import Phase, execute_phase
 
+from .extensions import Request as ExtensionRequest, Result as ExtensionResult, execute as execute_extension
+
 
 def trusted(conn: HTTPConnection):
     key = get_settings().AGENT_INTERNAL_KEY
@@ -333,3 +335,9 @@ async def socket(ws: WebSocket):
 @router.post("/provision")
 async def provision(body: Phase):
     return await execute_phase(body)
+
+
+
+@router.post("/extensions/execute")
+async def extensions_execute(body: ExtensionRequest) -> ExtensionResult:
+    return await execute_extension(body)

@@ -91,3 +91,13 @@ Status axes: decision = PROPOSED or APPROVED; implementation = NOT STARTED, IN P
 [docs/graph.json](../graph.json) is a small typed index of durable knowledge, domain skills and source roots. [docs/README.md](../README.md) explains routing. Keep references repo-relative and unique. Add/update nodes/edges when an authority, path, domain boundary or skill changes; don't index every source file or copy code into the graph. Use links to normative content instead of duplicating it in skills. Historical records remain reachable but are not mandatory reads for unrelated tasks.
 
 Before handoff check JSON parseability, unique IDs, edge endpoints, file/directory existence, reachability from entrypoint, valid skill frontmatter names/descriptions, and README/AGENTS links. For skill changes check provenance, instruction trust boundary, and scope/authority drift via skill-curation route; review required/conditional routing so unrelated skills stay unloaded. Manually dry-run representative task routes to verify that agents find the correct rules, source, required skill and gates without loading unrelated historical files. No graph engine or persistent external database is required.
+
+### Extension-specific gate (CE catalog)
+
+For a new reviewed extension, route through `extensions` in the graph. Verify catalog
+digest and matching fixed executor registration, artifact provenance, operation/config
+allowlist, target binding, shared deployment exclusion, fresh observation and explicit
+reconciliation/rollback. Keep fixture adapters test-only; no provider package without
+reviewed implementation. An empty catalog is valid. An unverified provider, UI click,
+or successful HTTP response does not establish installation or independent recovery.
+Physical and isolated DB gates deferred by the owner remain open in execution, never PASS.
