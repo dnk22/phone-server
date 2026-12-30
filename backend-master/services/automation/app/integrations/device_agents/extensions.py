@@ -4,13 +4,8 @@ import fcntl
 import hashlib
 import re
 import subprocess
-from dataclasses import dataclass
-from datetime import UTC, datetime
-from typing import Literal, Protocol
-from uuid import UUID
 
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
 
 from app.core.config import get_settings
 from app.core.errors import ServiceError
@@ -18,81 +13,7 @@ from app.dependencies import get_container
 from app.integrations.provisioning.artifacts import CACHE, ROOT
 from app.integrations.provisioning.target import Gate, Target
 
-ID = r"^[a-z][a-z0-9-]{0,39}$"
-DIGEST = r"^[0-9a-f]{64}$"
-Action = Literal["status", "setup", "configure", "update", "uninstall", "rollback", "start",
-                 "stop", "restart", "enable", "disable"]
-RISKY = {"configure", "update", "uninstall", "rollback", "stop", "restart", "disable"}
-
-
-class Request(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    device_id: str = Field(pattern=r"^device-[a-f0-9]{20}$")
-    extension_id: str = Field(pattern=ID)
-    release: str = Field(pattern=DIGEST)
-    operation: Action
-    phase: Literal["inspect", "apply"]
-    expected_agent: UUID | None = None
-    binding: str | None = Field(None, pattern=DIGEST)
-    job_id: UUID | None = None
-    baseline_version: str | None = Field(None, pattern=r"^[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z0-9.-]+)?$", max_length=40)
-    config: dict[str, StrictBool | StrictInt | StrictStr] = Field(default_factory=dict, max_length=16)
-
-
-class Observation(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    installed: bool | None = None
-    version: str | None = Field(None, pattern=r"^[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z0-9.-]+)?$", max_length=40)
-    enabled: bool | None = None
-    configured: bool | None = None
-    running: bool | None = None
-    health: Literal["healthy", "unhealthy", "unknown"] = "unknown"
-    readiness: Literal["ready", "unavailable", "unknown"] = "unknown"
-    observed_at: datetime | None = None
-
-    def fresh(self):
-        return self.observed_at is not None and self.observed_at.tzinfo is not None and -5 <= (
-            datetime.now(UTC) - self.observed_at).total_seconds() <= 30
-
-
-class Result(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    code: Literal["ready", "offline", "unsupported", "artifact_mismatch", "target_changed",
-                  "dependency_missing", "waiting_for_user", "recovery_required", "busy",
-                  "operation_failed", "outcome_unknown"]
-    binding: str | None = Field(None, pattern=DIGEST)
-    observation: Observation = Field(default_factory=Observation)
-    desired: bool = False
-    safe_to_retry: bool = False
-    rollback_safe: bool = False
-    independent_recovery: bool = False
-    manual_step: str | None = Field(None, pattern=ID)
-
-
-@dataclass(frozen=True)
-class BoundTarget:
-    device_id: str
-    mode: Literal["usb", "agent"]
-    binding: str
-    usb: Target | None
-    agent_id: str | None
-
-
-class Adapter(Protocol):
-    release: str
-    target_modes: frozenset[str]
-    operations: frozenset[str]
-    affects_connectivity: bool
-    artifacts: tuple[tuple[str, str], ...]
-
-    def validate(self, body: Request, target: BoundTarget) -> None:
-        """Validate platform, reviewed typed config and operation/dependencies."""
-
-    def inspect(self, body: Request, target: BoundTarget) -> Result:
-        """Read-only, fresh observation, including proof for retry/recovery."""
-
-    def apply(self, body: Request, target: BoundTarget) -> Result:
-        """Bounded, fixed operation including native lifecycle or rollback."""
+from .extension_types import Request, Observation, Result, BoundTarget, Adapter, RISKY
 
 
 # Explicitly reviewed registrations are added by provider phases. Tests use fixtures.
@@ -131,10 +52,10 @@ def bind(body, adapter, device):
     if device.adb_usb and "usb" in adapter.target_modes:
         usb = Target(device.adb_usb.serial, device.physical_id, body.device_id)
         binding = hashlib.sha256(f"usb:{body.device_id}:{usb.binding}:{expected}".encode()).hexdigest()
-        return BoundTarget(body.device_id, "usb", binding, usb, expected)
+        return BoundTarget(body.device_id, "usb", binding, usb, expected, agent)
     if actual is not None and "agent" in adapter.target_modes:
         binding = hashlib.sha256(f"agent:{body.device_id}:{actual}".encode()).hexdigest()
-        return BoundTarget(body.device_id, "agent", binding, None, actual)
+        return BoundTarget(body.device_id, "agent", binding, None, actual, agent)
     return None
 
 
@@ -203,3 +124,9 @@ async def execute(body: Request) -> Result:
     # The thread owns the shared deployment lock until its bounded operation ends,
     # even if Core's HTTP request times out or is canceled.
     return await asyncio.to_thread(perform, body, adapter, device)
+
+
+# Reviewed Android assisted adapter, not a general provider command runner.
+from .tailscale_extension import TailscaleAdapter
+
+ADAPTERS["tailscale"] = TailscaleAdapter()

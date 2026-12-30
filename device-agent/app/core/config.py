@@ -23,6 +23,8 @@ class Settings:
     route_source: str = "configured"
     route_interface: str = ""
     dial_expires: float | None = None
+    dial_source: str | None = None
+    lan_origins: tuple[str, ...] = ()
 
     @classmethod
     def load(cls):
@@ -51,6 +53,10 @@ class Settings:
         candidates = tuple(dict.fromkeys(https_origin(x.strip()) for x in raw.split(",") if x.strip()))
         if len(candidates) > 7:
             raise ValueError("Too many Master endpoints")
+        lan_origins = tuple(dict.fromkeys(https_origin(x.strip()) for x in
+                            os.getenv("MASTER_LAN_ORIGINS", "").split(",") if x.strip()))
+        if lan_origins and not set(lan_origins) <= {https_origin(origin), *candidates}:
+            raise ValueError("LAN origins must be configured endpoints")
         return cls(
             origin,
             name,
@@ -62,6 +68,7 @@ class Settings:
             os.getenv("MASTER_DISCOVERY_ENABLED", "false").lower() == "true",
             os.getenv("MASTER_DISCOVERY_INTERFACE", ""),
             os.getenv("MASTER_USB_REVERSE_ENABLED", "false").lower() == "true",
+            lan_origins=lan_origins,
         )
 
     def tls(self):

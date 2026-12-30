@@ -1,0 +1,41 @@
+{
+  "id": "tailscale",
+  "version": "1.0.0",
+  "title": "Tailscale",
+  "kind": "setup-only",
+  "platforms": [
+    "android-termux"
+  ],
+  "target_modes": [
+    "usb",
+    "agent"
+  ],
+  "dependencies": [],
+  "capabilities": [
+    "private-management",
+    "private-ssh"
+  ],
+  "operations": [
+    "setup",
+    "update",
+    "uninstall"
+  ],
+  "config": {},
+  "artifacts": [
+    {
+      "filename": "README.md",
+      "sha256": "f7c6585025152c8863962c97cbe3695f612ea199ab090cc355da78bf0ccaf6bf",
+      "provenance": "repo-reviewed",
+      "source": "deploy/extensions/tailscale/README.md"
+    }
+  ],
+  "affects_connectivity": true,
+  "manual_steps": {
+    "install": "Install the official Tailscale Android app, approve VPN consent and sign in to the owner-approved tailnet. Keep USB connected, then recheck.",
+    "bind": "Verify the phone peer against the Master policy and transfer the approved local route profile using trusted USB. Reconnect the Agent on the overlay when safe, then recheck.",
+    "update": "Keep USB and verified recovery SSH available. Update the app using its official distribution, reconnect to the approved tailnet, then recheck.",
+    "remove": "Keep USB and verified recovery SSH available. Remove the local overlay profile, disconnect and uninstall Tailscale using Android settings, then recheck.",
+    "recovery": "Restore the existing USB key-only SSH recovery path before changing the VPN; then recheck.",
+    "version": "Confirm the native package version through Android settings and authorized USB; then recheck."
+  }
+}

@@ -117,3 +117,14 @@ The USB provisioning lock is shared across extension operations; a private attem
 prevents blind replay of a duplicate job/operation after an unknown result. Keep receipts with
 the deployment cache for reconciliation. Core independently verifies the desired state.
 No native Agent service or provider package is installed by this phase.
+
+### CE-04 — Tailscale private overlay
+
+See [assisted extension deploy guide](../../../deploy/extensions/tailscale/README.md).
+Provider membership uses the optional native Master CLI and private per-device
+policy, verified against the actual authenticated peer on the direct TLS
+Agent ingress. A verified overlay only enables management observation; SSH
+readiness requires strict existing host-key and operator-key proof, and ADB
+remains unavailable over WAN until CE-05. The Android adapter is assisted;
+no provider login, install command or APK is shipped. Provider outage is
+unavailable, not an inventory removal or a fabricated installed state.

@@ -21,6 +21,8 @@ class AgentNetwork:
     adb_tcpip_ready: bool = False
     adb_tcpip_port: int | None = None
     overlay_adb_endpoint: str | None = None
+    overlay_verified: bool = False
+    overlay_master_ip: str | None = None
     management_route: str | None = None
     ssh_reachability: str | None = None
     master_observed_peer: str | None = None

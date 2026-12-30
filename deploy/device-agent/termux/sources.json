@@ -16,10 +16,10 @@
   "deploy/device-agent/termux/uninstall.sh": "8ed8e9e0505b74b57dea80be03a6d672838be7dd2407fd635dc465b6faf75a79",
   "deploy/device-agent/termux/update.sh": "5b686480167b0fd94a3a90ea8591a7c1d37c6d7ce1b9d9b40fe4dcf152988898",
   "device-agent/app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "device-agent/app/connection.py": "d7130264130dda6fbb19cef97bd5d498717ca7a0fd7d0c4888229fec03dc2280",
-  "device-agent/app/connection_manager.py": "8fd5e6e18287e58b28dc77acc347f94785e4a7127d832bdb824935e8917b31c5",
+  "device-agent/app/connection.py": "3f9ad3d5f14fb1e408d988f8ede8b0862528d8e9672f090afe6e9b364342474d",
+  "device-agent/app/connection_manager.py": "d2e93cf5da6e04dfff872986965c29da9ca2533e12b8973cbfb585883f7f211e",
   "device-agent/app/core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "device-agent/app/core/config.py": "e94160d4e0e8929b7cdfbcbb15f3a65e4862452d01f5d78d7ac4902994d2e34b",
+  "device-agent/app/core/config.py": "b30875d0efb09801b1190599a7decf1db06cf58f2c2704adb69aefdc9fe2408c",
   "device-agent/app/discovery.py": "72b3624881f1caa901036e1498d11aecc0ae416d55a1bb29b188b661898bbba7",
   "device-agent/app/enrollment.py": "f53f714ab96faaadeeeb09922a06f7070e4759aaf72384687b3b5e6ff4b4513f",
   "device-agent/app/execution/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -35,6 +35,7 @@
   "device-agent/app/modules/root_telemetry.py": "43dce5a5827702bfc94d7aa8ba808888cd088feda702415f9cb8d80d79807fae",
   "device-agent/app/modules/services.py": "f6c95b91fc8b42cb9a8d422fd60a6d8c01f8f0f2344f1d77cb2f453bf6aca109",
   "device-agent/app/modules/snapshot.py": "31793b426669848017b211d3f73d305951d029a786a8c14ce7c4909cd05737ae",
+  "device-agent/app/overlay_route.py": "b019aeadd982c454f8fa7fe2c7b1cdfb974a2732b83c010808af342c00f28c87",
   "device-agent/requirements-discovery.txt": "f251b8e1235fe4c269830459c9f865a3993394ada595d6b15d9b026da50fcd0d",
   "device-agent/requirements.txt": "3e3f9dc95151ec64255f46106c3de34becaaed25376d3ef7ad0be516b230f582"
 }

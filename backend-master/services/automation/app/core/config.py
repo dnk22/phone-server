@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     PHONE_DISCOVERY_ENABLED: bool = False
     PHONE_DISCOVERY_INTERFACE: str = ""
     PHONE_USB_REVERSE_DEVICE_IDS: str = ""
+    PHONE_TAILSCALE_POLICY_PATH: str = ""
+    PHONE_TAILSCALE_CLI: str = ""
     PHONE_LAN_INTERFACE: str = ""
     PHONE_LAN_DEVICE_IDS: str = ""
     HOST: str = "127.0.0.1"

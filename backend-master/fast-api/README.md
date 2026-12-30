@@ -418,3 +418,15 @@ tables; no schema migration. A job with an uncertain outcome retains the lock an
 fresh, bound observation before explicit retry or rollback. Never treat a user click, timeout,
 or adapter return alone as installation evidence. A canceled pre-mutation job releases the lock;
 an unresolved mutation cannot be canceled blindly. See [CE contract](../../docs/project/connectivity-extensions.md).
+
+### CE-04 — private and public WAN ingress
+
+Use [Tailscale assisted setup](../../deploy/extensions/tailscale/README.md)
+and optionally [Cloudflare Master-only ingress](../../deploy/cloudflare/README.md).
+Keep separate direct TLS ingress for observed private peer verification;
+the public Web origin cannot assert overlay authority. No change to public
+API schema, DB migration, provider credentials or WAN media claim.
+
+Deploy Automation first, then Core, then Agent, because the internal
+handoff adds an optional direct-ingress marker. Do not expose the direct
+TLS listener through a reverse proxy that rewrites the observed peer.

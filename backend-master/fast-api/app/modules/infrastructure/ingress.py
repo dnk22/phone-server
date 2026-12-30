@@ -101,4 +101,5 @@ async def verified_socket(websocket: WebSocket):
 
 # Separate TLS listener for devices. Never expose internal Automation over LAN.
 app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None, lifespan=discovery.lifespan)
+app.state.direct_agent_ingress = True
 app.include_router(router)

@@ -24,7 +24,7 @@ class EndpointRotation:
         if target.dial_host is None:
             return target.origin
         return (target.origin, target.dial_host, target.dial_port,
-                target.route_source, target.route_interface)
+                target.route_source, target.route_interface, target.dial_source)
 
     def ready(self, origin):
         self.last_ready = origin
@@ -88,7 +88,36 @@ class EndpointRotation:
                                       dial_host=hint.address, dial_port=hint.port,
                                       route_source="discovery", route_interface=hint.interface,
                                       dial_expires=hint.expires))
-        routes.extend(replace(settings, origin=url) for url in origins)
+        from app.overlay_route import approved_route, overlay_ip
+        from urllib.parse import urlsplit
+
+        def known_overlay_authority(url):
+            host = urlsplit(url).hostname
+            if host.endswith(".ts.net"):
+                return True
+            try:
+                overlay_ip(host)
+                return True
+            except ValueError:
+                return False
+
+        overlay = approved_route(settings, state, pinned)
+        routes = [r for r in routes if r.route_source == "usb_reverse" or not known_overlay_authority(r.origin)]
+        # Explicit private provider authority is never dialed through the
+        # generic origin list when the local provider profile is absent.
+        origins = [url for url in origins if not known_overlay_authority(url)]
+        if overlay:
+            # Discovery and explicitly configured LAN endpoints precede WAN.
+            # Never retry the overlay authority through generic DNS fallback.
+            lan = [url for url in origins if url in settings.lan_origins and url != overlay.origin]
+            others = [url for url in origins if url not in lan and url != overlay.origin]
+            routes.extend(replace(settings, origin=url) for url in lan)
+            routes.append(overlay)
+            routes.extend(replace(settings, origin=url) for url in others)
+        else:
+            routes.extend(replace(settings, origin=url) for url in origins)
+        if not routes:
+            raise ValueError("No approved Master route")
         keys = {self.key(r) for r in routes}
         self.failed.intersection_update(keys)
         if keys <= self.failed:

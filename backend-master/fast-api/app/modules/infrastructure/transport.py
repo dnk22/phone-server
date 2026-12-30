@@ -80,6 +80,9 @@ async def relay(ws, *, credential=None, accepted=False):
                         "name": row.name,
                         # Only Core's authenticated ingress observes the peer.
                         "verified_peer": ws.client.host if accepted and ws.client else None,
+                        **({"direct_ingress": True} if accepted and getattr(
+                            getattr(getattr(ws, "scope", {}).get("app"), "state", None), "direct_agent_ingress", False
+                        ) else {}),
                     }
                 )
             )
