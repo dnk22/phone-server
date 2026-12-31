@@ -15,6 +15,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  project-regression:
+    uses: ./.github/workflows/project-regression.yml
+
   changes:
     runs-on: ubuntu-24.04
     outputs:
