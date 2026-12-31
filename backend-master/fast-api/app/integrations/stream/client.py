@@ -5,6 +5,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
+from app.core.observability import trace_headers
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.core.config import get_settings
@@ -75,7 +76,7 @@ class StreamServiceClient:
         if not self._enabled:
             raise unavailable()
         try:
-            response = await self._client.request(method, path, **kwargs)
+            response = await self._client.request(method, path, headers=trace_headers(), **kwargs)
         except httpx.RequestError as exc:
             raise unavailable() from exc
         if response.status_code == 204:

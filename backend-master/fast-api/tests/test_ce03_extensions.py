@@ -139,13 +139,23 @@ class DatabaseJobs(unittest.IsolatedAsyncioTestCase):
                 return await ext.start(key, "fixture", argument, db, user, BackgroundTasks())
 
         try:
-            with patch.object(ext, "item_for", return_value=item()), patch.object(ext, "execute", AsyncMock(return_value=result())):
-                first, second = await asyncio.gather(run(body), run(body))
-                self.assertEqual(first.id, second.id)
+            with patch.object(ext, "item_for", return_value=item()), patch.object(ext, "execute", AsyncMock(return_value=result())), patch.object(ext, "no_stream", AsyncMock()):
+                # A duplicate still in flight may receive the deliberate fail-fast
+                # 409; retrying the same request after completion must reuse its job.
+                responses = await asyncio.gather(run(body), run(body), return_exceptions=True)
+                completed = [v for v in responses if not isinstance(v, BaseException)]
+                self.assertTrue(completed)
+                for value in responses:
+                    if isinstance(value, BaseException):
+                        self.assertIsInstance(value, HTTPException)
+                        self.assertEqual(value.status_code, 409)
+                    else:
+                        self.assertEqual(value.id, completed[0].id)
+                self.assertEqual((await run(body)).id, completed[0].id)
                 with self.assertRaises(HTTPException) as conflict:
                     await run(body.model_copy(update={"request_id": uuid4()}))
                 self.assertEqual(conflict.exception.status_code, 409)
-                with patch.object(deployments, "request", AsyncMock(return_value={"binding": "test", "release": "test"})):
+                with patch.object(deployments, "request", AsyncMock(return_value={"binding": "test", "release": "test"})), patch.object(deployments, "no_stream", AsyncMock()):
                     async with sessions() as db:
                         with self.assertRaises(HTTPException) as agent_conflict:
                             await deployments.start(key, deployments.Start(operation="install"), db, user, BackgroundTasks())

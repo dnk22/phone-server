@@ -1,6 +1,8 @@
 name: Web Browser Regression
 
 on:
+  pull_request:
+    branches: [dev, main]
   push:
     branches: [dev, main]
   workflow_dispatch:
@@ -8,8 +10,37 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: web-browser-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      browser: ${{ steps.diff.outputs.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo browser=true >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed-paths" || exit 1
+            if grep -Eq '^(web/|shared/contracts/screen-stream/|backend-master/(fast-api/app/|fast-api/openapi.json|services/(stream|automation)/)|\.github/workflows/web-browser-regression.yml$)' "$RUNNER_TEMP/changed-paths"; then
+              echo browser=true >> "$GITHUB_OUTPUT"
+            else
+              echo browser=false >> "$GITHUB_OUTPUT"
+            fi
+          fi
   browser-regression:
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
     # Playwright 1.59.1 supports Ubuntu 24.04, not the 26.04 latest image.
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -26,6 +57,10 @@ jobs:
           package_json_file: web/package.json
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Build and typecheck shared consumers
+        run: pnpm build
+      - name: Node-only unit regression
+        run: pnpm test:unit
       - name: Install Chromium for Playwright
         run: pnpm test:browser:install
       - name: Run browser regression

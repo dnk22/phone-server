@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from app.core.observability import RequestTrace
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import api_router
@@ -16,6 +17,7 @@ from app.database.session import check_database_connection
 from app.integrations.automation import close_automation_client
 from app.integrations.multimedia import close_multimedia_client
 from app.integrations.stream.client import close_stream_client
+from app.modules.infrastructure.transport import close_http_client
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +33,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     await close_automation_client()
     await close_stream_client()
+    await close_http_client()
     await close_multimedia_client()
     await dispose_engine()
 
@@ -59,6 +62,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    app.add_middleware(RequestTrace)
     register_exception_handlers(app)
     app.include_router(api_router)
     configure_openapi(app)

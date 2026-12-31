@@ -34,6 +34,12 @@ class PolicyCache:
         self.observed = 0.0
         self.observed_at = None
         self.lock = asyncio.Lock()
+        self.client = None
+
+    async def close(self):
+        if self.client is not None:
+            await self.client.aclose()
+            self.client = None
 
     @staticmethod
     def configured():
@@ -71,11 +77,12 @@ class PolicyCache:
                         or url.username or url.password or url.path not in ("", "/") or url.query or url.fragment
                         or len(cfg.AGENT_INTERNAL_KEY) < 32):
                     raise ValueError("Invalid Core address")
-                async with httpx.AsyncClient(timeout=3, trust_env=False) as client:
-                    result = await client.get(cfg.CORE_INTERNAL_URL.rstrip("/") + "/internal/network-policies",
-                                              headers={"Authorization": "Bearer " + cfg.AGENT_INTERNAL_KEY})
-                    result.raise_for_status()
-                    self.accept(result.json())
+                if self.client is None:
+                    self.client = httpx.AsyncClient(timeout=3, trust_env=False, limits=httpx.Limits(max_connections=4, max_keepalive_connections=2))
+                result = await self.client.get(cfg.CORE_INTERNAL_URL.rstrip("/") + "/internal/network-policies",
+                                               headers={"Authorization": "Bearer " + cfg.AGENT_INTERNAL_KEY})
+                result.raise_for_status()
+                self.accept(result.json())
             except (httpx.HTTPError, ValueError, TypeError):
                 # Failure invalidates current admissions immediately. Preserve prior rows
                 # against revision regressions; never fall back to the old allowlist.

@@ -38,6 +38,8 @@ class Container:
 
     async def close(self) -> None:
         await self.reachability.close()
+        from app.application.devices.network_policy import policy
+        await policy.close()
         await self.adb_discovery.close()
 
 

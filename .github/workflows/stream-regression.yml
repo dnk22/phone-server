@@ -6,8 +6,13 @@ on:
     paths:
       - 'backend-master/services/stream/**'
       - 'backend-master/services/automation/**'
+      - 'backend-master/fast-api/app/modules/infrastructure/**'
+      - 'backend-master/fast-api/app/modules/automation/**'
+      - 'backend-master/fast-api/app/integrations/**'
       - 'shared/contracts/screen-stream/**'
       - 'deploy/extensions/stream/**'
+      - 'device-agent/**'
+      - 'deploy/device-agent/termux/**'
       - 'Makefile'
       - '.github/workflows/stream-regression.yml'
   push:
@@ -15,8 +20,13 @@ on:
     paths:
       - 'backend-master/services/stream/**'
       - 'backend-master/services/automation/**'
+      - 'backend-master/fast-api/app/modules/infrastructure/**'
+      - 'backend-master/fast-api/app/modules/automation/**'
+      - 'backend-master/fast-api/app/integrations/**'
       - 'shared/contracts/screen-stream/**'
       - 'deploy/extensions/stream/**'
+      - 'device-agent/**'
+      - 'deploy/device-agent/termux/**'
       - 'Makefile'
       - '.github/workflows/stream-regression.yml'
 
@@ -25,7 +35,7 @@ permissions:
 
 jobs:
   stream:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

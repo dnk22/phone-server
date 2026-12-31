@@ -26,7 +26,8 @@ from app.modules.automation.schemas import (
 )
 from app.modules.identity.dependencies import AuthContext
 from app.modules.infrastructure.models import jobs
-from app.modules.infrastructure.admission import lock_node, no_jobs
+from app.modules.infrastructure.admission import reserve, no_jobs
+from app.core.exceptions import AppException
 from app.modules.rbac import service as rbac_service
 from app.shared.schemas import ErrorResponse, MessageResponse
 
@@ -156,13 +157,27 @@ async def create_automation_device_stream(
     client: Annotated[StreamServiceClient, Depends(get_stream_client)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AutomationStreamSession:
-    await lock_node(db, device_id)
-    await no_jobs(db, device_id)
-    response = await client.post(
-        f"/api/v1/devices/{device_id}/streams",
-        {"profile": payload.profile, "allow_control": can_control},
-    )
-    return AutomationStreamSession.model_validate(response)
+    async with reserve(db, device_id, operation="stream") as admission:
+        await no_jobs(db, device_id)
+        await db.commit()
+        # Preflight cannot create a capture. Do not retain a reservation merely
+        # because an optional Stream service is disabled or unavailable.
+        await client.status()
+        admission.uncertain = True
+        try:
+            response = await client.post(
+                f"/api/v1/devices/{device_id}/streams",
+                {"profile": payload.profile, "allow_control": can_control},
+            )
+        except AppException as exc:
+            # A received 4xx rejection has a known outcome. A transport failure,
+            # malformed response, cancellation or 5xx is deliberately uncertain.
+            if 400 <= exc.status_code < 500:
+                admission.uncertain = False
+            raise
+        result = AutomationStreamSession.model_validate(response)
+        admission.uncertain = False
+        return result
 
 
 @router.get(

@@ -13,6 +13,13 @@ from app.enrollment import enroll
 from app.modules.snapshot import collect
 
 
+async def route(settings, state, pinned, rotation):
+    preferred = rotation.preferred_before_discovery(settings, state, pinned)
+    if preferred is not None:
+        return preferred
+    return rotation.choose(settings, state, pinned, await discover(settings, pinned))
+
+
 async def run():
     settings = Settings.load()
     cache = {}
@@ -25,6 +32,7 @@ async def run():
         while True:
             start = time.monotonic()
             target = None
+            connected = False
             try:
                 state = await asyncio.to_thread(identity, settings.home / "state/identity.json")
                 stored = await asyncio.to_thread(read_profile, settings.home / "state/master-trust.json", state["agent_id"])
@@ -32,8 +40,7 @@ async def run():
                     if stored is None:
                         stored = await asyncio.to_thread(approved_bootstrap, settings, state)
                     if stored is not None:
-                        hints = await discover(settings, stored)
-                        target = rotation.choose(settings, state, stored, hints)
+                        target = await route(settings, state, stored, rotation)
                     else:
                         target = settings
                     state = await asyncio.to_thread(enroll, target)
@@ -49,18 +56,19 @@ async def run():
                 if durable is None:
                     target = settings
                 else:
-                    hints = await discover(settings, durable)
-                    target = rotation.choose(settings, state, durable, hints)
+                    target = await route(settings, state, durable, rotation)
                 while not cache:
                     await asyncio.sleep(0.2)
                 def ready(endpoint):
+                    nonlocal connected
+                    connected = True
                     if pinned is not None:
                         persist_trust(settings, state, pinned)
-                    rotation.ready(endpoint)
+                    rotation.ready(endpoint, target)
                 await session(target, state, cache, pinned, ready)
             except Exception:
                 logging.warning("Agent disconnected; retrying")
-            if target is not None:
+            if target is not None and not (connected and time.monotonic() - start > 40):
                 rotation.failed_at(target)
             counter = 0 if time.monotonic() - start > 40 else counter + 1
             await asyncio.sleep(delay(counter))

@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
 import httpx
+from app.core.observability import trace_headers
 from fastapi import HTTPException
 from sqlalchemy import select, update
 from starlette.websockets import WebSocketDisconnect
@@ -28,18 +29,33 @@ def internal():
     return url, {"Authorization": "Bearer " + cfg.AGENT_INTERNAL_KEY}
 
 
+_http = None
+
+
+def http_client():
+    global _http
+    if _http is None:
+        _http = httpx.AsyncClient(trust_env=False, limits=httpx.Limits(max_connections=20, max_keepalive_connections=10))
+    return _http
+
+
+async def close_http_client():
+    global _http
+    if _http is not None:
+        await _http.aclose()
+        _http = None
+
+
 async def request(path, body=None, *, timeout=None):
     url, headers = internal()
     try:
-        async with httpx.AsyncClient(
-            timeout=timeout or (13 if body else 3), trust_env=False
-        ) as client:
-            response = await client.request(
-                "POST" if body is not None else "GET",
-                url + "/internal/nodes" + path,
-                headers=headers,
-                json=body,
-            )
+        response = await http_client().request(
+            "POST" if body is not None else "GET",
+            url + "/internal/nodes" + path,
+            headers={**headers, **trace_headers()},
+            json=body,
+            timeout=timeout or (13 if body is not None else 3),
+        )
     except httpx.HTTPError:
         raise HTTPException(503, "Automation unavailable") from None
     if response.status_code != 200:

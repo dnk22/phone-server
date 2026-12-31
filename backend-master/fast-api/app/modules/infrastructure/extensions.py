@@ -19,7 +19,7 @@ from .extension_catalog import CatalogItem, ID, DIGEST, DISRUPTIVE, Operation, c
 from .extension_protocol import ExecutorResult, Observation, validated_result
 from .models import jobs, nodes
 from .transport import request
-from .admission import lock_node, no_stream
+from .admission import reserve, no_stream
 
 router = APIRouter()
 View = Annotated[AuthContext, Depends(require_permission(VIEW))]
@@ -300,28 +300,28 @@ async def start(device_id: Device, extension_id: Extension, body: ExtensionStart
     result = await execute(item, device_id, expected, body.operation, config=body.config)
     if not result.binding or result.code not in ("ready", "waiting_for_user"):
         raise HTTPException(503 if result.code == "offline" else 409, "Target not ready for reviewed operation")
-    await lock_node(db, device_id)
-    await no_stream(device_id)
-    await lock_identity(db)
-    if await identity(db, device_id) != expected:
-        raise HTTPException(409, "Target changed")
-    job = dict(id=body.request_id, device_id=device_id, actor=user.user_id, operation="extension",
-               binding=result.binding, release=item.release, step=0, version=0, cancel=False,
-               context=dict(extension_id=extension_id, action=body.operation, initial_action=body.operation,
-                            config=body.config, initial_config=body.config, expected_agent=expected, attempted=False,
-                            baseline_version=(result.observation.version if result.observation.fresh() else None)),
-               logs=[], groups=["pending"]*3, created_at=datetime.now(UTC))
-    record(job, "running", "Rechecking target and reviewed release")
-    try:
-        await db.execute(jobs.insert().values(**job))
-        await db.execute(event(device_id, "extension." + body.operation, user.user_id, "started", job["id"]))
-        await db.commit()
-    except IntegrityError:
-        await db.rollback()
-        prior = await existing(db, user, body, device_id, item)
-        if prior:
-            return prior
-        raise HTTPException(409, "Active deployment exists") from None
+    async with reserve(db, device_id, operation="extensions"):
+        await no_stream(device_id)
+        await lock_identity(db)
+        if await identity(db, device_id) != expected:
+            raise HTTPException(409, "Target changed")
+        job = dict(id=body.request_id, device_id=device_id, actor=user.user_id, operation="extension",
+                   binding=result.binding, release=item.release, step=0, version=0, cancel=False,
+                   context=dict(extension_id=extension_id, action=body.operation, initial_action=body.operation,
+                                config=body.config, initial_config=body.config, expected_agent=expected, attempted=False,
+                                baseline_version=(result.observation.version if result.observation.fresh() else None)),
+                   logs=[], groups=["pending"]*3, created_at=datetime.now(UTC))
+        record(job, "running", "Rechecking target and reviewed release")
+        try:
+            await db.execute(jobs.insert().values(**job))
+            await db.execute(event(device_id, "extension." + body.operation, user.user_id, "started", job["id"]))
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            prior = await existing(db, user, body, device_id, item)
+            if prior:
+                return prior
+            raise HTTPException(409, "Active deployment exists") from None
     tasks.add_task(worker, device_id, extension_id, job["id"], job["version"])
     return public(job, item)
 

@@ -18,7 +18,7 @@ from .definitions import DEPLOY, VIEW
 from .enrollment import event, issue, lock_identity
 from .models import audit, jobs, nodes, tickets
 from .transport import request
-from .admission import lock_node, no_stream
+from .admission import reserve, no_stream
 
 router = APIRouter(prefix="/nodes/{device_id}/deployment")
 Actor = Annotated[AuthContext, Depends(require_all_permissions(VIEW, DEPLOY))]
@@ -352,41 +352,42 @@ async def start(
         or not body.recovery_verified
     ):
         raise HTTPException(403, "Administrator confirmation and SSH recovery required")
+    await db.commit()
     identified = await request(
         "/provision",
         {"device_id": device_id, "operation": body.operation, "phase": "identify"},
     )
     if "binding" not in identified:
         raise HTTPException(409, "Unsupported or protected USB target")
-    await lock_node(db, device_id)
-    await no_stream(device_id)
-    await lock_identity(db)
-    await eligible(db, device_id, body.operation)
-    job = {
-        "id": uuid4(),
-        "device_id": device_id,
-        "actor": user.user_id,
-        "operation": body.operation,
-        "binding": identified["binding"],
-        "release": identified["release"],
-        "step": 0,
-        "version": 0,
-        "cancel": False,
-        "context": {},
-        "logs": [],
-        "groups": ["pending"] * 4,
-        "created_at": datetime.now(UTC),
-    }
-    record(job, "running", "Verifying USB, space, power and signed APKs")
-    try:
-        await db.execute(jobs.insert().values(**job))
-        await db.execute(
-            event(device_id, body.operation, user.user_id, "started", job["id"])
-        )
-        await db.commit()
-    except IntegrityError:
-        await db.rollback()
-        raise HTTPException(409, "Active deployment exists") from None
+    async with reserve(db, device_id, operation="deployments"):
+        await no_stream(device_id)
+        await lock_identity(db)
+        await eligible(db, device_id, body.operation)
+        job = {
+            "id": uuid4(),
+            "device_id": device_id,
+            "actor": user.user_id,
+            "operation": body.operation,
+            "binding": identified["binding"],
+            "release": identified["release"],
+            "step": 0,
+            "version": 0,
+            "cancel": False,
+            "context": {},
+            "logs": [],
+            "groups": ["pending"] * 4,
+            "created_at": datetime.now(UTC),
+        }
+        record(job, "running", "Verifying USB, space, power and signed APKs")
+        try:
+            await db.execute(jobs.insert().values(**job))
+            await db.execute(
+                event(device_id, body.operation, user.user_id, "started", job["id"])
+            )
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            raise HTTPException(409, "Active deployment exists") from None
     tasks.add_task(worker, device_id, job["id"], job["version"])
     return job
 

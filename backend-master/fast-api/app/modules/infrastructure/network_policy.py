@@ -14,14 +14,14 @@ from sqlalchemy.exc import IntegrityError
 from app.core.authorization.dependencies import require_permission, require_system_admin
 from app.core.config import get_settings
 from app.modules.identity.dependencies import AuthContext
-from .admission import lock_node, no_jobs, no_stream
+from .admission import reserve, no_jobs, no_stream
 from .definitions import VIEW
 from .deployments import DB, Device
 from .enrollment import event, lock_identity
 from .master_identity import origin
 from .models import nodes, network_policies as policies, network_receipts as receipts
 from .transport import request
-from .usb_links import bind_usb
+from .usb_links import bind_reserved_usb
 
 router = APIRouter()
 internal_router = APIRouter()
@@ -177,6 +177,7 @@ def desired(row):
 async def present(db, device_id):
     row = await node_row(db, device_id)
     policy = await policy_row(db, device_id)
+    await db.commit()
     observation = await safe_observe(f"/network/status/{device_id}")
     valid = bool(row and not row["revoked_at"])
     mismatch = bool(policy and (not valid or policy["agent_id"] != row["agent_id"]))
@@ -239,51 +240,55 @@ def validate_desired(body, opts, row, previous):
 async def put_policy(device_id: Device, body: PolicyWrite, db: DB, user: Admin) -> Policy:
     if body.confirm_device_id != device_id:
         raise HTTPException(403, "Exact target confirmation required")
-    await lock_node(db, device_id)
-    prior = (await db.execute(select(receipts).where(receipts.c.request_id == body.request_id))).mappings().first()
-    if prior:
-        if prior["actor"] != user.user_id or prior["device_id"] != device_id or prior["digest"] != request_digest(body):
-            raise HTTPException(409, "Request ID already used")
+    async with reserve(db, device_id, operation="network-policy"):
+        prior = (await db.execute(select(receipts).where(receipts.c.request_id == body.request_id))).mappings().first()
+        if prior:
+            if prior["actor"] != user.user_id or prior["device_id"] != device_id or prior["digest"] != request_digest(body):
+                raise HTTPException(409, "Request ID already used")
+            await db.commit()
+            return await present(db, device_id)
+        await no_jobs(db, device_id)
+        row = await node_row(db, device_id)
+        previous = await policy_row(db, device_id)
+        if not row or row["revoked_at"] or previous and previous["agent_id"] != row["agent_id"]:
+            raise HTTPException(409, "Enrolled identity unavailable or changed")
+        version = previous["version"] if previous else 0
+        if body.expected_version != version:
+            raise HTTPException(409, "Policy revision changed")
         await db.commit()
+        await no_stream(device_id)
+        recovery = validate_desired(body, await options(), row, desired(previous))
+        checked = await request("/network/check", {"device_id": device_id, "agent_id": str(row["agent_id"]),
+                                 "usb_device_id": row["usb_device_id"], "recovery": recovery,
+                                 "overlay": body.wan_stream == "allow"})
+        if checked.get("protected") is not False:
+            raise HTTPException(403, "Protected or unknown target")
+        if not checked.get("bound") or recovery and checked.get("recovery") is not True or body.wan_stream == "allow" and checked.get("overlay") is not True:
+            raise HTTPException(409, "Verified identity, overlay or USB SSH recovery required")
+        await lock_identity(db)
+        current = await node_row(db, device_id)
+        if not current or current["revoked_at"] or current["agent_id"] != row["agent_id"] or current["usb_device_id"] != row["usb_device_id"]:
+            raise HTTPException(409, "Target changed during verification")
+        current_policy = await policy_row(db, device_id)
+        if (current_policy["version"] if current_policy else 0) != version:
+            raise HTTPException(409, "Policy revision changed during verification")
+        now = datetime.now(UTC)
+        values = dict(device_id=device_id, agent_id=row["agent_id"], version=version + 1,
+                      **Desired.model_validate(body.model_dump(include=set(Desired.model_fields))).model_dump(),
+                      origin_catalog_revision=body.origin_catalog_revision, actor=user.user_id, updated_at=now)
+        if previous:
+            await db.execute(update(policies).where(policies.c.device_id == device_id).values(**values))
+        else:
+            await db.execute(policies.insert().values(**values))
+        try:
+            await db.execute(receipts.insert().values(request_id=body.request_id, device_id=device_id,
+                             actor=user.user_id, digest=request_digest(body), version=version + 1, created_at=now))
+            await db.execute(event(device_id, "network.policy", user.user_id, "saved"))
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            raise HTTPException(409, "Policy or request ID changed") from None
         return await present(db, device_id)
-    await no_jobs(db, device_id)
-    await no_stream(device_id)
-    row = await node_row(db, device_id)
-    previous = await policy_row(db, device_id)
-    if not row or row["revoked_at"] or previous and previous["agent_id"] != row["agent_id"]:
-        raise HTTPException(409, "Enrolled identity unavailable or changed")
-    version = previous["version"] if previous else 0
-    if body.expected_version != version:
-        raise HTTPException(409, "Policy revision changed")
-    recovery = validate_desired(body, await options(), row, desired(previous))
-    checked = await request("/network/check", {"device_id": device_id, "agent_id": str(row["agent_id"]),
-                             "usb_device_id": row["usb_device_id"], "recovery": recovery,
-                             "overlay": body.wan_stream == "allow"})
-    if checked.get("protected") is not False:
-        raise HTTPException(403, "Protected or unknown target")
-    if not checked.get("bound") or recovery and checked.get("recovery") is not True or body.wan_stream == "allow" and checked.get("overlay") is not True:
-        raise HTTPException(409, "Verified identity, overlay or USB SSH recovery required")
-    await lock_identity(db)
-    current = await node_row(db, device_id)
-    if not current or current["revoked_at"] or current["agent_id"] != row["agent_id"] or current["usb_device_id"] != row["usb_device_id"]:
-        raise HTTPException(409, "Target changed during verification")
-    now = datetime.now(UTC)
-    values = dict(device_id=device_id, agent_id=row["agent_id"], version=version + 1,
-                  **Desired.model_validate(body.model_dump(include=set(Desired.model_fields))).model_dump(),
-                  origin_catalog_revision=body.origin_catalog_revision, actor=user.user_id, updated_at=now)
-    if previous:
-        await db.execute(update(policies).where(policies.c.device_id == device_id).values(**values))
-    else:
-        await db.execute(policies.insert().values(**values))
-    try:
-        await db.execute(receipts.insert().values(request_id=body.request_id, device_id=device_id,
-                         actor=user.user_id, digest=request_digest(body), version=version + 1, created_at=now))
-        await db.execute(event(device_id, "network.policy", user.user_id, "saved"))
-        await db.commit()
-    except IntegrityError:
-        await db.rollback()
-        raise HTTPException(409, "Policy or request ID changed") from None
-    return await present(db, device_id)
 
 
 @router.get("/nodes/{device_id}/network-policy/setup", operation_id="getNetworkSetup")
@@ -317,24 +322,24 @@ async def candidates(db: DB, user: Admin) -> list[UsbCandidate]:
 async def associate(device_id: Device, body: Association, db: DB, user: Admin) -> AssociationResult:
     if body.confirm_device_id != device_id or not body.physical_verified:
         raise HTTPException(403, "Explicit physical target confirmation required")
-    await lock_node(db, device_id, body.usb_device_id)
-    await no_jobs(db, device_id, body.usb_device_id)
-    await no_stream(device_id, body.usb_device_id)
-    await lock_identity(db)
-    row = await node_row(db, device_id)
-    if not row or row["revoked_at"] or row["agent_id"] != body.expected_agent_id:
-        raise HTTPException(409, "Enrolled identity changed")
-    checked = await request("/network/check", {"device_id": device_id, "agent_id": str(row["agent_id"]),
-                             "usb_device_id": body.usb_device_id, "recovery": False,
-                             "overlay": False, "associate": True})
-    if checked.get("protected") is not False:
-        raise HTTPException(403, "Protected target")
-    if checked.get("bound") is not True:
-        raise HTTPException(409, "Authorized USB/Agent target unavailable")
-    changed = await bind_usb(db, device_id, body.usb_device_id)
-    await db.execute(event(device_id, "network.usb_association", user.user_id, "linked"))
-    await db.commit()
-    return AssociationResult(linked=True, changed=changed)
+    async with reserve(db, device_id, body.usb_device_id, operation="usb-association"):
+        await no_jobs(db, device_id, body.usb_device_id)
+        row = await node_row(db, device_id)
+        if not row or row["revoked_at"] or row["agent_id"] != body.expected_agent_id:
+            raise HTTPException(409, "Enrolled identity changed")
+        await db.commit()
+        await no_stream(device_id, body.usb_device_id)
+        checked = await request("/network/check", {"device_id": device_id, "agent_id": str(row["agent_id"]),
+                                 "usb_device_id": body.usb_device_id, "recovery": False,
+                                 "overlay": False, "associate": True})
+        if checked.get("protected") is not False:
+            raise HTTPException(403, "Protected target")
+        if checked.get("bound") is not True:
+            raise HTTPException(409, "Authorized USB/Agent target unavailable")
+        changed = await bind_reserved_usb(db, device_id, body.usb_device_id, expected_agent_id=body.expected_agent_id)
+        await db.execute(event(device_id, "network.usb_association", user.user_id, "linked"))
+        await db.commit()
+        return AssociationResult(linked=True, changed=changed)
 
 
 @internal_router.get("/internal/network-policies", include_in_schema=False)

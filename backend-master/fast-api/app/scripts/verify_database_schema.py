@@ -22,6 +22,10 @@ CORE_TABLES = {
     "agent_nodes",
     "agent_tickets",
     "agent_audit",
+    "agent_jobs",
+    "agent_network_policies",
+    "agent_network_receipts",
+    "agent_admission_reservations",
 }
 
 REQUIRED_CONSTRAINTS = {
@@ -43,6 +47,7 @@ REQUIRED_INDEXES = {
     "menus": {"ix_menus_product_code", "ix_menus_feature_code", "ix_menus_group_code"},
     "user_subscriptions": {"ix_user_subscriptions_user_product_status"},
     "agent_audit": {"ix_agent_audit_device_id"},
+    "agent_admission_reservations": {"ix_agent_admission_reservations_reservation_id"},
 }
 
 

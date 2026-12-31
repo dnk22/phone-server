@@ -26,6 +26,13 @@ def get_engine() -> AsyncEngine:
     return _engine
 
 
+def pool_usage() -> tuple[int, int] | None:
+    if _engine is None:
+        return None
+    pool = _engine.pool
+    return pool.checkedout(), pool.size()
+
+
 async def dispose_engine() -> None:
     """Dispose the cached engine during application shutdown."""
     global _engine

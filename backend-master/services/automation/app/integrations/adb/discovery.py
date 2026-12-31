@@ -38,6 +38,7 @@ class AdbDiscovery:
         from app.integrations.provisioning.reverse import ReverseManager
         self._reverse = ReverseManager()
         self._task: asyncio.Task[None] | None = None
+        self._http = None
         self.available = False
         self.authorized_devices = 0
         self.unauthorized_devices = 0
@@ -48,13 +49,15 @@ class AdbDiscovery:
             self._task = asyncio.create_task(self._run(), name="adb-discovery")
 
     async def close(self) -> None:
-        if self._task is None:
-            return
-        self._task.cancel()
-        with suppress(asyncio.CancelledError):
-            await self._task
-        self._task = None
-        await self._reverse.close()
+        if self._task is not None:
+            self._task.cancel()
+            with suppress(asyncio.CancelledError):
+                await self._task
+            self._task = None
+            await self._reverse.close()
+        if self._http is not None:
+            await self._http.aclose()
+            self._http = None
 
     def status(self) -> dict[str, object]:
         return {
@@ -79,13 +82,14 @@ class AdbDiscovery:
                 or len(self._internal_key) < 32
             ):
                 raise ValueError("Invalid internal Core configuration")
-            async with httpx.AsyncClient(timeout=3, trust_env=False) as client:
-                response = await client.get(
-                    self._core_url + "/internal/agent-usb-links",
-                    headers={"Authorization": "Bearer " + self._internal_key},
-                )
-                response.raise_for_status()
-                aliases = response.json()
+            if self._http is None:
+                self._http = httpx.AsyncClient(timeout=3, trust_env=False)
+            response = await self._http.get(
+                self._core_url + "/internal/agent-usb-links",
+                headers={"Authorization": "Bearer " + self._internal_key},
+            )
+            response.raise_for_status()
+            aliases = response.json()
             if (
                 not isinstance(aliases, dict)
                 or any(

@@ -4,6 +4,7 @@ from functools import lru_cache
 from typing import Any, NoReturn
 
 import httpx
+from app.core.observability import trace_headers
 from fastapi import status
 
 from app.core.config import get_settings
@@ -18,6 +19,7 @@ class AutomationServiceClient:
             base_url=settings.AUTOMATION_SERVICE_URL.rstrip("/"),
             timeout=httpx.Timeout(settings.AUTOMATION_SERVICE_TIMEOUT_SECONDS),
             limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+            trust_env=False,
         )
 
     async def close(self) -> None:
@@ -48,7 +50,7 @@ class AutomationServiceClient:
 
     async def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         try:
-            return await self._client.request(method, path, **kwargs)
+            return await self._client.request(method, path, headers=trace_headers(), **kwargs)
         except httpx.RequestError as exc:
             raise AppException(
                 code=ErrorCode.AUTOMATION_SERVICE_UNAVAILABLE,
