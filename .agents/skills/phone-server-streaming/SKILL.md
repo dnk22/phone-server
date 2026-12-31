@@ -16,4 +16,4 @@ Use the nodejs route for Gateway/Producer runtime mechanics, ui-design for opera
 
 For CE work, retain Master Producer, USB-only stream and per-capability verified transport. Tailscale WAN transport implementation is not proof of real WAN capture; the Stream Extension is setup-only, with no on-device Producer.
 
-CE local agent verification excludes Playwright/browser execution. Write relevant browser regressions for post-merge CI, run local unit/regression and non-browser functional/build checks, and leave owner hardware acceptance separate.
+CE local agent verification excludes Playwright/browser execution. Write relevant browser regressions for PR and post-merge CI, run local unit/regression and non-browser functional/build checks, and leave owner hardware acceptance separate.

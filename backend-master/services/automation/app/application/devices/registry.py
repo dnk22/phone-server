@@ -77,11 +77,25 @@ class DeviceRegistry:
             self._set_expected_usb(device)
             if previous != route_binding(device.agent):
                 device.stream_proof = None
-            device.capabilities.update(info["capabilities"])
+            device.capabilities = {k: v for k, v in info["capabilities"].items() if k != "screen_stream"}
+            if device.adb_usb:
+                device.capabilities["screen_stream"] = True
             device.last_seen_at = datetime.now(UTC)
             health = health_from_payload(snapshot["health"])
             if health:
                 self._apply_health(device, health)
+
+    async def update_reachability(self, device_id, agent_id, snapshot):
+        """Probe results must not refresh presence/health or revive a detached node."""
+        async with self._lock:
+            device = self._devices.get(device_id)
+            if not device or not device.agent or device.agent.agent_id != agent_id or not device.agent.fresh():
+                return
+            previous = route_binding(device.agent)
+            device.agent.network = network_from_payload(snapshot["network"])
+            device.agent.link = snapshot["device"]["link"]
+            if previous != route_binding(device.agent):
+                device.stream_proof = None
 
     async def disconnect_agent(self, device_id: str):
         async with self._lock:
@@ -234,6 +248,7 @@ def network_from_payload(payload: dict[str, object]) -> AgentNetwork:
         management_route=_optional_str(payload.get("management_route")),
         ssh_reachability=_optional_str(payload.get("ssh_reachability")),
         master_observed_peer=_optional_str(payload.get("master_observed_peer")),
+        reachability_checked_at=_optional_str(payload.get("reachability_checked_at")),
     )
 
 

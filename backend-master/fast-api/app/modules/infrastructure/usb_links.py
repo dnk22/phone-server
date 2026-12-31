@@ -15,14 +15,18 @@ from app.integrations.stream.client import get_stream_client
 from .enrollment import event, lock_identity
 from .models import jobs, nodes
 from .transport import request
-from .admission import lock_node
+from .admission import reserve
 
 router = APIRouter()
 
 
 async def bind_usb(db: AsyncSession, device_id: str, usb_device_id: str) -> bool:
     """Local operator has verified the physical device and stopped its streams."""
-    await lock_node(db, device_id, usb_device_id)
+    async with reserve(db, device_id, usb_device_id, operation="usb-association"):
+        return await bind_reserved_usb(db, device_id, usb_device_id)
+
+
+async def bind_reserved_usb(db, device_id, usb_device_id, *, expected_agent_id=None):
     live = await request("/usb")
     observed = live.get("raw_ids", {})
     if usb_device_id not in observed:
@@ -48,13 +52,15 @@ async def bind_usb(db: AsyncSession, device_id: str, usb_device_id: str) -> bool
         raise HTTPException(409, "Finish provisioning before linking")
     node = (
         await db.execute(
-            select(nodes.c.device_id, nodes.c.usb_device_id)
+            select(nodes.c.device_id, nodes.c.usb_device_id, nodes.c.agent_id)
             .where(nodes.c.device_id == device_id, nodes.c.revoked_at.is_(None))
             .with_for_update()
         )
     ).first()
     if not node:
         raise HTTPException(404, "Active enrolled node not found")
+    if expected_agent_id is not None and node.agent_id != expected_agent_id:
+        raise HTTPException(409, "Enrolled identity changed")
     if node.usb_device_id == usb_device_id:
         return False
     if node.usb_device_id:

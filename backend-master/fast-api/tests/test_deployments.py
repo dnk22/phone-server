@@ -49,7 +49,7 @@ class Gates(unittest.TestCase):
         self.assertEqual(job["logs"][0]["message"], "Private output suppressed")
 
 
-@unittest.skipUnless(os.environ.get("APP_ENV") == "test", "isolated PostgreSQL only")
+@unittest.skipUnless(os.environ.get("APP_ENV") == "test" and os.environ.get("DATABASE_URL"), "isolated PostgreSQL only")
 class Exclusive(unittest.IsolatedAsyncioTestCase):
     async def test_concurrent_start(self):
         url = make_url(os.environ["DATABASE_URL"])
@@ -75,7 +75,7 @@ class Exclusive(unittest.IsolatedAsyncioTestCase):
             with patch(
                 "app.modules.infrastructure.deployments.request",
                 AsyncMock(return_value={"binding": "test", "release": "test"}),
-            ):
+            ), patch("app.modules.infrastructure.deployments.no_stream", new=AsyncMock()):
                 self.assertEqual(sorted(await asyncio.gather(run(), run())), [202, 409])
         finally:
             async with sessions.begin() as db:
@@ -84,6 +84,7 @@ class Exclusive(unittest.IsolatedAsyncioTestCase):
             await engine.dispose()
 
 
+@unittest.skipUnless(os.environ.get("APP_ENV") == "test" and os.environ.get("DATABASE_URL"), "isolated PostgreSQL only")
 class DuplicateTicket(unittest.IsolatedAsyncioTestCase):
     async def test_second_live_ticket_rejected(self):
         from app.modules.infrastructure.enrollment import issue

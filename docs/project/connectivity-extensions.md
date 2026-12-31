@@ -106,7 +106,7 @@ allowlists. Downgrade refuses to discard existing policy rows. Reconcile manuall
 operator before any destructive downgrade.
 
 Core fences policy, USB association, deployment admission and Stream creation per canonical node
-with a PostgreSQL transaction advisory lock; Stream status includes in-flight target acquisition.
+using short PostgreSQL transaction advisory locks and durable per-node admission reservations. Commit the reservation before remote I/O; all competing admissions fail closed while reserved. Stream status includes in-flight target acquisition. An uncertain Stream mutation or crashed reservation is never automatically expired/replayed: reconcile under the operator-only recovery procedure in the optimization acceptance task.
 Automation consumes policy revisions and invalidates stale network ADB proofs. Desired discovery/fallback
 is **prepared only**, not an Agent command. The Web exposes editable settings for authorized admins,
 catalog-driven extension jobs and independently observed management, SSH and Stream readiness.

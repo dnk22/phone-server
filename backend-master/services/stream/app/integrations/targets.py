@@ -3,6 +3,7 @@ from __future__ import annotations
 from urllib.parse import quote
 
 import httpx
+from app.core.observability import trace_headers
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.core.config import Settings
@@ -31,7 +32,7 @@ class TargetClient:
 
     async def resolve(self, device_id: str) -> Target:
         try:
-            response = await self._client.post(f"/internal/v1/stream-targets/{quote(device_id, safe='')}")
+            response = await self._client.post(f"/internal/v1/stream-targets/{quote(device_id, safe='')}", headers=trace_headers())
             payload = response.json()
         except (httpx.RequestError, ValueError) as exc:
             raise ServiceError("AUTOMATION_SERVICE_UNAVAILABLE", "Device target resolution is unavailable.", status_code=503) from exc

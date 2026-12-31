@@ -18,16 +18,17 @@ def observations(device, snapshot=None):
     if net:
         lan_allowed = policy.allows(device.device_id, agent.agent_id, "lan")
         route = net.management_route
-        verified_lan = agent.link == "lan" and net.ssh_reachability == "ready" and lan_allowed
-        verified_overlay = route == "tailscale" and net.overlay_verified
+        probe_seen = net.reachability_checked_at or seen
+        verified_lan = net.reachability_fresh() and agent.link == "lan" and net.ssh_reachability == "ready" and lan_allowed
+        verified_overlay = net.reachability_fresh() and route == "tailscale" and net.overlay_verified
         management = obs("ready", "usb_reverse" if route == "usb_reverse" else
                          "tailscale" if verified_overlay else "lan" if verified_lan else
                          "configured_unknown", seen)
-        lan = obs("ready", "lan", seen) if verified_lan else obs("unknown", reason="LAN access not verified")
-        tailscale = obs("ready", "tailscale", seen) if verified_overlay else obs("unknown")
+        lan = obs("ready", "lan", probe_seen) if verified_lan else obs("unknown", reason="LAN access not verified")
+        tailscale = obs("ready", "tailscale", probe_seen) if verified_overlay else obs("unknown")
         if verified_lan or verified_overlay:
             ssh = obs("ready" if net.ssh_reachability == "ready" else "unavailable",
-                      "lan" if verified_lan else "tailscale", seen)
+                      "lan" if verified_lan else "tailscale", probe_seen)
     proof = device.stream_proof
     if device.stream_available:
         target = obs("ready", "adb_usb", device.adb_seen) if device.adb_usb else obs("ready", proof.transport, proof.verified_at)

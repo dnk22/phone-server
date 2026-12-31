@@ -18,8 +18,7 @@ def identifier(value: str) -> str:
 
 async def run(args: argparse.Namespace) -> None:
     async with cli_session() as db:
-        async with db.begin():
-            changed = await bind_usb(db, args.device_id, args.usb_device_id)
+        changed = await bind_usb(db, args.device_id, args.usb_device_id)
     print("USB association saved." if changed else "USB association already saved.")
     print("Stop active streams and restart Automation to load the new mapping.")
 

@@ -14,6 +14,7 @@ class EndpointRotation:
     def __init__(self):
         self.last_ready = None
         self.failed = set()
+        self.last_route = None
         self.cache_path = None
         self.master_id = None
 
@@ -26,7 +27,8 @@ class EndpointRotation:
         return (target.origin, target.dial_host, target.dial_port,
                 target.route_source, target.route_interface, target.dial_source)
 
-    def ready(self, origin):
+    def ready(self, origin, target=None):
+        self.last_route = target
         self.last_ready = origin
         self.failed.clear()
         if self.cache_path is not None:
@@ -41,9 +43,12 @@ class EndpointRotation:
     def load(self, settings, pinned):
         if pinned is None or self.master_id == pinned["master_id"]:
             return
+        if self.master_id is not None:
+            self.failed.clear()
         self.cache_path = settings.home / "state/master-route.json"
         self.master_id = pinned["master_id"]
         self.last_ready = None
+        self.last_route = None
         try:
             if (
                 self.cache_path.is_symlink() or not self.cache_path.is_file()
@@ -60,6 +65,41 @@ class EndpointRotation:
 
     def failed_at(self, target):
         self.failed.add(self.key(target))
+
+    def preferred_before_discovery(self, settings, state, pinned):
+        """Try USB or a verified LAN preference before opening mDNS.
+        Public/overlay routes cannot skip the higher-priority LAN discovery.
+        Cached dial hints remain subject to TTL/interface and TLS proof.
+        """
+        if not pinned:
+            return None
+        self.load(settings, pinned)
+        if settings.usb_reverse_enabled and settings.origin.startswith("https://"):
+            usb = replace(settings, origin=https_origin(settings.origin), dial_host="127.0.0.1",
+                          dial_port=18443, route_source="usb_reverse")
+            if self.key(usb) not in self.failed:
+                return usb
+        approved = {https_origin(x) for x in (settings.origin, *settings.candidates)}
+        last = self.last_route
+        if (last and last.route_source == "discovery" and last.origin in approved
+                and settings.discovery_enabled and last.route_interface == settings.discovery_interface
+                and last.dial_expires and last.dial_expires > time.monotonic()
+                and self.key(last) not in self.failed):
+            return replace(settings, origin=last.origin, dial_host=last.dial_host, dial_port=last.dial_port,
+                           route_source=last.route_source, route_interface=last.route_interface,
+                           dial_expires=last.dial_expires)
+        if self.last_ready in approved and self.last_ready in settings.lan_origins and self.last_ready not in self.failed:
+            target = replace(settings, origin=self.last_ready)
+            from app.overlay_route import overlay_ip
+            from urllib.parse import urlsplit
+            host = urlsplit(target.origin).hostname
+            if host.endswith(".ts.net"):
+                return None
+            try:
+                overlay_ip(host)
+            except ValueError:
+                return target
+        return None
 
     def choose(self, settings, state, pinned, hints=()):
         if not pinned:

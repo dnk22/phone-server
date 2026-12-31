@@ -1,6 +1,8 @@
 """Authenticated internal ingress from Core. All mutable presence is process-local."""
 
 import asyncio
+import copy
+import logging
 import secrets
 import time
 from dataclasses import dataclass, field
@@ -18,6 +20,11 @@ from app.dependencies import get_container
 from app.integrations.provisioning.service import Phase, execute_phase
 
 from .extensions import Request as ExtensionRequest, Result as ExtensionResult, execute as execute_extension
+
+logger = logging.getLogger(__name__)
+PROTOCOL_VERSION = 2
+PROBE_INTERVAL = 20
+PROBE_TTL = 30
 
 
 def trusted(conn: HTTPConnection):
@@ -109,6 +116,12 @@ class Session:
     pending: dict = field(default_factory=dict)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     last_heartbeat: float = field(default_factory=time.monotonic)
+    raw: dict = field(default_factory=dict)
+    route_generation: int = 0
+    probe_key: tuple | None = None
+    probe_result: dict | None = None
+    probe_at: float = 0.0
+    probe_task: asyncio.Task | None = None
 
     def fresh(self) -> bool:
         if time.monotonic() - self.last_heartbeat >= 30:
@@ -144,6 +157,84 @@ class Session:
 
 live: dict[str, Session] = {}
 guard = asyncio.Lock()
+probe_limit = asyncio.Semaphore(4)
+
+
+def route_key(snapshot):
+    net = snapshot["network"]
+    return (snapshot["device"]["link"], net.get("management_route"), net.get("management_peer"),
+            net.get("management_local"), net.get("active_address"), net.get("lan_ip_candidate"),
+            net.get("ssh_port"), net.get("adb_tcpip_ready"), net.get("adb_tcpip_port"),
+            tuple(sorted(net.get("interfaces", {}).items())), snapshot["services"]["ssh_listening"])
+
+
+def composed(session, node):
+    value = copy.deepcopy(session.raw)
+    net = value["network"]
+    if net.get("management_route") is None:
+        return value  # legacy V2 route has no scoped probe authority
+    net.update(ssh_reachability="unavailable", master_observed_peer=node.verified_peer,
+               overlay_verified=False, overlay_master_ip=None)
+    net["lan_ip_candidate"] = None
+    net["adb_tcpip_ready"] = False
+    if net["management_route"] == "tailscale":
+        value["device"]["link"] = "wan"
+    if (session.probe_result is not None and session.probe_key == route_key(session.raw)
+            and time.monotonic() - session.probe_at < PROBE_TTL):
+        result = session.probe_result
+        value["device"]["link"] = result["device"]["link"]
+        proven = result["network"]
+        for key in ("lan_ip_candidate", "adb_tcpip_ready", "ssh_reachability",
+                    "overlay_verified", "overlay_master_ip", "master_observed_peer", "reachability_checked_at"):
+            if key in proven:
+                net[key] = proven[key]
+    return value
+
+
+async def probe(node, session, devices, key, generation, raw):
+    from app.application.devices.lan import resolve_snapshot
+    try:
+        async with probe_limit:
+            # Avoid probing a queued stale route or a replaced session.
+            if live.get(node.device_id) is not session or session.route_generation != generation or route_key(session.raw) != key or not session.fresh():
+                return
+            started = time.monotonic()
+            checked_at = datetime.now(UTC).isoformat()
+            result = await resolve_snapshot(node.device_id, node.verified_peer, raw,
+                                            str(node.agent_id), node.direct_ingress)
+        async with guard:
+            if (live.get(node.device_id) is not session or not session.fresh()
+                    or session.route_generation != generation or route_key(session.raw) != key):
+                return
+            session.probe_key = key
+            session.probe_at = started
+            result["network"]["reachability_checked_at"] = checked_at
+            session.probe_result = result
+            session.snapshot = composed(session, node)
+            await devices.update_reachability(node.device_id, str(node.agent_id), session.snapshot)
+    except (OSError, ValueError, TypeError, RuntimeError, TimeoutError):
+        logger.warning("Reachability probe unavailable")
+
+
+def schedule_probe(node, session, devices):
+    if session.raw["network"].get("management_route") is None:
+        return
+    key = route_key(session.raw)
+    if session.probe_key != key:
+        session.probe_result = None
+    if session.probe_task and not session.probe_task.done():
+        return
+    if session.probe_key == key and time.monotonic() - session.probe_at < PROBE_INTERVAL:
+        return
+    session.probe_task = asyncio.create_task(probe(node, session, devices, key, session.route_generation, copy.deepcopy(session.raw)))
+
+
+def supports_action(session, action):
+    required = {"device.health": "health", "logs.tail": "logs",
+                "service.restart": "ssh", "service.status": "ssh", "service.list": "ssh"}
+    capability = required.get(action)
+    return capability is None or session.snapshot["device"]["capabilities"].get(capability) is True
+
 
 
 @router.get("")
@@ -241,6 +332,8 @@ async def dispatch(device_id: str, body: Command):
                     raise HTTPException(409, "Node offline")
                 if not current.fresh():
                     raise HTTPException(409, "Node telemetry stale")
+                if not supports_action(current, body.action):
+                    raise HTTPException(409, "Agent capability unsupported")
                 if len(current.pending) >= 4 or key in current.pending:
                     raise HTTPException(429, "Busy")
                 future = asyncio.get_running_loop().create_future()
@@ -285,21 +378,21 @@ async def socket(ws: WebSocket):
         node = Identity.model_validate(await asyncio.wait_for(ws.receive_json(), 5))
         key = node.device_id
         ids = {
-            "protocol_version": 2,
+            "protocol_version": PROTOCOL_VERSION,
             "agent_id": str(node.agent_id),
             "device_id": key,
             "session_id": str(uuid4()),
         }
         session = Session(ws, ids)
         await session.send("hello")
-        from app.application.devices.lan import resolve_snapshot
-        session.snapshot = await resolve_snapshot(
-            key, node.verified_peer, sample(await session.receive(8), "ready", ids), str(node.agent_id), node.direct_ingress)
+        session.raw = sample(await session.receive(8), "ready", ids)
+        session.snapshot = composed(session, node)
         session.last_heartbeat = time.monotonic()
         async with guard:
             old = live.get(key)
             await devices.attach(key, str(node.agent_id), node.name, session.snapshot)
             live[key] = session
+            schedule_probe(node, session, devices)
             if old:
                 old.cancel()
         await session.send("ready.ack")
@@ -310,7 +403,7 @@ async def socket(ws: WebSocket):
             msg = await session.receive(expires - time.monotonic())
             updated = None
             if msg.get("type") == "heartbeat":
-                updated = await resolve_snapshot(key, node.verified_peer, sample(msg, "heartbeat", ids), str(node.agent_id), node.direct_ingress)
+                updated = sample(msg, "heartbeat", ids)
             async with guard:
                 if live.get(key) is not session:
                     return
@@ -334,12 +427,18 @@ async def socket(ws: WebSocket):
                     continue
                 if updated is None:
                     raise ValueError("Malformed heartbeat")
-                session.snapshot = updated
+                if route_key(updated) != route_key(session.raw):
+                    session.route_generation += 1
+                    session.probe_key = None
+                    session.probe_result = None
+                session.raw = updated
+                session.snapshot = composed(session, node)
                 session.last_heartbeat = time.monotonic()
                 expires = session.last_heartbeat + 30
                 await devices.attach(
                     key, str(node.agent_id), node.name, session.snapshot
                 )
+                schedule_probe(node, session, devices)
             await session.send("seen")
     except (
         WebSocketDisconnect,

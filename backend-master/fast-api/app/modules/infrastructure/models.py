@@ -98,3 +98,13 @@ network_receipts = Table(
     Column("version", Integer, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
 )
+
+# Durable, non-expiring fences across process/network failure. No FK: a USB-only
+# target may not be enrolled. Every admission of an alias reserves both IDs.
+admission_reservations = Table(
+    "agent_admission_reservations", SQLModel.metadata,
+    Column("device_id", String(40), primary_key=True),
+    Column("reservation_id", Uuid, nullable=False, index=True),
+    Column("operation", String(32), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+)

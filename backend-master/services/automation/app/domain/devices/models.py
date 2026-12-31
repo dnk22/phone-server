@@ -26,6 +26,18 @@ class AgentNetwork:
     management_route: str | None = None
     ssh_reachability: str | None = None
     master_observed_peer: str | None = None
+    reachability_checked_at: str | None = None
+
+    def reachability_fresh(self):
+        if self.reachability_checked_at is None:
+            # V2 legacy/fixture observations have no timestamp; production
+            # scoped probes always stamp their result.
+            return True
+        try:
+            age = (datetime.now(UTC) - datetime.fromisoformat(self.reachability_checked_at)).total_seconds()
+            return 0 <= age < 30
+        except (ValueError, TypeError):
+            return False
 
 
 @dataclass(slots=True)
@@ -43,6 +55,8 @@ def route_binding(agent: AgentPresence | None) -> tuple | None:
     if agent is None or not agent.fresh():
         return None
     n = agent.network
+    if not n.reachability_fresh():
+        return None
     return (agent.agent_id, agent.link, n.management_route, n.master_observed_peer,
             n.active_address, n.lan_ip_candidate, n.adb_tcpip_ready, n.adb_tcpip_port,
             n.ssh_reachability, n.overlay_verified, n.overlay_master_ip)

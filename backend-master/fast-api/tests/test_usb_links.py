@@ -56,9 +56,9 @@ class USBLinks(unittest.IsolatedAsyncioTestCase):
                 "app.modules.infrastructure.usb_links.get_stream_client",
                 return_value=SimpleNamespace(status=AsyncMock(return_value=SimpleNamespace(busy_ids=[]))),
             ):
-                async with sessions() as db, db.begin():
+                async with sessions() as db:
                     self.assertTrue(await bind_usb(db, canonical, usb_id))
-                async with sessions() as db, db.begin():
+                async with sessions() as db:
                     self.assertFalse(await bind_usb(db, canonical, usb_id))
                 async with sessions() as db:
                     with self.assertRaises(HTTPException) as duplicate:
